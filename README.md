@@ -13,8 +13,8 @@ ChimeraDAW is part of the Chimera family of apps,
 
 <sub>Two bars of a wobble bass on its way into a talking filter. The song is made from test sounds.</sub>
 
-Whatever you add, turn or swap lands in time and in key, while the song plays on. It hosts **Serum**, **Serum 2** and
-your other Audio Units, lays out whole songs from your own samples, and can drive a 3D scene in
+Whatever you add, turn or swap lands in time and in key, while the song plays on. It writes whole songs on its own
+instruments or from your samples, hosts **Serum**, **Serum 2** and your other Audio Units, and can drive a 3D scene in
 [ChimeraMX](https://github.com/wo1fs-1fx/chimeraMX) or Blender with the exact beat.
 
 > **Mac only** (Apple silicon, macOS 13 or newer; tested on macOS 26).
@@ -38,8 +38,10 @@ your other Audio Units, lays out whole songs from your own samples, and can driv
   choose from, and a dice puts whole chains together.
 - **The Board**: the same song as a patch of modules and cables. Drag **nodes** onto it, such as FROST, HEAT, STROBE or
   VOID, and whatever their ring touches goes through them. They can travel, in time.
-- **Auto Song**: lays out a whole song from your samples, with drums, builds and drops, and dials to change it while it
-  plays.
+- **Auto Song**: writes a whole song on the app's own synths, drums and sounds, or lays one out from your samples, with
+  dials to change it while it plays. Every note, knob and device in it is yours to change.
+- **Its own sounds**: 121 of them, from drum kits and breaks to choirs and rooms. The app calculates them the first time
+  it starts. There isn't a single recording in it.
 - **Visuals**: eight ways to see the music, from liquid chrome to an X-ray of who is in whose way.
 - **Bounce** the cycle as a loop without a seam, a section, the song, or every track, many times faster than it plays. Or
   turn regions into audio in place.
@@ -61,7 +63,7 @@ smolder, VOID bends it.
 
 ![The sheet called Devices: a picture of each of the twelve, from HOOF, a hoof in a press, to WINGS, two wings made of blades](docs/images/picker.jpg)
 
-**Tracks, with Auto Song underneath.** A whole song from ten sounds. The colors of a waveform say what is in it.
+**Tracks, with Auto Song underneath.** A whole song on our own instruments: the rows below say what plays each part.
 
 ![The Tracks page: the arrangement with its regions, the inspector on the left, samples on the right, and the dials of Auto Song at the bottom](docs/images/tracks.jpg)
 
@@ -108,8 +110,10 @@ allowed once in **System Settings › Privacy & Security › Open Anyway**.
 ## First steps
 
 1. **Open it.** A song is already playing. Space stops and starts it.
-2. **Drop your samples on the window**, files or whole folders. Each one is listened to once: its tempo, its kind, its key.
-3. **Press G, then Make a Song.** It lays them out. Turn the dials while it plays, or press **New Song** for another.
+2. **Press G, then Make a Song.** It writes one on our own instruments. Turn the dials while it plays, or press **New Song**
+   for another.
+3. **Drop your samples on the window**, files or whole folders. Each one is listened to once: its tempo, its kind, its key.
+   Auto Song can use those instead.
 4. **Press D**, then **Roll the Dice**, and hear the selected track go through machines. Undo brings it back.
 5. **Press Command 2 for the Board**, and drag HEAT from the tray onto the drums.
 6. **Click the tempo and type one.** Everything follows.
@@ -160,13 +164,13 @@ orbs and the machines were modelled in Blender, from the scripts in [art/](art),
 
 | Folder | What is in it |
 |---|---|
-| `engine/` | The clock, the instruments, the devices, clips and pads, nodes, the song. C++, no dependencies |
+| `engine/` | The clock, the instruments, the devices, clips and pads, nodes, the song. C++, no dependencies. `forge/` has the recipes of the app's own sounds |
 | `host/` | The Mac app: speakers, Audio Units, samples, saving, bouncing, the live link |
-| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/maker.js` composes the Auto Songs, `js/visuals.js` draws the visuals, `js/rack.js` and `js/gear3d.js` the devices |
+| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/score.js` composes the Auto Songs on our own instruments and `js/maker.js` the ones from your samples, `js/visuals.js` draws the visuals, `js/rack.js` and `js/gear3d.js` the devices |
 | `art/` | The Blender scripts that make the interface's parts, the sculptures of the devices and the typefaces. `./art/make.sh` makes them again |
 | `blender/` | The add-on for ChimeraMX and Blender |
 | `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size, and lets a random user loose on it. Neither makes a sound. They need Node 22 or newer |
-| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are |
+| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are, `ours.mjs` measures the app's own sounds and synths so that Auto Song can balance them |
 
 ## License
 

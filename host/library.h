@@ -16,7 +16,7 @@ struct Snd { std::string id, file, name, dir, ext, kind; double sec = 0, bpm = 0
 NSDictionary *earJson(const Ear &e); NSArray *kitJson(const std::vector<int> &k);
 struct Library {
   std::string root, cache; double rate = 48000; double songBpm = 174;        // everything is converted to the engine's rate as it is loaded
-  std::function<void(const std::vector<std::string> &)> news; std::function<void(const std::string &)> loaded; std::function<void()> busyChanged; std::function<void(const std::string &)> trouble;     // on the main thread: these ids are new or changed; this file can now be played
+  std::function<void(const std::vector<std::string> &)> news; std::function<void(const std::string &)> loaded; std::function<void()> busyChanged; std::function<void(const std::string &)> trouble; std::function<bool(const std::string &, std::string &, double &)> known;     // known: any thread, what a sound the app made itself is, so it needn't guess. The others on the main thread: these ids are new or changed; this file can now be played
 
   void open(const std::string &folder, const std::string &keep);             // reads what it remembers, then looks for changes
   void scan(); bool import(const std::vector<std::string> &paths, std::string &err); std::string adopt(const std::string &name, const std::string &dir, NSData *d);    // adopt: a file that arrived as bytes. Returns its place in the library

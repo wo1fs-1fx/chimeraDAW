@@ -15,9 +15,9 @@ struct ClipM { int id = 0, sec = 0; double at = 0, len = 4; std::string file, na
 // A device on a track (engine/gear.h). steps: its sixteen values. preset: what its sound was called when you chose it
 struct DevM { int id = 0, type = 0; bool on = true; std::vector<float> par; uint64_t steps = 0; std::string preset; };
 inline DevM freshDev(int type) { DevM d; d.type = type; if (const DevInfo *i = devInfo(type)) { for (int k = 0; k < i->np; k++) d.par.push_back(i->spec[k].def); d.steps = i->steps; } return d; }
-struct PadM { std::string file, name; double a = 0, b = 0, bpm = 174; float gain = 0, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; int mode = PD_ONCE, choke = 0, from = PF_OWN, sync = SY_OFF; bool rev = false, mute = false, push = false; };       // a, b: seconds; b = 0 is the end of the file
+struct PadM { std::string file, name; double a = 0, b = 0, bpm = 174; float gain = 0, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; int mode = PD_ONCE, choke = 0, from = PF_OWN, sync = SY_OFF, key = -1; bool rev = false, mute = false, push = false; };       // a, b: seconds; b = 0 is the end of the file. key: the sound is this note, and follows the key of the song; -1 plays it as it is
 inline bool operator==(const ClipM &x, const ClipM &y) { return x.id == y.id && x.sec == y.sec && x.at == y.at && x.len == y.len && x.file == y.file && x.name == y.name && x.off == y.off && x.bpm == y.bpm && x.gain == y.gain && x.semis == y.semis && x.fin == y.fin && x.fout == y.fout && x.loop == y.loop && x.rev == y.rev && x.mute == y.mute && x.sync == y.sync; }
-inline bool operator==(const PadM &x, const PadM &y) { return x.file == y.file && x.name == y.name && x.a == y.a && x.b == y.b && x.bpm == y.bpm && x.gain == y.gain && x.pan == y.pan && x.semis == y.semis && x.att == y.att && x.dec == y.dec && x.tone == y.tone && x.mode == y.mode && x.choke == y.choke && x.from == y.from && x.sync == y.sync && x.rev == y.rev && x.mute == y.mute && x.push == y.push; }
+inline bool operator==(const PadM &x, const PadM &y) { return x.file == y.file && x.name == y.name && x.a == y.a && x.b == y.b && x.bpm == y.bpm && x.gain == y.gain && x.pan == y.pan && x.semis == y.semis && x.att == y.att && x.dec == y.dec && x.tone == y.tone && x.mode == y.mode && x.choke == y.choke && x.from == y.from && x.sync == y.sync && x.key == y.key && x.rev == y.rev && x.mute == y.mute && x.push == y.push; }
 struct HeadM {
   int type = T_NONE; std::string name; std::vector<float> par; bool mute = false, solo = false; std::array<Letter, LETTERS> letters{}; std::vector<CableM> cables; float x = -1, y = -1;
   PluginInfo au, insert; std::string sample; float sampleBpm = 0; int sampleSteps = 0; std::vector<float> overview;
@@ -25,6 +25,10 @@ struct HeadM {
   std::string sound;                         // what its own sound was called when you chose it
   std::vector<DevM> rack; uint64_t curve = rowOf("0248bdfffec96421");            // the devices on it, in order; and the wobble you drew, for the instruments that have one
   std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
+  std::string patch; uint64_t dress = 0, wear = 0;                               // and for an instrument of ours: which sound it was given, what its own knobs and devices looked like then, and its devices alone
+  // What Auto Song gave it: its knobs, the knobs of its pads, and which pattern plays in which section (by name tag). Whatever is different now is yours, and stays
+  std::map<int, float> gavePar; std::vector<std::array<float, 8>> gavePads; std::map<int, int> gaveSec;
+  void own() { part.clear(); patch.clear(); made = dress = wear = 0; gavePar.clear(); gavePads.clear(); gaveSec.clear(); }          // a track like any other from now on
 };
 struct NodeM { int id = 0, kind = 0, move = 0; bool on = true; float x = 0, y = 0, r = 260, amt = .8f, tone = .5f, size = 160, ang = 0, beats = 16, pulse = 0; std::vector<std::pair<float, float>> path; };        // a node on the board (engine/nodes.h)
 inline bool hasPads(int type) { return type == T_HAMMER || type == T_MAW; }
@@ -33,9 +37,11 @@ struct Project {
   std::string title = "Untitled"; double bpm = 174; float swing = .5f; std::map<int, HeadM> heads; std::vector<Section> sec; bool follow = true; int quant = Q_BAR;
   int doc = 0; std::string file;             // which song this is, and the file it lives in, so that undo knows when it crosses from one song to another
   bool cyc = false; double c0 = 0, c1 = 16; int uids = 0;                     // the cycle range, in beats along the song; and the last section name tag given out
+  int newTag() { if (++uids >= 900 && uids < 932) uids = 932; return uids; }          // 900 to 931 are the sections Auto Song makes
   std::vector<NodeM> nodes; bool nodesOn = true;
   std::string maker; uint64_t form = 0;       // Auto Song's dials and dice, and the arrangement as it made it
-  void tag() { std::vector<int> seen; for (auto &s : sec) uids = std::max(uids, s.uid); for (auto &[k, h] : heads) for (auto &c : h.clips) uids = std::max(uids, c.sec); for (auto &s : sec) { if (s.uid <= 0 || std::find(seen.begin(), seen.end(), s.uid) != seen.end()) s.uid = ++uids; seen.push_back(s.uid); } }
+  std::map<std::string, HeadM> resting;       // parts this song does without at the moment, as you had them: when a dial brings one back, so are your knobs. Not in the file
+  void tag() { std::vector<int> seen; for (auto &s : sec) uids = std::max(uids, s.uid); for (auto &[k, h] : heads) for (auto &c : h.clips) uids = std::max(uids, c.sec); for (auto &s : sec) { if (s.uid <= 0 || std::find(seen.begin(), seen.end(), s.uid) != seen.end()) s.uid = newTag(); seen.push_back(s.uid); } }
   double startOf(int uid, double *len = nullptr) const { double p = 0; for (auto &s : sec) { double n = std::max<int>(1, s.bars) * 4.; if (s.uid == uid) { if (len) *len = n; return p; } p += n; } return -1; }
   // A place on the line, held by the section it is in, so it moves along when the sections do. end: the far end of that section
   struct Mark { int uid = 0; double off = 0; bool end = false; };
@@ -54,7 +60,7 @@ inline ClipSet *clipsFor(const Project &p, const HeadM &m, const GetSample &get,
 }
 inline PadSet *padsFor(const HeadM &m, const GetSample &get, double sr) {
   auto *q = new PadSet; for (int i = 0; i < LANES; i++) { const PadM &a = m.pads[(size_t)i]; Pad &b = q->p[i]; auto s = a.file.empty() || !get ? nullptr : get(a.file); if (s) { b.s = s.get(); q->hold.push_back(s); double n = s->n(); b.a = clampv(std::round(a.a * sr), 0., std::max(0., n - 16)); b.b = a.b > 0 ? clampv(std::round(a.b * sr), b.a + 16, n) : n; }
-    b.spb = sr * 60 / clampv(a.bpm, 20., 999.); b.gain = a.gain <= -59.5f ? 0 : db2lin(a.gain); b.pan = a.pan; b.semis = a.semis; b.att = a.att; b.dec = a.dec; b.tone = a.tone; b.mode = (uint8_t)a.mode; b.rev = a.rev; b.choke = (uint8_t)a.choke; b.from = (uint8_t)(m.type == T_MAW ? PF_SAMPLE : a.from); b.mute = a.mute; b.sync = (uint8_t)a.sync; b.push = a.push; }
+    b.spb = sr * 60 / clampv(a.bpm, 20., 999.); b.gain = a.gain <= -59.5f ? 0 : db2lin(a.gain); b.pan = a.pan; b.semis = a.semis; b.att = a.att; b.dec = a.dec; b.tone = a.tone; b.mode = (uint8_t)a.mode; b.rev = a.rev; b.choke = (uint8_t)a.choke; b.from = (uint8_t)(m.type == T_MAW ? PF_SAMPLE : a.from); b.mute = a.mute; b.sync = (uint8_t)a.sync; b.push = a.push; b.key = (int8_t)a.key; }
   return q;
 }
 

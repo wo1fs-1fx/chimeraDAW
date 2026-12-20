@@ -185,7 +185,7 @@ struct Hammer : Head {
   float tp = 0, tf = 1; Dec tA, tP; Dec mA, mB; float mp = 0, mq = 0; float crL = 0, crR = 0; int crI = 0;
   void init() override { pads.init(sr); dcL.init(sr); dcR.init(sr); rk = std::exp(-1.f / (0.0014f * sr)); hH[0].set(BQ_HP, 7200, sr, .9); hH[1].set(BQ_HP, 7200, sr, .9); rH[0].set(BQ_HP, 4600, sr, .8); rH[1].set(BQ_HP, 4600, sr, .8); cB.set(1250, 1.3f, sr); cH.set(700, .7f, sr); topL.set(BQ_LP, 11000, sr, .6); topR.set(BQ_LP, 11000, sr, .6); }
   void note(const Ev &e, const Timeline &t) override {
-    int l = e.lane & 7; if (pads.muted(l)) return; pads.hit(l, e, (float)degToSemis(t.scale, e.deg), 0, 1, false, t.bps, e.late); if (!pads.own(l) || e.late > 0) return; float v = e.vel * e.vel * 0.55f + e.vel * 0.45f; res[l] += out[l];   // the old ring fades in 1.4 ms: no click
+    int l = e.lane & 7; if (pads.muted(l)) return; pads.hit(l, e, (float)degToSemis(t.scale, e.deg), 0, 1, false, t.bps, e.late, e.live ? 0.f : std::max(0.f, .8f - e.vel) * .45f); if (!pads.own(l) || e.late > 0) return; float v = e.vel * e.vel * 0.55f + e.vel * 0.45f; res[l] += out[l];   // the old ring fades in 1.4 ms: no click
     switch (l) {
       case 0: { float d = val[D_KDECAY]; kp = 0; kAtt = 0; kA.hit(v, d, sr); kP1.hit(3.6f * val[D_KPUNCH], .0085f, sr); kP2.hit(1.15f * (.35f + val[D_KPUNCH]), .038f, sr); kC.hit(v * val[D_KPUNCH] * .6f, .0019f, sr); kcp = 0; break; }
       case 1: { float d = val[D_SDECAY], sn = val[D_SSNAP]; s1 = s2 = 0; sA1.hit(v * (1.05f - .35f * sn), .045f + .25f * d, sr); sA2.hit(v * .5f, .03f + .1f * d, sr); sN.hit(v * (.3f + .75f * sn), d, sr); sP.hit(.5f, .011f, sr); sC.hit(v * (.5f + sn), .0035f, sr); for (int c = 0; c < 2; c++) { sH[c].set(1500 + 900 * sn, .8f, sr); sB[c].set(3300 + 1800 * sn, .8f, sr); } break; }
@@ -225,10 +225,10 @@ struct Hammer : Head {
       float a1 = mA.tick(), a2 = mB.tick(), rm = 0; if (a2 > 1e-4f) { mp += 1720 * dt; mq += 512 * dt; rm = (std::sin(TAU * mp) * a1 + std::sin(TAU * mq) * a2 + n1 * a1 * .4f) * .55f; }
       float o[LANES] = {k, (snL + snR) * .5f, cl, (hL + hR) * .5f, (oL + oR) * .5f, rr, tm, rm};
       float rs = 0; for (int j = 0; j < LANES; j++) { gl[j] += (tl[j] - gl[j]) * gk; gr[j] += (tr[j] - gr[j]) * gk; out[j] = o[j]; rs += res[j] * gl[j]; res[j] *= rk; }
-      float yl = k * gl[0] + snL * gl[1] + cl * 1.05f * gl[2] + (hL * 1.5f * gl[3] + oL * 1.2f * gl[4] + rr * .9f * gl[5] + rm * .8f * gl[7]) * hg + tm * .9f * gl[6] + rs + pl[i], yr = k * gr[0] + snR * gr[1] + cl * .95f * gr[2] + (hR * 1.5f * gr[3] + oR * 1.2f * gr[4] + rr * 1.1f * gr[5] + rm * .7f * gr[7]) * hg + tm * 1.05f * gr[6] + rs + pr[i];
+      float yl = k * gl[0] + snL * gl[1] + cl * 1.05f * gl[2] + (hL * 1.5f * gl[3] + oL * 1.2f * gl[4] + rr * .9f * gl[5] + rm * .8f * gl[7]) * hg + tm * .9f * gl[6] + rs, yr = k * gr[0] + snR * gr[1] + cl * .95f * gr[2] + (hR * 1.5f * gr[3] + oR * 1.2f * gr[4] + rr * 1.1f * gr[5] + rm * .7f * gr[7]) * hg + tm * 1.05f * gr[6] + rs; yl = topL.tick(yl) + pl[i]; yr = topR.tick(yr) + pr[i];          // the built-in drums are soft on top; a sample stays as bright as it is
       if (cr > .002f) { if (--crI <= 0) { crI = hold; crL = std::round(yl * q) / q; crR = std::round(yr * q) / q; } yl += (crL - yl) * std::min(1.f, cr * 2); yr += (crR - yr) * std::min(1.f, cr * 2); }
       yl = dcL.tick(ovL.tick(yl, [&](float x) { return shape(W_TUBE, x, g, .04f); })) * og; yr = dcR.tick(ovR.tick(yr, [&](float x) { return shape(W_TUBE, x, g, .04f); })) * og;
-      l[i] = topL.tick(yl); r[i] = topR.tick(yr); a[i] = ((snL * gl[1] + snR * gr[1]) * .4f + cl * .7f * gl[2] + tm * .35f * gl[6] + rm * .3f * gl[7]) * room;
+      l[i] = yl; r[i] = yr; a[i] = ((snL * gl[1] + snR * gr[1]) * .4f + cl * .7f * gl[2] + tm * .35f * gl[6] + rm * .3f * gl[7]) * room;
     }
     for (int j = 0; j < LANES; j++) aux[j] = pads.at[j];
   }
@@ -535,7 +535,9 @@ struct Maw : Head {
   PadPlayer pads; Color col; Rng rng{43}; double bps = 2.9; void init() override { pads.init(sr); }
   Thing *take(Thing *n, double, double, double) override { return pads.take((PadSet *)n); } Thing *retired() override { return pads.retired(); } int group(int l) const override { return pads.cur ? pads.cur->p[l & 7].choke : 0; } uint8_t plain() const override { return 255; } void halt() override { pads.cutAll(bps, true); }
   double lasts(const Ev &e) const override { const double b = pads.beats(e.lane, e); if (!pads.cur) return b; const Pad &p = pads.cur->p[e.lane & 7]; if (!p.s || p.mode == PD_ROUND || b <= 0) return b; const double n = pads.span(p, val[W_START]) * val[W_HOLD]; return std::min(b, p.sync == SY_OFF ? n / sr * bps : n / p.spb); }
-  void note(const Ev &e, const Timeline &t) override { int l = e.lane & 7; pads.hit(l, e, val[W_PITCH] + (float)degToSemis(t.scale, e.deg), val[W_START], val[W_HOLD], val[W_REV] > .001f && rng.uni() < val[W_REV], t.bps, e.late); lastNote = l; }
+  // a pad that knows which note it is follows the key of the song, by the shortest way
+  int tune(int l, int root) const { const int k = pads.cur ? pads.cur->p[l].key : -1; return k < 0 ? 0 : ((root - k) % 12 + 18) % 12 - 6; }
+  void note(const Ev &e, const Timeline &t) override { int l = e.lane & 7; pads.hit(l, e, val[W_PITCH] + (float)(degToSemis(t.scale, e.deg) + tune(l, t.root)), val[W_START], val[W_HOLD], val[W_REV] > .001f && rng.uni() < val[W_REV], t.bps, e.late); lastNote = l; }
   void silence() override { pads.cutAll(bps); } void release(int m) override { pads.letGo(m & 7); } void kill(int m) override { pads.kill(m & 7); }
   void render(float *l, float *r, float *a, int n, const Timeline &t, int c) override {
     int f = (int)(l - L.data()), m = std::min(CHUNK, t.frames - c * CHUNK); double bpf = (t.b[c + 1] - t.b[c]) / m; bps = t.bps; pads.run(l, r, n, bpf, t.b[c] + (f - c * CHUNK) * bpf); col.run(l, r, n, val[W_CUT], val[W_RES], val[W_DRIVE], val[W_CRUSH], sr); for (int j = 0; j < LANES; j++) aux[j] = pads.at[j];

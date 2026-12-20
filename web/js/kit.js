@@ -9,7 +9,7 @@ export const C = { bench: '#0c0f12', graphite: '#111418', panel: '#161b20', pane
 export const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 export const cv = document.getElementById('c'); export const g = cv.getContext('2d');        // see-through: on the board and the Visuals page the picture behind it is another canvas's
 export const V = { w: 0, h: 0, d: 1, t: 0, dt: .016 };
-export const fit = () => { const d = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } V.w = w; V.h = h; V.d = d; };
+export const fit = () => { const d = Math.min(2, window.devicePixelRatio || 1), [w, h] = V.as ?? [innerWidth, innerHeight];          /* as: a size to draw for, instead of the window's own (tests/sizes.js) */ if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } V.w = w; V.h = h; V.d = d; };
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v; export const mix = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- pointer and keys

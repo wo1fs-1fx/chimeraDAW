@@ -156,11 +156,11 @@ struct ClipPlayer {
 // ---------------------------------------------------------------- pads: a piece of a file on each lane
 enum PadMode : uint8_t { PD_ONCE, PD_HELD, PD_ROUND };   // plays to its end; as long as the note; round and round as long as the note
 enum PadFrom : uint8_t { PF_OWN, PF_SAMPLE, PF_BOTH };   // a drum lane can play its built-in drum, a sample, or both
-struct Pad { const Sample *s = nullptr; double a = 0, b = 0, spb = 16551.7; float gain = 1, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; uint8_t mode = PD_ONCE, rev = 0, choke = 0, from = PF_OWN, mute = 0, sync = SY_OFF, push = 0; };   // push: the rest of the music ducks under it. a, b: the piece, in frames. tone: below 0 a low-pass closes, above 0 a high-pass opens
+struct Pad { const Sample *s = nullptr; double a = 0, b = 0, spb = 16551.7; float gain = 1, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; uint8_t mode = PD_ONCE, rev = 0, choke = 0, from = PF_OWN, mute = 0, sync = SY_OFF, push = 0; int8_t key = -1; };   // push: the rest of the music ducks under it. a, b: the piece, in frames. tone: below 0 a low-pass closes, above 0 a high-pass opens
 struct PadSet : Thing { Pad p[LANES]; std::vector<std::shared_ptr<Sample>> hold; };
 
 struct PadPlayer {
-  static constexpr int NV = 24, OLD = 8; struct V : Voice { const Pad *p = nullptr; const PadSet *set = nullptr; int lane = 0, left = 0; double b0 = 0, len = 0, gate = 0, from = 0, n = 0, owe = 0; float vel = 1, env = 0, dk = 1, rel = 1, relK = 1, semis = 0, pl = 1, pr = 1, tn = 0, pn = 0, ql = 1, qr = 1; int8_t tm = 0; bool ending = false; Svf fl, fr; } v[NV];
+  static constexpr int NV = 24, OLD = 8; struct V : Voice { const Pad *p = nullptr; const PadSet *set = nullptr; int lane = 0, left = 0; double b0 = 0, len = 0, gate = 0, from = 0, n = 0, owe = 0; float vel = 1, env = 0, dk = 1, rel = 1, relK = 1, semis = 0, pl = 1, pr = 1, tn = 0, pn = 0, ql = 1, qr = 1, soft = 0; int8_t tm = 0; bool ending = false; Svf fl, fr; } v[NV];
   PadSet *cur = nullptr, *old[OLD] = {nullptr}; float sr = 48000, kd = .979f; float at[LANES];            // at: how far through its piece each pad is, for the picture
   PadPlayer() { for (auto &x : at) x = -1; } ~PadPlayer() { delete cur; for (auto *o : old) delete o; }
   void init(float rate) { sr = rate; kd = std::exp(-1.f / (.001f * sr)); }
@@ -175,12 +175,13 @@ struct PadPlayer {
   double span(const Pad &p, float from) const { return std::max(16., (p.b - p.a) * (1 - from)); }
   V &spare() { V *b = &v[0]; for (auto &x : v) { if (!x.on) return x; if (x.rel * x.env < b->rel * b->env) b = &x; } return *b; }
   // One hit. shift: semitones from the step and the head. from: how far into the piece it starts. hold: how much of it plays. late: beats it should already have played
-  void hit(int l, const Ev &e, float shift, float from, float hold, bool back, double bps, double late = 0) {
+  // soft: how much darker it is than the sample, because it was hit gently
+  void hit(int l, const Ev &e, float shift, float from, float hold, bool back, double bps, double late = 0, float soft = 0) {
     if (!cur) return; const Pad &p = cur->p[l]; if (!p.s || p.from == PF_OWN || p.mute) return; for (auto &x : v) if (x.on && (x.lane == l || (p.choke && x.p->choke == p.choke))) end(x, .005f);
     V &x = spare(); x = V(); x.p = &p; x.set = cur; x.lane = l; x.semis = shift; x.from = clampv(from, 0.f, .98f); int dir = (p.rev != 0) != back ? -1 : 1; double n = span(p, (float)x.from) * clampv(hold, .02f, 1.f), s0 = dir > 0 ? p.a + (p.b - p.a) * x.from : -(p.b - 1 - (p.b - p.a) * x.from), bpf = bps / sr; float st = p.semis + shift;
     double rt = p.sync == SY_TAPE ? p.spb * bpf * std::exp2(st / 12.) : st == 0 ? 1. : std::exp2(st / 12.); x.b0 = e.beat; x.n = n; x.len = p.sync == SY_OFF ? n / rt * bpf : n / p.spb; x.gate = e.gate; x.vel = e.vel * e.vel * .55f + e.vel * .45f; x.left = p.sync == SY_OFF ? (int)std::min(1e9, n / rt) : 0; x.env = p.att > .0005f ? 0.f : 1.f;
     if (p.mode == PD_ROUND && late > 0 && x.len > 0) { double z = std::floor(late / x.len + 1e-9) * x.len; x.b0 += z; x.gate -= z; late -= z; } double skip = late * p.spb; if (p.sync == SY_OFF && late > 0) { double f = late / bpf; skip = f * rt; x.left = (int)std::max(1., x.left - f); }
-    x.begin(p.s, s0 + skip, dir, rt, p.gain * x.vel * x.env); x.tn = p.tone; x.pn = p.pan; x.tm = std::fabs(x.tn) > .01f ? (x.tn < 0 ? -1 : 1) : 0; at[l] = 0; set(x, bpf); x.ql = x.pl; x.qr = x.pr;
+    x.begin(p.s, s0 + skip, dir, rt, p.gain * x.vel * x.env); x.soft = p.tone > .01f ? 0 : soft; x.tn = p.tone - x.soft; x.pn = p.pan; x.tm = std::fabs(x.tn) > .01f ? (x.tn < 0 ? -1 : 1) : 0; at[l] = 0; set(x, bpf); x.ql = x.pl; x.qr = x.pr;
   }
   // all: Stop was pressed, so a long piece you set off by hand ends as well
   void cutAll(double bps, bool all = false) { for (auto &x : v) if (x.on && (x.gate < 5e4 || (all && x.p->mode == PD_ONCE))) { double more = x.p->mode == PD_ONCE ? (x.p->sync == SY_OFF ? x.left / sr * bps : x.len) : x.gate; if (more > 1) end(x, .05f); } }        // the pattern changed: long pieces make room, short ones ring out
@@ -198,7 +199,7 @@ struct PadPlayer {
         if (m > 0) { if (p.sync != SY_OFF && !x.spent) x.r.steer(s0 + (beat + done * bpf - x.b0) * p.spb, p.spb * bpf, rt); x.sound(a + done, b + done, m, rt, (tg - x.g) / (n - done), kd); x.left -= m; done += m; if (done >= n && rest > m) break; }
         if (p.mode == PD_ROUND && !x.ending && x.gate - x.len > .01) { x.b0 += x.len; x.gate -= x.len; if (p.sync == SY_OFF) { double q = std::min(1e9, x.n / rt) + x.owe; x.left = (int)q; x.owe = q - x.left; x.len = x.n / rt * bpf; } x.again(s0, rt); } else { if (!x.spent) { x.spent = true; x.dl += x.ll; x.dr += x.lr; } end(x, .004f); if (p.sync == SY_OFF) x.left = 1 << 30; else x.len = 1e9; }     // round again, or read on for a moment and fade
       }
-      x.tn += (p.tone - x.tn) * .2f; x.pn += (p.pan - x.pn) * .12f; set(x, bpf); { int8_t md = std::fabs(x.tn) > .01f ? (x.tn < 0 ? -1 : 1) : 0; if (md != x.tm) { x.fl.clear(); x.fr.clear(); if (md < 0) { x.fl.ic2 = a[0]; x.fr.ic2 = b[0]; } x.tm = md; } } if (std::fabs(x.tn) > .01f) for (int i = 0; i < n; i++) { float lp, bp, hp; x.fl.tick(a[i], lp, bp, hp); a[i] = x.tn < 0 ? lp : hp; x.fr.tick(b[i], lp, bp, hp); b[i] = x.tn < 0 ? lp : hp; }
+      x.tn += (p.tone - x.soft - x.tn) * .2f; x.pn += (p.pan - x.pn) * .12f; set(x, bpf); { int8_t md = std::fabs(x.tn) > .01f ? (x.tn < 0 ? -1 : 1) : 0; if (md != x.tm) { x.fl.clear(); x.fr.clear(); if (md < 0) { x.fl.ic2 = a[0]; x.fr.ic2 = b[0]; } x.tm = md; } } if (std::fabs(x.tn) > .01f) for (int i = 0; i < n; i++) { float lp, bp, hp; x.fl.tick(a[i], lp, bp, hp); a[i] = x.tn < 0 ? lp : hp; x.fr.tick(b[i], lp, bp, hp); b[i] = x.tn < 0 ? lp : hp; }
       { float dl = (x.pl - x.ql) / n, dr = (x.pr - x.qr) / n; for (int i = 0; i < n; i++) { x.ql += dl; x.qr += dr; L[i] += a[i] * x.ql; R[i] += b[i] * x.qr; } x.ql = x.pl; x.qr = x.pr; } at[x.lane] = (float)clampv((x.r.u - s0) / std::max(1., p.b - p.a), 0., 1.); if ((x.ending && x.rel < 2e-4f) || (x.env < 2e-4f && x.dk < 1) || (x.spent && (p.mode != PD_ROUND || x.ending) && std::fabs(x.dl) + std::fabs(x.dr) < 1e-5f)) { x.on = false; at[x.lane] = -1; }
     }
   }

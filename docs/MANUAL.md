@@ -32,21 +32,39 @@ Four things are different:
 
 ## Auto Song
 
-Press **G**, then **Make a Song**. It picks samples that belong together, lays them out with drums, builds and drops, and puts it all on the timeline, where you can move, cut and replace every region. The song you had is kept.
+Press **G**, then **Make a Song**. It writes a whole song on the app's own instruments and sounds: a sub, two basses that answer each other, drums with a break under them, stabs, bells, pads, rooms, voices, and effects that lead into every drop. Everything lands on the timeline as tracks like any other. Change a note, turn a knob, swap a device. The song you had is kept.
+
+To have it made from your samples instead, choose **Your Samples** under **Sounds**. It picks the ones that belong together and lays them out with one of our drum kits. Switching keeps your arrangement and your tempo, and Undo brings the other one back.
 
 | Do this | And this happens |
 |---|---|
 | **New Song**, or Shift G | Another one with the same dials, from the next bar. ‹ and › go back and forward through them |
 | Turn a dial | The song changes while it plays, and only in what the dial is about |
 | **To the Drop** | Plays from the next drop. Roll again there, and you hear the new drop at once |
-| **From** and **Groove** | Which family of your sounds it builds on, and what kind of beat |
+| **Sounds** and **Groove** | Who plays, our instruments or your samples, and what kind of beat. With your samples, **From** chooses which family of them it builds on |
 | The tick, the dice and the lock on a part | Leave it out, roll only that part, or keep it while the rest changes |
-| Click a sound | Others that fit, or never use this one |
+| Click a sound, a synth or a line | Others that could play there. **Made Up** is a bass line from the dice. If you had changed that part yourself, it asks first |
 | Change a region, a step or a section yourself | That part is yours now, and Auto Song leaves it alone. Click its lock to give it back |
+| Turn a knob, a pad or a fader, or add a device | It stays the way you set it, whatever comes next. A synth you have turned keeps your sound and gets new notes. Choose another sound for it in its row to replace it |
+| **3 Nodes**, when there are some on the Board | Nodes work on every song that comes after them, too. Click to hear it without them, and again to have them back |
 | Right-click a section, **Write This Section Again** | Only that section gets new ideas |
 | **Q**, or **Sync My Regions** | Regions you placed yourself go in time, in key, and level with the rest |
 
-What keeps it sounding right: only one sound owns the low end at any moment, a cut always takes the sound from the same place in the bar, sounds with a clear note have to agree with each other or are moved until they do, and every part gets its level from how loud it really is.
+What keeps it sounding right: one sound owns the low end at any moment, two basses never talk at once, sounds with a clear note have to agree with each other or are moved until they do, a cut always takes a sound from the same place in the bar, and every part gets its level from how loud it really is.
+
+## The app's own sounds
+
+The first time it starts, the app makes 121 sounds, in a few seconds and in the background. They are calculated, not recorded: there is no sample in the app or in its source, so you can use them in anything. They are in the library with yours. The little menu beside **Samples** shows everything, only yours, or only **Chimera's**.
+
+| Folder | What is in it |
+|---|---|
+| **Kits** | Six drum kits: Iron, Grave, Rust, Ice, Tomb and Wire |
+| **Breaks**, **Tops** | Four-bar breaks, played a little differently every bar, and hats and shakers to put over them |
+| **Notes** | Bells, choirs, bowed metal, horns and chord stabs for the sampler. All of them are an F |
+| **Rooms** | Rain, an engine, whispers, a wet tunnel: something to happen in |
+| **Effects**, **Cymbals**, **Voices** | Climbs, falls, impacts, crashes, and voices that aren't anybody's |
+
+Thrown some away and want them back? The same menu has **Make Chimera's Sounds Again**.
 
 ## Your samples
 
@@ -90,7 +108,7 @@ Click the tempo in the display and type it, to the thousandth if you like. The a
 
 - **Sampler.** Drop a loop on it and choose **Slice it across the pads**: it is cut at its hits, at equal lengths or at each beat, and pattern A plays it as it was. B to H put it back together differently. Or put a different sound on each pad. Click a pad or a slice to hear it at once.
 - **Moving a cut** keeps the patterns. Slicing again, or over pads that hold something else, asks first.
-- **Drums.** Each lane is a built-in drum, a sample, or both. Drop a whole drum loop on the track and the app finds the kick, the snare and the hats in it, and writes down what they play. If it doesn't sound like drums, it asks.
+- **Drums.** **Kit** in the header changes what plays the pattern: one of our six kits, or the drums built into HAMMER. Each lane can also be a sample of yours, or both. Drop a whole drum loop on the track and the app finds the kick, the snare and the hats in it, and writes down what they play. If it doesn't sound like drums, it asks.
 - **Grooves**, **Fill** and **Humanize** are in the header. Under the steps you can draw velocity, chance, note repeat and start offset.
 - **Command K**, then **A to K**, play the pads. So does a MIDI keyboard or pad controller, from C1 up.
 - If a track is muted, or another one is soloed, the app says so when you play it.
@@ -230,4 +248,5 @@ See [blender/README.md](../blender/README.md).
 
 - **It opened without plug-ins.** The last time, it closed while a plug-in was loading, so it left them out to be safe. The message has a button to load them.
 - **It draws slowly, or is too much to look at.** View, Plain Look draws everything flat, with lines. The music is never affected: it has threads of its own.
+- **Auto Song says some of our sounds are missing.** The message has a button that makes them again. It takes a few seconds. A song that needs them gets them back by itself.
 - **No sound.** The volume at the top right is the app's own. If a track is muted, or another one is soloed, the app says so when you play it.

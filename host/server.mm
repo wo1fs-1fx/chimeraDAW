@@ -24,6 +24,7 @@ void Client::pump() { while (open) { Out o; { std::unique_lock<std::mutex> g(qm)
 std::vector<std::shared_ptr<Client>> Server::copy() { std::lock_guard<std::mutex> g(m); return all; }
 int Server::clients() { std::lock_guard<std::mutex> g(m); int n = 0; for (auto &c : all) n += c->ws && c->open; return n; }
 void Server::text(const std::string &s, int except) { std::shared_ptr<const std::string> d; for (auto &c : copy()) if (c->ws && c->id != except) { if (!d) d = std::make_shared<const std::string>(s); c->post(1, d); } }
+void Server::seen() { for (auto &c : copy()) if (c->ws && c->told != c->seen) { c->told = c->seen; text(*c, "{\"t\":\"at\",\"n\":" + std::to_string(c->seen) + "}"); } }
 void Server::live(const void *p, size_t n) { std::shared_ptr<const std::string> d; for (auto &c : copy()) if (c->ws && c->queued() < 262144) { if (!d) d = std::make_shared<const std::string>((const char *)p, n); c->post(2, d); } }
 void Server::drop(int id) { std::lock_guard<std::mutex> g(m); for (size_t i = 0; i < all.size(); i++) if (all[i]->id == id) { all.erase(all.begin() + (long)i); break; } }
 

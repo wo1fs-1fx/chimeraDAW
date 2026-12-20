@@ -34,6 +34,7 @@ struct Control {
   void say(const std::string &text); void toast(const std::string &s, bool bad = false);
   NSDictionary *model(); std::string tryEditors(const std::string &folder);                              // for the window test
  private:
+  void forge(bool again); bool firstKit(HeadM &m); static NSDictionary *gaveJson(const HeadM &m); static void readGave(HeadM &m, NSDictionary *d); bool forging = false, remade = false; std::vector<std::string> lost; double lostAt = 0; void tellLost(); int forged = 0, toForge = 0;     // the sounds the app makes itself: are they being made, and how many are
   std::map<int, Head *> placed, waiting;   // this thread's own record of what is on the board
   std::map<int, NSWindow *> windows; std::map<int, AuInst *> windowFor; std::map<int, bool> learn; std::vector<Project> past, future; std::string lastGesture; double lastGestureAt = 0, savedAt = 0, irAt = 0; IrSpec ir; bool irBusy = false; std::map<int, std::pair<double, double>> presetAsk; std::map<int, int> presetAt; std::shared_ptr<bool> alive = std::make_shared<bool>(true);
   RFft fft{12}; std::vector<float> win, bank; std::vector<int> bankLo; float spec[64] = {0}; Biquad kw[4]; uint64_t kwAt = 0; double msNow = 0, ms[30] = {0}; int msI = 0, msN = 0; std::map<int, uint64_t> seen; uint32_t frameNo = 0; std::vector<uint8_t> buf;
