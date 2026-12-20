@@ -13,6 +13,7 @@ The main window has Logic's parts in Logic's places, with Logic's default keys.
 | Tracks, with the arrangement above them | Middle | |
 | Editor: Sampler, Step Sequencer, Piano Roll or Audio Editor, whichever the track needs | Bottom | **E** |
 | Smart Controls: every knob of the track | Bottom | **B** |
+| **Devices**: what the track's sound goes through, in 3D | Bottom | **D** |
 | Mixer | Bottom | **X** |
 | **Auto Song**: dials that lay out a whole song | Bottom | **G** |
 | Samples, where Logic has its Loop Browser | Right | **O** |
@@ -94,6 +95,51 @@ Click the tempo in the display and type it, to the thousandth if you like. The a
 - **Command K**, then **A to K**, play the pads. So does a MIDI keyboard or pad controller, from C1 up.
 - If a track is muted, or another one is soloed, the app says so when you play it.
 
+## Devices
+
+Press **D**. The sound of the selected track goes through its devices from left to right. They stand there as objects, joined by cables that show it passing, and each one does what you hear: the hoof stamps when it crushes, the skull comes apart on every glitch.
+
+![The Devices part: a wobble bass whose sound goes through a talking filter and a glitch box, each a machine of dark chrome](images/devices.jpg)
+
+| Do this | And this happens |
+|---|---|
+| **Add Device…** | Twelve to choose from, with pictures. They join without a click, so try them while the music plays |
+| **Roll the Dice** | Puts a whole chain together that suits the track. Undo brings the old one back |
+| Drag a knob up or down | It turns. Shift is fine, double-click resets, right-click types a number or lists the choices |
+| The name over a device | Its sounds. ‹ and › try one after the other, each about as loud as the last |
+| Drag a device along the chain | It changes its place, and the order is what you hear |
+| Option-drag | Turns them round, to look at them. Dragging beside them does too |
+| Right-click one | Copy, paste, duplicate, move it to another track, take it off |
+
+Channel strips list them under **Audio FX**, as Logic does: click one to see it, Option-click to switch it off. A module on the board has a small button that leads to them, also Echo, Space and the Stereo Out. Up to eight fit on a track, and a plug-in comes after them. Whatever is on them, the tracks stay exactly in step, and everything is in your bounce.
+
+| Device | What it does | If you remember |
+|---|---|---|
+| **HOOF** | Two kinds of dirt, a filter and a squash | CamelCrusher |
+| **CERBERUS** | Distorts lows, middle and highs apart, with eight kinds of teeth and a howl | Ohmicide |
+| **GULLET** | A filter that talks: it goes from one vowel to another, in time | Talk boxes |
+| **LUNG** | Moves volume and filter along a curve you draw on its display | LFOTool |
+| **SHRAPNEL** | Sixteen steps of stutters, rolls, tape stops and crushes. Click a pad to put one there, right-click to choose which | Glitch |
+| **GOAT** | One knob: louder and thicker | Sausage Fattener |
+| **VISE** | Squeezes three bands from above and below | OTT |
+| **OUROBOROS** | Phaser, flanger and chorus | |
+| **ANVIL** | A compressor. It can also listen to the kick | |
+| **SCALPEL** | An equalizer. Drag the points on its display, scroll for how wide | |
+| **RELIC** | An old record: dust, crackle, warp, hum, and a button that stops it. The needle lifts where the track rests | iZotope Vinyl |
+| **WINGS** | How wide it is, with the bass kept in the middle | |
+
+They are our own, in the spirit of what is on the right. None of its code, sounds or pictures is in here.
+
+### Three synths for it
+
+In **New Track**, or under **Add a head** on the board:
+
+- **BEHEMOTH**, for wobble basses: two waves that change shape, two filters, and a wobble you can draw. If you remember Massive, you know where to start.
+- **BASILISK**, for growls and talking basses: four sines that twist each other, as in FM8.
+- **HARPY**, for stacks of saws, hoovers and trance gates.
+
+**Every note can wobble at its own speed.** Right-click a note in the piano roll, or choose **Wobble** under it and draw. The notes show how fast each one moves.
+
 ## The board
 
 The same song as a patch. Every track is a **head**, sound runs along the cables from left to right, and the dots are notes on their way.
@@ -139,7 +185,7 @@ Drag one from the tray onto the board. Every module its ring touches goes throug
 - **Open** shows Serum's own window. Its knobs and the ones in the app follow each other.
 - **The macros** carry the preset's own names. **Add a Knob** puts any other Serum control there: click it, then move that control in Serum.
 - Serum hears the song's beat and tempo, so its LFOs, arps and delays are in time too.
-- Any other Audio Unit works the same way. **Audio FX** on a channel strip puts SerumFX, OTT, ShaperBox and the rest on a track.
+- Any other Audio Unit works the same way. **Audio FX** on a channel strip puts SerumFX, OTT, ShaperBox and the rest on a track, after its devices.
 
 ## Visuals
 
@@ -183,5 +229,5 @@ See [blender/README.md](../blender/README.md).
 ## If something is wrong
 
 - **It opened without plug-ins.** The last time, it closed while a plug-in was loading, so it left them out to be safe. The message has a button to load them.
-- **It draws slowly.** View, Plain Look draws everything with lines. The music is never affected: it has threads of its own.
+- **It draws slowly, or is too much to look at.** View, Plain Look draws everything flat, with lines. The music is never affected: it has threads of its own.
 - **No sound.** The volume at the top right is the app's own. If a track is muted, or another one is soloed, the app says so when you play it.

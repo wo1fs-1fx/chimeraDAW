@@ -15,7 +15,7 @@ enum Tail { TL_CUT, TL_RING, TL_WRAP, TL_ON };       // at the end: stop dead; s
 struct Bounce {
   struct Out {                               // one file. slot -1 is the mix; otherwise what that head sounds like
     int slot = -1; std::vector<int> many; std::string name, path;          // many: these heads, added up
-    long skip = 0, need = 0, got = 0; FILE *f = nullptr; float peak = 0; long quiet = 0, over = 0; bool done = false;
+    long skip = 0, need = 0, got = 0; FILE *f = nullptr; float peak = 0; long quiet = 0, over = 0, ring1 = 0; bool done = false, hiss = false;          // hiss: an old record is on it, which never falls silent by itself. ring1: how long a tail it may have
     // Chosen regions of one track: from a to b on the line, in beats. Their first seconds and their tail are kept, because the tail of a loop is laid over its beginning; the rest goes straight to the file
     bool own = false; double a = 0, b = 0, ring = 0; long keep = 0; std::vector<float> hL, hR, tL, tR; std::set<int> ids, secs; std::vector<ClipM> was;           // ring: how much longer than its place it sounds, in beats. was: the regions as they were
     std::shared_ptr<Convolver> room; double e = 0, echo = 0, space = 0;       // an instrument's own room, which is part of its sound; how much it sent to the echo and the reverb while it sounded
@@ -25,7 +25,6 @@ struct Bounce {
   std::function<void(Bounce &)> then;        // on the main thread, when it is done or was stopped
   std::atomic<float> done{0}; std::atomic<bool> stop{false}, over{false}; bool ok = false; std::string err, title; std::vector<Trash> junk; double told = 0; std::vector<std::string> made; std::vector<float> irL, irR;              // made: folders made for it, the inner ones first. ir: the song's reverb
 
-  static constexpr int LATE = 143 + Over2::LAT;                                      // the limiter looks ahead and the tape stage runs at twice the rate: the mix comes out this many frames late
   long frames(double beats) const { return std::lround(beats * e->sr * 60 / p.bpm); }
   void work();                               // on its own thread
   static bool head(FILE *f, int bits, long frames, double sr, bool loop, double beats, double bpm, int root);                              // the start and the end of a WAV, once its length is known. A loop says so inside: where it goes round, its tempo and its beats

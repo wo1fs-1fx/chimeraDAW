@@ -9,9 +9,9 @@
 ChimeraDAW is part of the Chimera family of apps,
 [Chimera](https://chimera.engineering).
 
-![The Board during a drop: modules of black glass and chrome on a dark floor of triangles, joined by cables that carry their sound. A node called HEAT makes the floor round it smolder, another called VOID bends it](docs/images/board.webp)
+![The app during a drop, all in dark chrome. Below the tracks stand two machines joined by a cable: a synth with the skull of a horned boar that opens its jaw with every wobble, and a filter that is an iron jaw and talks](docs/images/devices.webp)
 
-<sub>Two bars of the Board, in a song made from test sounds.</sub>
+<sub>Two bars of a wobble bass on its way into a talking filter. The song is made from test sounds.</sub>
 
 Whatever you add, turn or swap lands in time and in key, while the song plays on. It hosts **Serum**, **Serum 2** and
 your other Audio Units, lays out whole songs from your own samples, and can drive a 3D scene in
@@ -33,6 +33,9 @@ your other Audio Units, lays out whole songs from your own samples, and can driv
 
 - **Tracks**, laid out like Logic Pro X, with its keys: regions you drag, cut, loop and fade, a sampler, drums with a
   step sequencer, a piano roll, a mixer.
+- **Devices**: twelve effects and three synths in the spirit of the dubstep years, as machines of dark chrome you can turn
+  round. A crusher that stamps, a filter that talks, a glitch box that comes apart on the beat. Each comes with sounds to
+  choose from, and a dice puts whole chains together.
 - **The Board**: the same song as a patch of modules and cables. Drag **nodes** onto it, such as FROST, HEAT, STROBE or
   VOID, and whatever their ring touches goes through them. They can travel, in time.
 - **Auto Song**: lays out a whole song from your samples, with drums, builds and drops, and dials to change it while it
@@ -44,6 +47,19 @@ your other Audio Units, lays out whole songs from your own samples, and can driv
 - **Blender**: a live link and an add-on, so a scene follows the kick, the bass and the drop.
 
 ## Screenshots
+
+**The Board, during a drop.** Every track as a module, with cables that carry its sound. HEAT makes the floor round it
+smolder, VOID bends it.
+
+![The Board: modules of chrome on a dark floor of triangles, joined by cables that show their sound, with four nodes between them](docs/images/board.webp)
+
+**BEHEMOTH**, one of the three synths, with a wobble you can draw.
+
+![BEHEMOTH filling the window: a box of brushed black steel with the skull of a horned boar in the middle, displays behind glass, and rows of chrome knobs in rings of light](docs/images/behemoth.jpg)
+
+**All twelve devices**, in the sheet you choose them from.
+
+![The sheet called Devices: a picture of each of the twelve, from HOOF, a hoof in a press, to WINGS, two wings made of blades](docs/images/picker.jpg)
 
 **Tracks, with Auto Song underneath.** A whole song from ten sounds. The colors of a waveform say what is in it.
 
@@ -94,9 +110,10 @@ allowed once in **System Settings › Privacy & Security › Open Anyway**.
 1. **Open it.** A song is already playing. Space stops and starts it.
 2. **Drop your samples on the window**, files or whole folders. Each one is listened to once: its tempo, its kind, its key.
 3. **Press G, then Make a Song.** It lays them out. Turn the dials while it plays, or press **New Song** for another.
-4. **Press Command 2 for the Board**, and drag HEAT from the tray onto the drums.
-5. **Click the tempo and type one.** Everything follows.
-6. **Press Command B** to bounce it.
+4. **Press D**, then **Roll the Dice**, and hear the selected track go through machines. Undo brings it back.
+5. **Press Command 2 for the Board**, and drag HEAT from the tray onto the drums.
+6. **Click the tempo and type one.** Everything follows.
+7. **Press Command B** to bounce it.
 
 The [manual](docs/MANUAL.md) has the rest. In the app, rest the pointer on anything to see what it does.
 
@@ -109,6 +126,7 @@ The [manual](docs/MANUAL.md) has the rest. In the app, rest the pointer on anyth
 | C, R, K | Cycle, record what you play, metronome |
 | Command 1, 2, 3 | Tracks, Board, Visuals |
 | G, Shift G | Auto Song, another one |
+| D | Devices |
 | E, B, X, I, O | Editor, smart controls, mixer, inspector, samples |
 | Command T, Command J, L | Split, join, loop |
 | Command B, Control B | Bounce, bounce regions in place |
@@ -135,20 +153,20 @@ count, so something added now is already in phase. Edits reach the audio thread 
 waits for the interface, a plug-in loading or a file. A bounce runs on an engine of its own, so it can't disturb the one you
 hear.
 
-The interface is drawn on one canvas, with the board's floor and the visuals in WebGL behind it. Its knobs, keys, modules
-and orbs were modelled and rendered in Blender, from the scripts in [art/](art).
+The interface is drawn on one canvas, with the devices, the board's floor and the visuals in WebGL behind it. Its metal, its
+orbs and the machines were modelled in Blender, from the scripts in [art/](art), and the typefaces on them are its own.
 
 ## Building and project layout
 
 | Folder | What is in it |
 |---|---|
-| `engine/` | The clock, the instruments, clips and pads, nodes, effects, the song. C++, no dependencies |
+| `engine/` | The clock, the instruments, the devices, clips and pads, nodes, the song. C++, no dependencies |
 | `host/` | The Mac app: speakers, Audio Units, samples, saving, bouncing, the live link |
-| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/maker.js` composes the Auto Songs, `js/visuals.js` draws the visuals |
-| `art/` | The Blender scripts that make the interface's parts. `./art/make.sh` renders them again |
+| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/maker.js` composes the Auto Songs, `js/visuals.js` draws the visuals, `js/rack.js` and `js/gear3d.js` the devices |
+| `art/` | The Blender scripts that make the interface's parts, the sculptures of the devices and the typefaces. `./art/make.sh` makes them again |
 | `blender/` | The add-on for ChimeraMX and Blender |
 | `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size, and lets a random user loose on it. Neither makes a sound. They need Node 22 or newer |
-| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm` |
+| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are |
 
 ## License
 
@@ -165,8 +183,10 @@ third-party pieces keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_P
   ported from OOD Labs' public workspace (MIT).
 - **Logic Pro X**: where things are, and the keys, from the tables in Apple's user guide. No code or artwork of Apple's is in
   here.
-- Rendered with [Blender](https://www.blender.org). The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo), as in
-  the rest of the Chimera family, and [IBM Plex Mono](https://github.com/IBM/plex) (both SIL Open Font License).
+- **The plug-ins of around 2008** are what the devices and the three synths look back to. They are our own work: no code,
+  sounds or pictures of those are in here.
+- Modelled and rendered with [Blender](https://www.blender.org). The typefaces on the machines are its own;
+  the rest is [Archivo](https://github.com/Omnibus-Type/Archivo), as in the rest of the Chimera family, and [IBM Plex Mono](https://github.com/IBM/plex) (both SIL Open Font License).
 
 Serum is a trademark of Xfer Records, Logic Pro of Apple Inc., Blender of the Blender Foundation. ChimeraDAW is not affiliated
 with or endorsed by any of them.

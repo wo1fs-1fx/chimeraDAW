@@ -39,56 +39,6 @@ def lamps(on):
 def glow(m, power): m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = power
 
 
-# ================================================================== a module on the board
-def module(out):
-    sc = fresh(); room(1.0); hull = mat('hull', (.034, .038, .046), 1, .36, scratch=.09, bump=.10); dark = mat('dark', (.0035, .004, .005), 0, .45); chrome = mat('chrome', (.66, .70, .76), 1, .12, film=460, film_ior=1.6); steel = mat('steel', (.16, .175, .195), 1, .26); glass = mat('glass', (.003, .0035, .005), 0, .05, coat=1, coat_rough=.02)
-    ledT, ledP = mat('ledT', (0, 0, 0), 0, .5, emit=ICE, power=0), mat('ledP', (0, 0, 0), 0, .5, emit=ICE, power=0)
-    solid(slab('under', outline(W, H, 15), [(1.2, 0), (0, 1.5), (0, 5), (.8, 6.2)], chrome)); body = solid(slab('body', outline(W - 2.6, H - 2.6, 13.8), [(0, 3), (0, 8.2), (.35, 9.2), (1.0, 9.9), (2.0, 10.3), (3.2, 10.4)], hull)); holes = []
-    def well(x, y, w, h, r, deep, m, lip=1.0):
-        cx, cy = pt(x + w / 2, y + h / 2); holes.append(solid(slab('cut', outline(w, h, r, cx=cx, cy=cy), [(0, 10.4 - deep), (0, 9.6), (-lip, 10.45), (-lip, 14)], dark))); slab('bed', outline(w + .4, h + .4, r, cx=cx, cy=cy), [(0, 10.4 - deep - 1), (0, 10.4 - deep + .06)], m)
-    well(10, 30, 266, 72, 7, 4.6, glass); well(280, 28, 12.5, 76, 4, 3.0, dark); well(10, 157, 266, 20, 6, 2.0, dark)
-    for i in range(5):
-        x = 10 + (i + .5) * 53.2; well(x - 15.5, 123 - 15.5, 31, 31, 15.5, 2.0, dark, .7)
-        for k in range(11): a = math.radians(225 - 27 * k); cx, cy = pt(x, 123); lathe('dot', [(.62, 10.1), (.62, 10.46), (.4, 10.6), (.001, 10.62)], steel, 16, loc=(cx + 18.2 * math.cos(a), cy + 18.2 * math.sin(a), 0))
-    well(96, 2.6, 108, 2.0, 1, 1.4, ledT, .35)                                                                                              # the light along the top
-    for x, y in ((8.5, 9), (W - 8.5, H - 9), (8.5, H - 9)):                                                                                   # triangles for bolts: this is Chimera
-        cx, cy = pt(x, y); slab('bolt', [(cx + 2.7 * math.cos(math.radians(a)), cy + 2.7 * math.sin(math.radians(a))) for a in (90, 210, 330)], [(0, 9), (0, 10.5), (.5, 11)], steel, smooth=False)
-    for x, y in ((0, 47), (W, 66)):                                                                                                         # where the cables go in and come out
-        cx, cy = pt(x, y); lathe('port', [(7.6, 0), (7.6, 9.5), (7.0, 11.4), (5.6, 12.2), (4.6, 11.6), (4.4, 8.5)], chrome, 72, loc=(cx, cy, 0)); lathe('portin', [(4.4, 8.0), (4.4, 8.6), (.001, 8.6)], ledP, 48, loc=(cx, cy, 0)); lathe('pin', [(1.7, 8), (1.7, 11.0), (1.2, 11.5), (.001, 11.6)], steel, 32, loc=(cx, cy, 0))
-    carve(body, holes); floor = catcher(700); lamp((-190, 260, 420), 150, 2300000); lamp((250, -80, 260), 50, 90000, VIOLET); lamp((-260, -160, 200), 40, 60000, ICE); card(150, 900, 1.3); camera(W + 2 * M, H + 2 * M, 3)
-    shoot(out + 'module.png', 128)
-    lamps(False); plain(); floor.hide_render = True; glow(ledT, 1.05); shoot(out + 'module_top.png', 160); glow(ledT, 0); glow(ledP, 1.05); shoot(out + 'module_port.png', 160)       # the lights alone, on black: added on top, as bright as the sound
-
-
-# ================================================================== knobs
-def knob(out):
-    sc = fresh(); room(1.15); R = 20.0; skirt = mat('skirt', (.016, .018, .022), 1, .30, grain=.05); chrome = mat('chrome', (.78, .82, .88), 1, .09, film=430, film_ior=1.6); spun = mat('spun', (.085, .095, .11), 1, .27, aniso=.88, radial=True); lit = mat('lit', (0, 0, 0), 0, .5, emit=(.62, .88, 1.0), power=0)
-    sk = lathe('skirt', [(R, 0), (R, 4.2), (R - .4, 5.6), (R - 1.2, 6.5), (R - 2.6, 7.0), (R - 4.2, 7.1)], skirt, 24 * 24, teeth=24, depth=1.25, zone=lambda r, z: r > R - 1.0)
-    lathe('rim', [(R - 3.9, 6.8), (R - 3.9, 7.8), (R - 4.3, 8.8), (R - 5.0, 9.2), (R - 5.7, 8.9), (R - 6.0, 8.0), (R - 6.0, 7.4)], chrome, 256); lathe('top', [(R - 5.9, 7.7), (R - 7.2, 7.2), (R - 10, 6.7), (.001, 6.3)], spun, 256)
-    slot = slab('slot', outline(2.5, 7.8, 1.25), [(0, 6.4), (0, 8.0)], mat('slotm', (.004, .005, .006), 0, .4), loc=(0, R - 10.6, 0)); ptr = slab('pointer', outline(1.7, 6.9, .85), bevel(.5, 6.6, 8.35), lit, loc=(0, R - 10.6, 0)); floor = catcher(200); lamp((-60, 90, 150), 46, 240000); camera(64, 64, 4)
-    slot.hide_render = ptr.hide_render = True
-    for f in range(10): sk.rotation_euler = (0, 0, -math.radians(15 * f / 10)); shoot(out + f'knob_{f:02d}.png', 96)                              # one flute's worth of turning: it is all you need to see it turn for ever
-    slot.hide_render = ptr.hide_render = False; glow(lit, 1.0); floor.hide_render = True; plain(); lamps(False); slot.hide_render = True
-    for o in bpy.data.objects:
-        if o.name in ('skirt', 'rim', 'top'): o.is_holdout = False; o.visible_camera = False
-    shoot(out + 'pointer.png', 96)
-
-
-# ================================================================== keys, caps and plates that stretch: drawn in nine pieces, so the corners keep their shape
-def keys(out):
-    for name, col, metal, rough, top in (('key', (.0165, .0195, .0245), 1, .40, 2.6), ('keyon', (.74, .77, .81), 1, .30, 2.6), ('keydown', (.007, .0085, .011), 1, .46, 1.0)):
-        fresh(); room(1.0 if name != 'keyon' else .95); m = mat('k', col, metal, rough, scratch=.06, bump=.05); e = mat('edge', (.17, .195, .225) if name != 'keyon' else (.86, .88, .91), 1, .18, film=430, film_ior=1.5); solid(slab('rim', outline(46, 30, 7), [(0, 0), (0, top * .55), (.5, top * .8)], e)); solid(slab('cap', outline(44.6, 28.6, 6.3), [(0, 0), (0, top * .72), (.35, top * .9), (1.1, top)], m)); catcher(200); lamp((-40, 70, 110), 46, 150000); camera(60, 44, 4); shoot(out + name + '.png', 96)
-
-
-def caps(out):                                                  # what you take hold of on a fader
-    fresh(); room(1.1); body = mat('b', (.10, .112, .13), 1, .26, aniso=.6); edge = mat('e', (.80, .84, .89), 1, .10, film=430, film_ior=1.6); lit = mat('lit', (0, 0, 0), 0, .5, emit=ICE, power=0); dark = mat('d', (.004, .005, .006), 0, .4)
-    W2, H2 = 28, 17; solid(slab('rim', outline(W2, H2, 3.4), [(0, 0), (0, 4.4), (.5, 5.2), (1.0, 5.5)], edge)); me = bpy.data.meshes.new('saddle'); n, w2, h2 = 40, W2 / 2 - 1.1, H2 / 2 - 1.1; v, f = [], []
-    for i in range(n + 1):
-        y = -h2 + 2 * h2 * i / n; u = y / h2; z = 5.3 + 2.6 * abs(u) ** 1.6 * (1 - max(0, abs(u) - .86) / .14) + (0 if abs(u) < .86 else .0); v += [(-w2, y, z), (w2, y, z)]
-    for i in range(n): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
-    me.from_pydata(v, [], f); put(me, 'saddle', body); slab('slot', outline(W2 - 7, 1.5, .75), [(0, 5.2), (0, 5.75)], dark); bar = slab('bar', outline(W2 - 7.8, .95, .47), [(0, 5.4), (.1, 5.95)], lit); fl = catcher(200); lamp((-40, 70, 110), 40, 150000); camera(44, 33, 5); shoot(out + 'cap.png', 128); lamps(False); plain(); fl.hide_render = True; glow(lit, 1.0); shoot(out + 'cap_lit.png', 64)
-
-
 # ================================================================== the mark
 def mark(out):
     T = [[(387.5, 212.5), (611.5, 212.5), (499.5, 406.5)], [(172.5, 444.5), (172.5, 668.5), (366.5, 556.5)], [(826.5, 444.5), (826.5, 668.5), (632.5, 556.5)]]

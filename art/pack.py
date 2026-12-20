@@ -32,8 +32,13 @@ def knob():
     for i in range(10): strip.paste(size(clean(L('knob_%02d' % i), 24), n), (i * n, 0))
     put('knobs', strip, 90, alpha_quality=95); put('pointer', size(bloom(L('pointer'), (2, 5, 12), (.8, .6, .5)), n), 86)
 def keys():
-    for n in ('key', 'keydown', 'keyon'): put(n, clean(L(n), 14), 90, alpha_quality=95)
+    for n in ('key', 'keydown', 'keyon', 'plate'): put(n, clean(L(n), 14), 90, alpha_quality=95)
+    put('bezel', clean(L('bezel'), 14), 92, alpha_quality=95)
 def caps(): put('cap', clean(L('cap'), 16), 92, alpha_quality=95); put('cap_lit', bloom(L('cap_lit'), (2, 6, 14), (.8, .7, .6)), 84)
+def tubes():                                                    # their ends are cut off, so they keep the whole of their shadow there
+    for n in ('tube_h', 'tube_v'): put(n, L(n), 94, alpha_quality=95)
+    for n in ('grip_h', 'grip_v', 'knot', 'bolt', 'lens', 'vent', 'name'): put(n, clean(L(n), 10), 92, alpha_quality=95)
+def hull(): put('hull', L('hull').convert('RGB'), 86)
 def mark():
     put('mark', clean(L('mark'), 24), 92, alpha_quality=95)
     for i in range(3): put(f'mark_{i}', bloom(L(f'mark_{i}'), (4, 14, 34), (.4, .5, .6), .85), 80)
@@ -54,4 +59,4 @@ def orbs():
         put('orb_' + k, s, 82, alpha_quality=90)
 
 
-for part in sys.argv[3:] or ('module', 'knob', 'keys', 'caps', 'mark', 'floor', 'orbs', 'icon'): globals()[part]()
+for part in sys.argv[3:] or ('module', 'knob', 'keys', 'caps', 'tubes', 'hull', 'mark', 'floor', 'orbs', 'icon'): globals()[part]()

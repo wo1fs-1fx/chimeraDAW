@@ -14,7 +14,7 @@ struct Recorder {                            // writes what is playing to 24-bit
   bool start(const std::string &folder, const std::vector<std::pair<std::string, Tap *>> &taps, std::string &err, const std::atomic<uint32_t> *rounds = nullptr); std::string stop(); ~Recorder() { stop(); }
  private: void drain(bool last);
 };
-NSArray *nodesJson(const Project &p); void readNodes(NSArray *a, Project &p); std::map<int, std::pair<float, float>> seatsOf(const Project &p); uint64_t printOf(const HeadM &m); uint64_t formOf(const Project &p); Section secFrom(NSDictionary *d); Letter letterFrom(NSArray *a);
+NSArray *nodesJson(const Project &p); NSData *tablesData(); void readNodes(NSArray *a, Project &p); std::map<int, std::pair<float, float>> seatsOf(const Project &p); uint64_t printOf(const HeadM &m); uint64_t formOf(const Project &p); Section secFrom(NSDictionary *d); Letter letterFrom(NSArray *a);
 // What the music is doing this moment, worked out from the engine's own taps (host/link.mm)
 struct LinkEar {
   struct Level { float ref = -46, v = 0; } level[7]; std::map<int, uint64_t> at0; std::map<int, uint32_t> seen; float hit[LANES] = {0}, env[LANES] = {0}, out[7] = {0}, kick = 0, slow[3] = {-90, -90, -90}, since[3] = {1, 1, 1}; bool exact = false, tuned = false; std::vector<std::pair<int, float>> fresh; std::vector<float> mix, parts[7]; Biquad lp[7][2], split[8]; int phase[7] = {0};
@@ -27,7 +27,7 @@ struct Seats { std::map<int, std::pair<float, float>> at; std::map<int, std::str
 struct LinkHeld { double t = 0, start = 0, into = 0, bpm = 120; bool still = true, exact = false; int sec = 0; NSDictionary *ch = nil; NSArray *spec = nil, *bands = nil, *hits = nil; std::vector<float> mix, parts[7]; };
 struct Control {
   Engine *e; PluginHost host; Server srv; Library lib; Project P; std::map<int, Project> built; int docs = 0; Recorder rec; bool dirty = false; std::string support, music;        // built: each song as it was opened, for “As built”
-  double outLatency = 0; int selected = 1; bool noPlugins = false; std::string notice; std::function<void()> changedTitle; std::function<void(const std::string &)> window; std::function<void(bool save, std::function<void(std::string)>)> askPath; std::function<void(std::function<void(std::vector<std::string>)>)> askFiles;       // both answer later: a panel must not hold up the meters, the windows and the keyboard
+  double outLatency = 0; int selected = 1, look = -1; bool undoDue = false, noPlugins = false; std::string notice; std::function<void()> changedTitle; std::function<void(const std::string &)> window; std::function<void(bool save, std::function<void(std::string)>)> askPath; std::function<void(std::function<void(std::vector<std::string>)>)> askFiles;       // both answer later: a panel must not hold up the meters, the windows and the keyboard
   std::function<void(const std::string &)> openView;
   explicit Control(Engine *eng) : e(eng) {}
   void boot(const std::string &web, int port, const std::string &token, bool plugins, bool fresh); void tick(); bool save(const std::string &to); bool open(const std::string &from); void fresh(bool quietly = false); void quit(); void handle(std::shared_ptr<Client> c, NSDictionary *j); void openEditor(int slot, bool insert); void undo(bool redo); bool wantsSave() const { return dirty; }
@@ -57,6 +57,8 @@ struct Control {
   std::shared_ptr<Bounce> bouncing; std::string lastKit; void bounceStart(NSDictionary *j); void bounceGo(); void kitStart(NSDictionary *j); void blender(NSDictionary *j); void bounceTick(); bool putBack(Bounce &z, const std::vector<Bounce::Out> &got); std::unique_ptr<Engine> shadow(Project &q, const std::set<int> &need, Bounce &job); static IrSpec roomOf(const HeadM &m); void tempo(double v, int except = -1);
   // link.mm: the music, for ChimeraMX and Blender
   LinkEar ear; int linked = 0; uint32_t linkN = 0; double linkAt = 0, roleAt = 0, saidAt = 0; std::string linkSaid; std::map<int, int> rolesNow; std::deque<LinkHeld> linkHeld; LinkHeld linkNow; int roleOf(int slot); void linkOpen(); void linkClose(); void linkTick(); NSDictionary *linkSong();
+  // gear.mm: the devices in every track's chain. gear: this thread's record of them, by name tag, for their live numbers
+  std::map<int, Device *> gear; int devNext = 0; NSArray *rackJson(const HeadM &m); void readRack(HeadM &m, id list); NSArray *devicesJson(); void devDo(std::shared_ptr<Client> who, NSDictionary *j, int h, HeadM *m); void rackTo(int slot, const HeadM &was, const HeadM &now); void wear(Head *h); void shed(Head *h); bool refused(Device *x); int newTag(); void tellRack(int slot, int except = -1); DevM devFrom(NSDictionary *d); void nameDevs(Project &p);
   // nodes.mm: the nodes on the board. replacing: a whole song is coming in, with its nodes where they belong
   bool nodesDue = false, nodesThere = false; void nodesTo(Engine &to, const Project &p); bool replacing = false; void carry(const Seats &was, Project &now); void aside(int slot); void nodeTick(); void nodeDo(std::shared_ptr<Client> who, NSDictionary *j); void tellNodes(int except = -1, int born = 0); std::vector<float> specOf; std::vector<int> bands; std::map<int, std::array<uint8_t, 24>> heard24; void listenTo();
   void frame(); void analyse(); int cur() const { return clampv(e->view.cur.load(), 0, std::max(0, (int)P.sec.size() - 1)); }

@@ -2,27 +2,12 @@
 // A head gets its notes already placed on exact frames, and its settings already moved by the macros and the cables.
 #pragma once
 #include "clips.h"
+#include "gear.h"
 #include "nodes.h"
 
 namespace ch {
 
-// ---------------------------------------------------------------- parameters (the same record as Mixxer's fxdefs: F / I / E / B)
-struct Spec {
-  const char *key, *label; char kind;        // 'f' float, 'i' whole number, 'e' choice, 'b' switch
-  float def, lo, hi; const char *unit; bool log; const char *items;
-  int m1; float a1; int m2; float a2;        // macros that move it, and how far (share of the knob's travel at full macro)
-  const char *tip;
-};
-inline float normOf(const Spec &s, float v) {
-  v = clampv(v, s.lo, s.hi);
-  if (s.log && s.lo > 0) return std::log(v / s.lo) / std::log(s.hi / s.lo);
-  return s.hi > s.lo ? (v - s.lo) / (s.hi - s.lo) : 0;
-}
-inline float denormOf(const Spec &s, float t) {
-  t = clampv(t, 0.f, 1.f);
-  float v = s.log && s.lo > 0 ? s.lo * std::pow(s.hi / s.lo, t) : s.lo + (s.hi - s.lo) * t;
-  return s.kind == 'f' ? v : std::round(v);
-}
+// ---------------------------------------------------------------- parameters (spec.h says what one is)
 enum { P_LEVEL, P_PAN, P_ECHO, P_SPACE, P_DUCK, P_LOWCUT, P_OWN };
 #define CH_COMMON(lev, echo, space, duck, lowcut) \
   {"level", "Level", 'f', lev, -60, 6, "dB", false, nullptr, -1, 0, -1, 0, "How loud this head is"}, \
@@ -41,13 +26,14 @@ enum { P_LEVEL, P_PAN, P_ECHO, P_SPACE, P_DUCK, P_LOWCUT, P_OWN };
   {"duck", "Duck", 'f', duck, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How far it dips under each kick"}, \
   {"lowcut", "Low Cut", 'f', lowcut, 20, 2000, "Hz", true, nullptr, -1, 0, -1, 0, "Makes room underneath for the bass and the kick"}
 
-enum HeadType { T_NONE, T_HAMMER, T_SERPENT, T_CLAW, T_HOLLOW, T_BREATH, T_OMEN, T_LOOP, T_PLUGIN, T_NERVE, T_TRACK, T_MAW, T_ECHO = 20, T_SPACE, T_GLITCH, T_OUT };
+enum HeadType { T_NONE, T_HAMMER, T_SERPENT, T_CLAW, T_HOLLOW, T_BREATH, T_OMEN, T_LOOP, T_PLUGIN, T_NERVE, T_TRACK, T_MAW, T_BEHEMOTH, T_BASILISK, T_HARPY, T_ECHO = 20, T_SPACE, T_GLITCH, T_OUT };
 
 // ---------------------------------------------------------------- what the clock hands every head for one buffer
 struct Timeline {
   int frames = 0, chunks = 0; double sr = 48000; double b[MAXCH + 1], org[MAXCH], trip[MAXCH]; double bps = 2.9; double secStart = 0, secEnd = 0;   // org: where the current section began; trip: where the song began, for what travels along with it
   float mac[MAXCH][MACROS]; float src[MAXCH][SOURCES]; float duck[MAXF]; int scale = 1, root = 5; float swing = .5f;
   bool stepEdge[MAXCH];                      // a sixteenth starts in this chunk: choices (rates, shapes, modes) land here
+  uint32_t lap = 0; bool still = false;      // how often the song has come round, and whether it stands still
   Line line[MAXCH * 2]; int lines = 0;       // where in the song this buffer is, cut wherever the song jumps
   double beatAt(int frame) const { int c = std::min(frame / CHUNK, chunks - 1); int f0 = c * CHUNK, n = std::min(CHUNK, frames - f0); return b[c] + (b[c + 1] - b[c]) * (double)(frame - f0) / n; }
 };
@@ -70,6 +56,8 @@ struct Head {
   std::vector<float> L = std::vector<float>(MAXF), R = std::vector<float>(MAXF), A = std::vector<float>(MAXF);   // A: extra reverb send
   Tap tap; float lastPan[2] = {0, 0}, lastSend[2] = {0, 0}, lcF = 20; Biquad lcL, lcR; std::atomic<float> peak{0}, lit[LANES], force[LANES]; std::atomic<uint32_t> hits{0}, struck[LANES]; std::atomic<int> lastNote{-1}; std::atomic<double> into{0}; bool chase = false;     // into: beats since its pattern began. chase: take up the notes that should be sounding by now
   std::atomic<float> cost{0};
+  Rack rack; Align even;                      // the devices on it, after its sound and before a plug-in effect; and what makes it as late as the others
+  uint64_t curve = rowOf("0248bdfffec96421"); // sixteen points of a wobble you draw, from 0 to 15
   Insert *insert = nullptr; std::unique_ptr<NodeFx> nfx = std::make_unique<NodeFx>();       // nfx: what the nodes on the board do to it
   float aux[8] = {0};                        // a few live numbers for the head's picture (filter cutoff, countdown ...)
 
@@ -567,6 +555,10 @@ inline const Spec SP_NERVE[] = {CH_COMMON(-60, 0, 0, 0, 20),
   {"krel", "Kick Release", 'f', .6f, .1f, 2, "beats", true, nullptr, -1, 0, -1, 0, "How long the kick's push lasts"}};
 struct Nerve : Head { void run(const Timeline &t) override { for (int c = 0; c < t.chunks; c++) settle(t, c); } };
 
+}  // namespace ch
+#include "beasts.h"
+namespace ch {
+
 // ================================================================ the fixed heads: echo, space, glitch, out
 enum { E_LEFT = 1, E_RIGHT, E_FEED, E_CROSS, E_LOW, E_HIGH, E_WOW, E_FLUT, E_SAT, E_DUCK, E_SPACE };
 inline const Spec SP_ECHO[] = {
@@ -626,7 +618,8 @@ inline const TypeInfo *typeInfo(int t) {
   static const TypeInfo T[] = {
       CH_T(T_HAMMER, "hammer", "HAMMER", "Drums", SP_HAMMER, 0), CH_T(T_SERPENT, "serpent", "SERPENT", "Bass", SP_SERPENT, 1), CH_T(T_CLAW, "claw", "CLAW", "Lead and arps", SP_CLAW, 2),
       CH_T(T_HOLLOW, "hollow", "HOLLOW", "Pads and chords", SP_HOLLOW, 2), CH_T(T_BREATH, "breath", "BREATH", "Air and noise", SP_BREATH, 3), CH_T(T_OMEN, "omen", "OMEN", "Risers and impacts", SP_OMEN, 3),
-      CH_T(T_LOOP, "loop", "LOOP", "One loop, cut by steps", SP_LOOP, 2), CH_T(T_TRACK, "track", "AUDIO", "Clips on the timeline", SP_TRACK, 2), CH_T(T_MAW, "maw", "MAW", "Sampler, eight pads", SP_MAW, 2), CH_T(T_NERVE, "nerve", "NERVE", "Moves other knobs", SP_NERVE, 3), CH_T(T_ECHO, "echo", "ECHO", "Tape and stereo delay", SP_ECHO, 3),
+      CH_T(T_LOOP, "loop", "LOOP", "One loop, cut by steps", SP_LOOP, 2), CH_T(T_TRACK, "track", "AUDIO", "Clips on the timeline", SP_TRACK, 2), CH_T(T_MAW, "maw", "MAW", "Sampler, eight pads", SP_MAW, 2), CH_T(T_NERVE, "nerve", "NERVE", "Moves other knobs", SP_NERVE, 3),
+      CH_T(T_BEHEMOTH, "behemoth", "BEHEMOTH", "Wavetable wobble bass", SP_BEHEMOTH, 1), CH_T(T_BASILISK, "basilisk", "BASILISK", "FM growls and talking basses", SP_BASILISK, 1), CH_T(T_HARPY, "harpy", "HARPY", "Supersaws and hoovers", SP_HARPY, 2), CH_T(T_ECHO, "echo", "ECHO", "Tape and stereo delay", SP_ECHO, 3),
       CH_T(T_SPACE, "space", "SPACE", "Convolution reverb", SP_SPACE, 3), CH_T(T_GLITCH, "glitch", "GLITCH", "Plays the whole mix", SP_GLITCH, 3), CH_T(T_OUT, "out", "OUT", "Glue, limiter, speakers", SP_OUT, 3)};
 #undef CH_T
   for (auto &i : T) if (i.type == t) return &i;
@@ -634,7 +627,7 @@ inline const TypeInfo *typeInfo(int t) {
 }
 inline Head *makeHead(int type, float sr) {
   const TypeInfo *i = typeInfo(type); if (!i) return nullptr; Head *h = nullptr;
-  switch (type) { case T_HAMMER: h = new Hammer; break; case T_SERPENT: h = new Serpent; break; case T_CLAW: h = new Claw; break; case T_HOLLOW: h = new Hollow; break; case T_BREATH: h = new Breath; break; case T_OMEN: h = new Omen; break; case T_LOOP: h = new Loop; break; case T_TRACK: h = new Track; break; case T_MAW: h = new Maw; break; case T_NERVE: h = new Nerve; break; default: h = new Fixed; }
+  switch (type) { case T_HAMMER: h = new Hammer; break; case T_SERPENT: h = new Serpent; break; case T_CLAW: h = new Claw; break; case T_HOLLOW: h = new Hollow; break; case T_BREATH: h = new Breath; break; case T_OMEN: h = new Omen; break; case T_LOOP: h = new Loop; break; case T_TRACK: h = new Track; break; case T_MAW: h = new Maw; break; case T_NERVE: h = new Nerve; break; case T_BEHEMOTH: h = new Behemoth; break; case T_BASILISK: h = new Basilisk; break; case T_HARPY: h = new Harpy; break; default: h = new Fixed; }
   h->setup(type, i->spec, i->np, sr); return h;
 }
 

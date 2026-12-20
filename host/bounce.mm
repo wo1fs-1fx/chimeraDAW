@@ -54,16 +54,18 @@ void Bounce::work() {
   if (!openAll()) { ok = false; closeAll(); return; }
   const bool wrap = tail == TL_WRAP; const double len = b - a, fpb = E.sr * 60 / p.bpm, full = KEPT * p.bpm / 60, pre = !wrap ? 0 : len > full ? full : len * std::ceil(full / len); const long lead = (long)std::floor(pre * fpb + 1e-6), body = frames(len * times), kept = (long)(E.sr * KEPT); long most = 0;
   for (auto &o : out) {
-    o.skip = lead + (o.slot < 0 && o.many.empty() ? LATE : 0) + (o.own ? frames(o.a - a) : 0); o.need = o.own ? std::max(1L, frames(o.b - a) - frames(o.a - a)) : body; most = std::max(most, o.skip + o.need);
+    { const Head *h = o.slot < 0 ? nullptr : E.head[o.slot]; o.skip = o.slot < 0 && o.many.empty() ? Engine::LATE + E.lag + E.head[H_OUT]->rack.lag() : o.slot >= USERHEADS && h ? E.lag + h->rack.lag() : E.lag; o.hiss = o.own && h && h->rack.sounds(); }          // how late it comes out: nothing in a file is late
+    o.skip += lead + (o.own ? frames(o.a - a) : 0); o.need = o.own ? std::max(1L, frames(o.b - a) - frames(o.a - a)) : body; most = std::max(most, o.skip + o.need);
     if (!o.own) continue; o.keep = std::min(o.need, kept); o.hL.reserve((size_t)o.keep); o.hR.reserve((size_t)o.keep); fseek(o.f, WAVHEAD + o.keep * (bits / 8 * 2), SEEK_SET); 
   }
   // how long it has to be quiet before that was all: an echo comes back after a while, and who knows what a plug-in is up to
   auto patience = [&](const Out &o) { const Head *h = o.slot < 0 ? nullptr : E.head[o.slot]; return (long)(E.sr * (!h || !o.many.empty() || o.slot >= USERHEADS ? 3 : h->insert || h->type == T_PLUGIN ? 1.5 : .25)); };
   const long ringMost = tail == TL_RING || tail == TL_ON ? kept : 0, end = lead + std::max(1L, (long)std::floor(len * times * fpb - .5));       // end: it stops a hair before the next beat, or the first sound of what comes next would be in it
+  for (auto &o : out) o.ring1 = o.hiss ? std::min(ringMost, frames(1) - 1) : ringMost;
   long at = 0; bool held = false; E.song.over0 = wrap ? -std::max(len, pre) : 0; run(true, wrap && len > full ? b - pre : a);                                                  // a loop goes round until a long reverb is as full as it gets. The round that is written down counts as the first
   while (!stop) {
     if (tail == TL_RING && !held && at >= end) { held = true; run(false, 0); }
-    bool more = false; for (auto &o : out) if (!o.done) { const long past = at - o.skip - o.need; if (past < 0 || (ringMost && past < ringMost && o.quiet < patience(o))) more = true; else if (o.own) finish(o); } if (!more) break;
+    bool more = false; for (auto &o : out) if (!o.done) { const long past = at - o.skip - o.need; if (past < 0 || (o.ring1 && past < o.ring1 && o.quiet < patience(o))) more = true; else if (o.own) finish(o); } if (!more) break;
     int n = block; if (tail == TL_RING && !held) n = (int)std::min<long>(n, end - at); const double beat = E.beat; step(n); if (each) each(*this, beat, L.data(), R.data(), n);
     for (auto &o : out) if (!o.done) {
       const Head *h = o.slot < 0 ? nullptr : E.head[o.slot]; const float *l = o.slot < 0 ? L.data() : h ? h->L.data() : none.data(), *r = o.slot < 0 ? R.data() : h ? h->R.data() : none.data();
@@ -89,20 +91,20 @@ void Bounce::take(Out &o, const Head *h, long at, const float *l, const float *r
 // It is all there: the tail goes after it, or over its beginning when it is a loop, and then the beginning goes to its place
 void Bounce::finish(Out &o) {
   o.done = true; o.room.reset(); const float low = 1e-3f * std::max(o.peak, .01f); size_t last = o.tL.size(); while (last && std::max(std::fabs(o.tL[last - 1]), std::fabs(o.tR[last - 1])) < low) last--;
-  if (loop) { for (size_t i = 0; i < last; i++) if (const size_t k = i % (size_t)o.need; k < o.hL.size()) { o.hL[k] += o.tL[i]; o.hR[k] += o.tR[i]; } last = 0; }
-  else { o.ring = std::ceil((double)last / (e->sr * 60 / p.bpm) * 4 - 1e-6) / 4; for (size_t i = 0, f = std::min<size_t>(480, last); i < f; i++) { const float g = (float)i / f; o.tL[last - 1 - i] *= g; o.tR[last - 1 - i] *= g; } }
+  if (loop) { for (size_t i = 0; i < last; i++) if (const size_t k = i % (size_t)o.need; k < o.hL.size()) { const float g = o.hiss ? 1 - (float)i / last : 1.f; o.hL[k] += o.tL[i] * g; o.hR[k] += o.tR[i] * g; } last = 0; }
+  else { if (o.hiss) last = std::min(last, (size_t)o.ring1); o.ring = std::ceil((double)last / (e->sr * 60 / p.bpm) * 4 - 1e-6) / 4; for (size_t i = 0, f = o.hiss ? last : std::min<size_t>(480, last); i < f; i++) { const float g = (float)i / f; o.tL[last - 1 - i] *= g; o.tR[last - 1 - i] *= g; } }
   for (auto [l, r, n] : {std::tuple{&o.tL, &o.tR, last}, std::tuple{&o.hL, &o.hR, o.hL.size()}}) { if (l == &o.hL) fseek(o.f, WAVHEAD, SEEK_SET); for (size_t i = 0; i < n && !stop; i += 4096) put(o, &(*l)[i], &(*r)[i], (int)std::min<size_t>(4096, n - i)); std::vector<float>().swap(*l); std::vector<float>().swap(*r); }
 }
-std::string Bounce::sweep(std::vector<Trash> &junk) { for (auto &t : junk) { if (t.kind == Trash::SONG) delete (SongData *)t.p; else if (t.kind == Trash::THING) delete (Thing *)t.p; else if (t.kind == Trash::LETTERS) free(t.p); else if (t.kind == Trash::INSERT) delete (Insert *)t.p; else delete (Head *)t.p; } junk.clear(); return ""; }
+std::string Bounce::sweep(std::vector<Trash> &junk) { for (auto &t : junk) { if (t.kind == Trash::SONG) delete (SongData *)t.p; else if (t.kind == Trash::THING) delete (Thing *)t.p; else if (t.kind == Trash::LETTERS) free(t.p); else if (t.kind == Trash::INSERT) delete (Insert *)t.p; else if (t.kind == Trash::DEVICE) delete (Device *)t.p; else delete (Head *)t.p; } junk.clear(); return ""; }
 
 // ================================================================ the same song on a second engine
 // need: only these heads (and what moves them: the kicks and the cables' sources). Empty: everybody
 std::unique_ptr<Engine> Control::shadow(Project &q, const std::set<int> &need, Bounce &job) {
   auto x = std::make_unique<Engine>(); x->init(e->sr, 3, 512 / e->sr, nullptr, true); x->bpm = x->bpmT = q.bpm; x->swing = q.swing; { Cmd k = cmd(C_RUN, 0, 0); x->send(k); }
-  for (int s = USERHEADS; s < MAXHEADS; s++) { auto it = q.heads.find(s); Head *h = x->head[s]; if (it == q.heads.end() || !h) continue; for (int i = 0; i < std::min(h->np, (int)it->second.par.size()); i++) { h->set(i, it->second.par[(size_t)i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; } for (int i = 0; i < MAXCABLE; i++) if (i < (int)it->second.cables.size()) h->cable[i] = {(int8_t)it->second.cables[(size_t)i].src, (int8_t)it->second.cables[(size_t)i].par, it->second.cables[(size_t)i].depth}; }
+  for (int s = USERHEADS; s < MAXHEADS; s++) { auto it = q.heads.find(s); Head *h = x->head[s]; if (it == q.heads.end() || !h) continue; for (int i = 0; i < std::min(h->np, (int)it->second.par.size()); i++) { h->set(i, it->second.par[(size_t)i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; } for (int i = 0; i < MAXCABLE; i++) if (i < (int)it->second.cables.size()) h->cable[i] = {(int8_t)it->second.cables[(size_t)i].src, (int8_t)it->second.cables[(size_t)i].par, it->second.cables[(size_t)i].depth}; rackOn(*h, it->second, x->sr); }
   for (auto it = q.heads.begin(); it != q.heads.end();) { const int s = it->first, ty = it->second.type; if (s < USERHEADS && !need.empty() && !need.count(s) && ty != T_HAMMER && ty != T_MAW && ty != T_NERVE) it = q.heads.erase(it); else ++it; }
   GetSample now = [this](const std::string &f) { return f.empty() ? nullptr : lib.getNow(f); };
-  for (auto &[s, m] : q.heads) if (s < USERHEADS) { Head *h = build(s, m); if (!h) continue; if (m.type == T_PLUGIN) { job.settle = std::max(job.settle, 160); UInt32 off = 1; if (AuInst *a = ((PluginHead *)h)->shown.load()) AudioUnitSetProperty(a->au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &off, sizeof off); } if (m.insert.sub && !noPlugins) h->insert = makeInsert(m.insert); pushHead(*x, s, m, h, &q, now); }
+  for (auto &[s, m] : q.heads) if (s < USERHEADS) { Head *h = build(s, m); if (!h) continue; if (m.type == T_PLUGIN) { job.settle = std::max(job.settle, 160); UInt32 off = 1; if (AuInst *a = ((PluginHead *)h)->shown.load()) AudioUnitSetProperty(a->au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &off, sizeof off); } if (m.insert.sub && !noPlugins) h->insert = makeInsert(m.insert); rackOn(*h, m, x->sr); pushHead(*x, s, m, h, &q, now); }
   q.follow = true; pushSong(*x, q, -1, now); { Cmd k = cmd(C_FOLLOW, 0, 1); x->send(k); } nodesTo(*x, P);
   if (auto it = q.heads.find(H_SPACE); it != q.heads.end()) { std::vector<float> l, r; const IrSpec s = roomOf(it->second); reverbIr((float)x->sr, s, l, r); const int pd = (int)(s.predelay * x->sr); l.insert(l.begin(), (size_t)pd, 0.f); r.insert(r.begin(), (size_t)pd, 0.f); delete x->conv.next.exchange(new ConvKernel(l, r)); job.irL.swap(l); job.irR.swap(r); }
   return x;
@@ -111,7 +113,7 @@ static std::string plainNum(double v) { char s[32]; std::snprintf(s, sizeof s, "
 static std::string barsText(double beats) { const double n = beats / 4; return std::fabs(n - std::round(n)) < 1e-6 ? plainNum(std::round(n)) + (std::lround(n) == 1 ? " bar" : " bars") : plainNum(beats) + " beats"; }
 static std::string freeName(const std::string &dir, const std::string &name, const std::string &ext) { std::string p = dir + "/" + name + ext; struct stat st; for (int k = 2; !lstat(p.c_str(), &st); k++) p = dir + "/" + name + " " + std::to_string(k) + ext; return p; }
 static std::string sameFile(const std::string &p) { return U(N(p).precomposedStringWithCanonicalMapping.lowercaseString); }        // two names this says the same of are one file on a Mac
-static const char *roleWord(const HeadM &m) { switch (m.type) { case T_HAMMER: return "drums"; case T_SERPENT: return "bass"; case T_CLAW: return "lead"; case T_HOLLOW: return "pad"; case T_BREATH: return "atmos"; case T_OMEN: return "fx"; case T_MAW: return "chops"; default: return ""; } }
+static const char *roleWord(const HeadM &m) { switch (m.type) { case T_HAMMER: return "drums"; case T_SERPENT: case T_BEHEMOTH: case T_BASILISK: return "bass"; case T_CLAW: case T_HARPY: return "lead"; case T_HOLLOW: return "pad"; case T_BREATH: return "atmos"; case T_OMEN: return "fx"; case T_MAW: return "chops"; default: return ""; } }
 
 // c: bounce. what: song, cycle, sec (s), range (a, b) or regions (regs). tracks: 0 the mix, 1 every track, 2 both. end: cut, ring, loop. times, bits. lib: keep a copy in the samples. place: put the regions back as audio
 void Control::bounceStart(NSDictionary *j) {

@@ -11,7 +11,7 @@
 
 namespace ch {
 
-enum StepFlag : uint8_t { SF_SLIDE = 1, SF_ACCENT = 2 };
+enum StepFlag : uint8_t { SF_SLIDE = 1, SF_ACCENT = 2 };                // bits 2 to 5: a wobble rate of the note's own, 1 to 15, for the instruments that wobble. 0: the knob's
 struct Step {                                // 8 bytes, so one edit fits in one command
   uint8_t on = 0, rat = 1, vel = 100, chance = 100;                          // ratchet 1-4, velocity and chance 0-100
   int8_t nudge = 0, deg = 0;                 // nudge -50..50 % of a step; scale degree (0 = root, 7 = an octave up)

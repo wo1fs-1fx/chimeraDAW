@@ -79,6 +79,6 @@ void Control::more(std::shared_ptr<Client> who, NSDictionary *j, const std::stri
     else if (w == "del" && lib.find(id, s)) { NSError *er = nil; if ([NSFileManager.defaultManager trashItemAtURL:[NSURL fileURLWithPath:N(lib.path(s.file))] resultingItemURL:nil error:&er]) { toast(s.name + " is in the Trash"); lib.scan(); } else toast("Couldn't move it to the Trash", true); }
   } else if (c == "many" && !batch) {        // several edits that are one thing to the person making them, and one step to undo. "new" is the head the last one added
     batch = true; snapped = false; lastAdded = -1; auto swap = [&](NSDictionary *d) { NSMutableDictionary *q = [d mutableCopy]; if ([q[@"h"] isEqual:@"new"]) q[@"h"] = @(lastAdded); return q; }; for (id x in A(j[@"list"])) { NSMutableDictionary *q = swap(O(x)); if ([q[@"c"] isEqual:@"many"]) continue; if (q[@"sets"]) { NSMutableArray *v = [NSMutableArray new]; for (id y in A(q[@"sets"])) [v addObject:swap(O(y))]; q[@"sets"] = v; } handle(who, q); } batch = false; if (snapped) { tellAll(); if (lastAdded >= 0) tell(@{@"t": @"added", @"slot": @(lastAdded), @"quiet": @(I(j[@"quiet"]))}); }
-  } else if (c == "view") { std::string v = U(j[@"v"]); if (v == "edit") v += std::to_string(h); if (openView) openView(v); }
+  } else if (c == "view") { std::string v = U(j[@"v"]); if (v == "edit") v += std::to_string(h); if (v == "devices" && h >= 0) { look = h; tell(@{@"t": @"look", @"h": @(h), @"id": @(I(j[@"id"]))}); } if (openView) openView(v); }
 }
 }  // namespace ch

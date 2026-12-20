@@ -12,6 +12,9 @@ struct PluginInfo { uint32_t type = 0, sub = 0, man = 0; std::string name, maker
 // A clip holds on to the section it was put in, so it moves with it. `at` and `len` are beats; `off` is seconds into the file,
 // where the clip starts in the direction it plays (a reversed clip starts at the far end and comes back).
 struct ClipM { int id = 0, sec = 0; double at = 0, len = 4; std::string file, name; double off = 0, bpm = 174; float gain = 0, semis = 0; double fin = 0, fout = 0, loop = 0; bool rev = false, mute = false; int sync = SY_PITCH; };
+// A device on a track (engine/gear.h). steps: its sixteen values. preset: what its sound was called when you chose it
+struct DevM { int id = 0, type = 0; bool on = true; std::vector<float> par; uint64_t steps = 0; std::string preset; };
+inline DevM freshDev(int type) { DevM d; d.type = type; if (const DevInfo *i = devInfo(type)) { for (int k = 0; k < i->np; k++) d.par.push_back(i->spec[k].def); d.steps = i->steps; } return d; }
 struct PadM { std::string file, name; double a = 0, b = 0, bpm = 174; float gain = 0, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; int mode = PD_ONCE, choke = 0, from = PF_OWN, sync = SY_OFF; bool rev = false, mute = false, push = false; };       // a, b: seconds; b = 0 is the end of the file
 inline bool operator==(const ClipM &x, const ClipM &y) { return x.id == y.id && x.sec == y.sec && x.at == y.at && x.len == y.len && x.file == y.file && x.name == y.name && x.off == y.off && x.bpm == y.bpm && x.gain == y.gain && x.semis == y.semis && x.fin == y.fin && x.fout == y.fout && x.loop == y.loop && x.rev == y.rev && x.mute == y.mute && x.sync == y.sync; }
 inline bool operator==(const PadM &x, const PadM &y) { return x.file == y.file && x.name == y.name && x.a == y.a && x.b == y.b && x.bpm == y.bpm && x.gain == y.gain && x.pan == y.pan && x.semis == y.semis && x.att == y.att && x.dec == y.dec && x.tone == y.tone && x.mode == y.mode && x.choke == y.choke && x.from == y.from && x.sync == y.sync && x.rev == y.rev && x.mute == y.mute && x.push == y.push; }
@@ -19,6 +22,8 @@ struct HeadM {
   int type = T_NONE; std::string name; std::vector<float> par; bool mute = false, solo = false; std::array<Letter, LETTERS> letters{}; std::vector<CableM> cables; float x = -1, y = -1;
   PluginInfo au, insert; std::string sample; float sampleBpm = 0; int sampleSteps = 0; std::vector<float> overview;
   std::vector<ClipM> clips; std::array<PadM, LANES> pads; float ord = -1;       // ord: its place in the track list; -1 is the order they were added in
+  std::string sound;                         // what its own sound was called when you chose it
+  std::vector<DevM> rack; uint64_t curve = rowOf("0248bdfffec96421");            // the devices on it, in order; and the wobble you drew, for the instruments that have one
   std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
 };
 struct NodeM { int id = 0, kind = 0, move = 0; bool on = true; float x = 0, y = 0, r = 260, amt = .8f, tone = .5f, size = 160, ang = 0, beats = 16, pulse = 0; std::vector<std::pair<float, float>> path; };        // a node on the board (engine/nodes.h)
@@ -60,12 +65,12 @@ inline void drums(Lane &l, const char *s) {
     switch (*s) { case 'X': st.vel = 100; st.flags = SF_ACCENT; break; case 'x': st.vel = 88; break; case 'o': st.vel = 68; break; case '-': st.vel = 46; break; case 'g': st.vel = 32; break; case '?': st.vel = 55; st.chance = 45; break; case '2': case '3': case '4': st.vel = 74; st.rat = (uint8_t)(*s - '0'); break; default: break; } l.s[n++] = st; }
   l.len = (uint8_t)std::max(1, n);
 }
-// Notes, one word a sixteenth: a scale degree, then /length in sixteenths, ~ slide, ! accent, - soft, ? maybe, *n ratchet
+// Notes, one word a sixteenth: a scale degree, then /length in sixteenths, ~ slide, ! accent, - soft, ? maybe, *n ratchet, @n a wobble rate of its own (1 is 8 bars, 7 a quarter, 10 an eighth, 13 a sixteenth: see CH_RATES)
 inline void notes(Lane &l, const char *s) {
   int n = 0; while (*s && n < STEPS) {
     while (*s == ' ' || *s == '|') s++; if (!*s) break; Step st; if (*s == '.') { s++; l.s[n++] = Step(); continue; }
     char *e; st.on = 1; st.deg = (int8_t)std::strtol(s, &e, 10); st.vel = 80; st.gate = 4; s = e;
-    for (; *s && *s != ' ' && *s != '|'; ) { if (*s == '/') { st.gate = (uint8_t)clampv((int)(std::strtod(s + 1, &e) * 4), 1, 255); s = e; } else if (*s == '~') { st.flags |= SF_SLIDE; s++; } else if (*s == '!') { st.flags |= SF_ACCENT; st.vel = 92; s++; } else if (*s == '-') { st.vel = 50; s++; } else if (*s == '?') { st.chance = 45; s++; } else if (*s == '*') { st.rat = (uint8_t)(s[1] - '0'); s += 2; } else s++; }
+    for (; *s && *s != ' ' && *s != '|'; ) { if (*s == '/') { st.gate = (uint8_t)clampv((int)(std::strtod(s + 1, &e) * 4), 1, 255); s = e; } else if (*s == '~') { st.flags |= SF_SLIDE; s++; } else if (*s == '!') { st.flags |= SF_ACCENT; st.vel = 92; s++; } else if (*s == '-') { st.vel = 50; s++; } else if (*s == '?') { st.chance = 45; s++; } else if (*s == '*') { st.rat = (uint8_t)(s[1] - '0'); s += 2; } else if (*s == '@') { st.flags |= (uint8_t)(clampv((int)std::strtol(s + 1, &e, 10), 0, NRATES) << 2); s = e; } else s++; }
     l.s[n++] = st; }
   l.len = (uint8_t)std::max(1, n);
 }

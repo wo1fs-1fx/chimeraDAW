@@ -62,7 +62,25 @@ inline void patternsFor(HeadM &h, int style) {          // style: 0 by type, 1 a
     for (int l = 0; l < LETTERS; l++) { L[l].lane[0].len = 64; for (int i = 0; i < 64; i++) { Step s; s.on = 1; s.vel = 100; s.gate = 4; s.deg = (int8_t)((i / 16) * 16 + C[l][i & 15]); if (l == 7 && (i & 15) >= 12) s.rat = 2; L[l].lane[0].s[i] = s; } }
   }
 }
-inline HeadM newHead(int type, int style = 0) { HeadM h = freshHead(type); patternsFor(h, style); return h; }
+inline void wobbles(HeadM &h) {              // a bass that wobbles: every note says how fast
+  auto N = [&](int l, const char *s) { notes(h.letters[l].lane[0], s); };
+  N(0, "0/32-@3 . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .");
+  N(1, "0/16-@5 . . . . . . . . . . . . . . . | 1/8-@7 . . . . . . . 0/8-@10 . . . . . . .");
+  N(2, "0/6!@7 . . . . . 0/2@13 . 0/4@10 . . . 1/3~@11 . . . | 0/6!@7 . . . . . -2/2~@13 . 0/4@11 . . . 3/4~@13 . . .");
+  N(3, "0/10!@5 . . . . . . . . . 0/2@13 . 0/4@11 . . . | 0/8!@8 . . . . . . . 1/4~@10 . . . -1/4~@13 . . .");
+  N(4, "0/4!@7 . . . . . 0/2@10 . . . 0/4@13 . . . 0/1 . | 0/4!@7 . . . . . 3/2@10 . . . 2/4~@11 . . . 1/1~ .");
+  N(5, "0/3!@10 . . 0/3@10 . . 0/2@13 . 0/3@10 . . 0/3@10 . . 1/2~@13 .");
+  N(6, "0/2!@13 . 0/2@13 . 0/4@11 . . . 7/2~@13 . 0/2~@13 . 0/4@14 . . . | 0/2!@13 . 0/2@13 . 0/4@11 . . . 3/2~@13 . 1/2~@13 . 0/4@14 . . .");
+  N(7, "0/16!@5 . . . . . . . . . . . . . . . | 0/8@10 . . . . . . . 0/4@13 . . . 0/4@15 . . .");
+}
+inline void stabs(HeadM &h) {                // a swarm of saws: stabs, a riff, a siren
+  auto chord = [&](int l, const char *s, std::initializer_list<int> c) { int k = 0; for (int d : c) { Lane &n = h.letters[l].lane[k++]; notes(n, s); for (Step &q : n.s) if (q.on) { q.deg = (int8_t)(q.deg + d); if (k > 1) q.vel = (uint8_t)(q.vel * .82f); } } };
+  chord(0, "0/32- . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .", {0, 7}); chord(1, ". . . . 0/1 . . . . . . . 0/1 . . .", {0, 2, 4});
+  chord(2, "0/2! . . 0/2 . . 0/2 . . . 0/2 . . 0/1 . . | 0/2! . . 0/2 . . 1/2 . . . 1/2 . . -1/1 . .", {0, 2, 4}); chord(3, "7/3! . . 5/2 . . 4/3 . . . 2/2 . 4/2 . 1/2 . | 7/3! . . 5/2 . . 8/6 . . . . . 7/2 . 5/2 .", {0});
+  chord(4, "0/6! . . . . . . . . . . . 0/2 . . . | 1/6! . . . . . . . . . . . -2/2 . . .", {0, 4, 7}); chord(5, ". . 0/1 . . . 0/1 . . . 0/1 . . . 0/1 .", {0, 2, 4, 6});
+  chord(6, "0/1! 0/1- 0/1 . 0/1! 0/1- 0/1 . 1/1! 1/1- 1/1 . 3/1! 2/1- 1/1 .", {0, 2, 4}); chord(7, "0/16! . . . . . . . . . . . . . . .", {0, 4, 7});
+}
+inline HeadM newHead(int type, int style = 0) { HeadM h = freshHead(type); patternsFor(h, style); if (type == T_BEHEMOTH || type == T_BASILISK) wobbles(h); if (type == T_HARPY) stabs(h); return h; }
 
 inline Section makeSection(const char *name, int bars, Kind k, const char *letters, std::array<float, 8> a, std::array<float, 8> b, int omen, Hand hand, int fill = -1) {
   Section s; std::snprintf(s.name, sizeof s.name, "%s", name); s.bars = (int16_t)bars; s.kind = (uint8_t)k; for (int i = 0; letters[i] && i < USERHEADS; i++) s.letter[i] = letters[i] == '-' ? -1 : (int8_t)(letters[i] - 'A'); for (int i = 0; i < MACROS; i++) { s.mac[i] = a[i]; s.end[i] = b[i]; }
@@ -103,6 +121,8 @@ inline HeadM pluginPart(const std::string &name, const std::string &maker, uint3
   HeadM h; h.type = T_PLUGIN; h.name = name; for (auto &c : name) (void)c; for (char &c : h.name) c = (char)toupper(c); h.au.type = type; h.au.sub = sub; h.au.man = man; h.au.name = name; h.au.maker = maker; h.au.preset = preset; bool bass = style == 1; h.par = {bass ? 5.5f : -13.f, 0, bass ? .04f : style == 3 ? .12f : .4f, bass ? .06f : .42f, bass ? .65f : .4f, bass ? 95.f : 180.f, bass ? 1.f : style == 3 ? 3.f : 4.f, 1}; for (auto &l : h.letters) for (auto &n : l.lane) n.len = 16; patternsFor(h, style); return h;
 }
 
+// The devices of a track, made and put on its head before anybody hears it
+inline void rackOn(Head &h, const HeadM &m, double sr) { h.curve = m.curve; int at = 0; for (auto &x : m.rack) if (Device *d = makeDevice(x.type, x.id, (float)sr)) { d->place = at++; for (int i = 0; i < d->np && i < (int)x.par.size(); i++) d->set(i, x.par[(size_t)i]); d->snap(); d->steps = x.steps; d->on = x.on; d->mix = x.on ? 1.f : 0.f; if (!h.rack.add(d)) delete d; } }
 // Hand a whole project to a running engine. Nothing stops: heads come in on the next bar.
 inline void pushHead(Engine &e, int slot, const HeadM &m, Head *h, const Project *p = nullptr, const GetSample &get = {}) {
   h->slot = slot; int np = std::min(h->np, (int)m.par.size()); for (int i = 0; i < np; i++) { h->set(i, m.par[i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; }

@@ -28,7 +28,7 @@ constexpr int H_ECHO = 32, H_SPACE = 33, H_GLITCH = 34, H_OUT = 35;
 constexpr int LETTERS = 8, LANES = 8, STEPS = 64;
 constexpr int MACROS = 8;
 constexpr int SOURCES = 6;
-constexpr int MAXPAR = 32;
+constexpr int MAXPAR = 40;
 constexpr double STEP_BEATS = 0.25;          // a step is a sixteenth
 
 enum Macro { M_ENERGY, M_DENSITY, M_BRIGHT, M_SPACE, M_TENSION, M_DRIVE, M_MORPH, M_WEIGHT };

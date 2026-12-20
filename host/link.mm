@@ -18,7 +18,7 @@ static const char *HITS[] = {"kick", "snare", "clap", "hats", "open", "ride", "t
 int Control::roleOf(int slot) {
   auto it = P.heads.find(slot); if (it == P.heads.end()) return 0; const HeadM &m = it->second; static const std::map<std::string, int> PART = {{"drums", 1}, {"tops", 1}, {"bass", 2}, {"vox", 3}, {"synth", 4}, {"atmos", 5}, {"fx", 6}, {"omen", 6}}, KIND = {{"drums", 1}, {"bass", 2}, {"vox", 3}, {"synth", 4}, {"atmos", 5}, {"fx", 6}};
   if (auto p = PART.find(m.part); p != PART.end()) return p->second; std::string n = m.name; for (char &c : n) c = (char)tolower(c); for (auto [w, r] : std::initializer_list<std::pair<const char *, int>>{{"vox", 3}, {"voice", 3}, {"vocal", 3}, {"drum", 1}, {"kick", 1}, {"snare", 1}, {"hat", 1}, {"perc", 1}, {"bass", 2}, {"sub", 2}}) if (n.find(w) != std::string::npos) return r;
-  switch (m.type) { case T_HAMMER: return 1; case T_SERPENT: return 2; case T_CLAW: case T_HOLLOW: case T_PLUGIN: case T_LOOP: return 4; case T_BREATH: return 5; case T_OMEN: return 6; default: break; }
+  switch (m.type) { case T_HAMMER: return 1; case T_SERPENT: case T_BEHEMOTH: case T_BASILISK: return 2; case T_HARPY: case T_CLAW: case T_HOLLOW: case T_PLUGIN: case T_LOOP: return 4; case T_BREATH: return 5; case T_OMEN: return 6; default: break; }
   std::map<int, double> w; auto add = [&](const std::string &f, double len) { Snd s; if (!f.empty() && lib.findFile(f, s)) { auto k = KIND.find(s.kind); w[k == KIND.end() ? 4 : k->second] += len; } }; for (auto &c : m.clips) add(c.file, c.len); for (auto &p : m.pads) add(p.file, 1); int best = 4; double top = 0; for (auto &[k, v] : w) if (v > top) { top = v; best = k; } return best;
 }
 void Control::linkOpen() {
