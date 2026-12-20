@@ -1,0 +1,8 @@
+// Writes an Auto Song to a file without opening the app, to measure many of them with tests/song.mm.
+//   node tools/model.mjs PORT TOKEN MODEL.json        what a running copy knows about the samples
+//   node tools/auto.mjs MODEL.json SEED OUT.chimeradaw [dial=0..1 ...] [off=part,part] [theme=name]
+import fs from 'node:fs'; import * as Q from '../web/js/maker.js';
+const [, , model, seed, out, ...set] = process.argv, { types, lib } = JSON.parse(fs.readFileSync(model)), T = new Map(types.map(t => [t.type, t])), st = Q.fresh(+seed); for (const q of set) { const [k, v] = q.split('='); if (k in st.dials) st.dials[k] = +v; else if (k === 'off') for (const p of v.split(',')) st.off[p] = 1; else st[k] = v; }
+const bpm = Q.tempoOf(lib), S = Q.compose(lib.map(s => Q.know(s, bpm)).filter(Boolean), st, bpm), par = (type, o) => T.get(type).spec.map(s => o[s.key] ?? s.def), empty = () => Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ len: 16, turn: 0, mute: 0, s: [] })));
+const heads = S.tracks.map((t, i) => ({ slot: i, type: t.type, name: t.name, par: par(t.type, t.par), letters: t.letters ?? empty(), cables: [], x: -1, y: -1, clips: t.clips, ...(t.pads ? { pads: t.pads } : {}) })); for (const f of [20, 21, 22, 23]) heads.push({ slot: f, type: f, name: T.get(f).title, par: par(f, f === 20 ? { feedback: .4 } : f === 21 ? { level: -3 } : {}), letters: [], cables: [], x: -1, y: -1 });
+fs.writeFileSync(out, JSON.stringify({ chimera: 1, title: S.title, bpm, swing: .5, quant: 1, follow: true, cyc: false, c0: 0, c1: 16, heads, sec: S.sec.map((s, i) => ({ ...s, letter: Array.from({ length: 32 }, (_, k) => S.tracks[k]?.letter[i] ?? -1) })) })); console.log(`${S.title}: ${S.bars} bars, ${S.sec.map(s => s.name).join(', ')}`);

@@ -1,0 +1,12 @@
+#!/bin/zsh
+# Every check that needs no window and makes no sound. ./tests/run.sh     (./tests/window.sh tries the real window)
+cd "${0:A:h}/.."; OUT=${TMPDIR:-/tmp}/chimera-daw-tests; mkdir -p $OUT; rm -f $OUT/*.txt(N); BIN="${APP:-dist/Chimera DAW.app}/Contents/MacOS/Chimera DAW"
+F=(-std=c++20 -O3 -ffast-math -fno-finite-math-only -mcpu=apple-m1 -mmacosx-version-min=13.0 -Wno-unused-variable -Wno-deprecated-declarations); L=(-framework Accelerate -framework Foundation)
+for t in sync clips pads parity nodes; do clang++ $F tests/$t.cpp $L -o $OUT/$t & done; clang++ ${F/-O3/-O1} -fsanitize=address tests/listen.cpp $L -o $OUT/listen & clang++ $F -fobjc-arc tests/serum.mm host/plugins.mm $L -framework AppKit -framework AudioToolbox -framework CoreAudio -o $OUT/serum & clang++ $F -fobjc-arc tests/keys.mm $L -framework CoreMIDI -o $OUT/keys & wait
+for i in {1..13}; do $OUT/sync $i > $OUT/sync$i.txt 2>&1 & done; for i in {1..11}; do $OUT/clips $i > $OUT/clips$i.txt 2>&1 & done; for i in {1..8}; do $OUT/pads $i > $OUT/pads$i.txt 2>&1 & done; { $OUT/nodes > $OUT/nodes1.txt 2>&1; $OUT/nodes places > $OUT/places.json } & for i in 1 2; do $OUT/serum $i 2>/dev/null > $OUT/serum$i.txt & done; for i in 1 2 3; do ASAN_OPTIONS=detect_leaks=0 $OUT/listen $i > $OUT/listen$i.txt 2>&1 & done
+[[ -d "${MIXXER:-$HOME/Desktop/Mixxer}/src/mixxer/engine" ]] && python3 -B tests/parity.py $OUT/parity > $OUT/parity.txt 2>&1 &
+command -v node >/dev/null && { node tests/edit.mjs > $OUT/edit.txt 2>&1 & node tests/maker.mjs > $OUT/maker.txt 2>&1 & }
+wait    # the app is tested on its own, so a busy Mac can't make it look late. Its test keyboard is heard by every copy that is open, so it stays home if one is
+command -v node >/dev/null && { pgrep -f "MacOS/Chimera DAW" >/dev/null && K= || K=$OUT/keys; KEYS=$K node tests/app.mjs all "$BIN" > $OUT/app.txt 2>&1; node tests/keep.mjs all "$BIN" > $OUT/keep.txt 2>&1 & node tests/auto.mjs "$BIN" > $OUT/auto.txt 2>&1 & node tests/bounce.mjs "$BIN" > $OUT/bounce.txt 2>&1 & node tests/place.mjs "$BIN" > $OUT/place.txt 2>&1 & node tests/nodes.mjs $OUT/places.json "$BIN" > $OUT/nodesjs.txt 2>&1 & python3 -I tests/link.py "$BIN" > $OUT/link.txt 2>&1 & wait; }
+cat $OUT/{sync,clips,pads,nodes,serum,listen}<->.txt(n) $OUT/{edit,maker,parity,app,keep,auto,bounce,place,nodesjs,link}.txt(N) | grep -vE '^$|^all passed$'
+N=$(cat $OUT/*.txt | grep -c '^pass'); if grep -qE '^FAIL|rror|Trace|SOMETHING' $OUT/*.txt; then echo "\nSOMETHING FAILED ($N passed)"; exit 1; else echo "\nall $N passed"; fi

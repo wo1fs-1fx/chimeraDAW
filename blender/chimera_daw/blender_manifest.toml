@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "chimera_daw"
+version = "1.0.0"
+name = "Chimera DAW Link"
+tagline = "Moves Blender and ChimeraMX with your song, live and in renders"
+maintainer = "wo1fs-1fx"
+type = "add-on"
+website = "https://github.com/wo1fs-1fx/chimeraDAW"
+tags = ["Animation", "Geometry Nodes", "Sequencer"]
+blender_version_min = "5.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 wo1fs-1fx"]
+
+[permissions]
+network = "Listens to Chimera DAW on this Mac, and to nothing else"
+files = "Reads the songs Chimera DAW writes for Blender"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", ".*", "*.zip", "*.pyc"]

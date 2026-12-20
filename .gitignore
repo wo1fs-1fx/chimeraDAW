@@ -1,0 +1,8 @@
+build/
+dist/
+.DS_Store
+__pycache__/
+*.pyc
+# an example made from samples that are not in here
+songs/
+tools/wraith.mjs

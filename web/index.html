@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chimera DAW</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="c" tabindex="0" aria-label="Chimera DAW board"></canvas>
+<div id="over"></div>
+<div id="toasts" role="status"></div>
+<div id="gone" hidden><div><b>The engine stopped</b><p>Quit Chimera DAW and open it again. Your song was saved as you worked.</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

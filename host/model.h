@@ -1,0 +1,75 @@
+// The project as the interface and the save file see it. The main thread owns this copy; every edit is made here and sent
+// to the engine's queue, so the audio thread never reads anything that is being changed.
+#pragma once
+#include <functional>
+#include <map>
+#include "../engine/engine.h"
+
+namespace ch {
+
+struct CableM { int src = 0, par = 0; float depth = .5f; };
+struct PluginInfo { uint32_t type = 0, sub = 0, man = 0; std::string name, maker, preset, presetName; std::string state; std::vector<uint32_t> ids; };
+// A clip holds on to the section it was put in, so it moves with it. `at` and `len` are beats; `off` is seconds into the file,
+// where the clip starts in the direction it plays (a reversed clip starts at the far end and comes back).
+struct ClipM { int id = 0, sec = 0; double at = 0, len = 4; std::string file, name; double off = 0, bpm = 174; float gain = 0, semis = 0; double fin = 0, fout = 0, loop = 0; bool rev = false, mute = false; int sync = SY_PITCH; };
+struct PadM { std::string file, name; double a = 0, b = 0, bpm = 174; float gain = 0, pan = 0, semis = 0, att = 0, dec = 20, tone = 0; int mode = PD_ONCE, choke = 0, from = PF_OWN, sync = SY_OFF; bool rev = false, mute = false, push = false; };       // a, b: seconds; b = 0 is the end of the file
+inline bool operator==(const ClipM &x, const ClipM &y) { return x.id == y.id && x.sec == y.sec && x.at == y.at && x.len == y.len && x.file == y.file && x.name == y.name && x.off == y.off && x.bpm == y.bpm && x.gain == y.gain && x.semis == y.semis && x.fin == y.fin && x.fout == y.fout && x.loop == y.loop && x.rev == y.rev && x.mute == y.mute && x.sync == y.sync; }
+inline bool operator==(const PadM &x, const PadM &y) { return x.file == y.file && x.name == y.name && x.a == y.a && x.b == y.b && x.bpm == y.bpm && x.gain == y.gain && x.pan == y.pan && x.semis == y.semis && x.att == y.att && x.dec == y.dec && x.tone == y.tone && x.mode == y.mode && x.choke == y.choke && x.from == y.from && x.sync == y.sync && x.rev == y.rev && x.mute == y.mute && x.push == y.push; }
+struct HeadM {
+  int type = T_NONE; std::string name; std::vector<float> par; bool mute = false, solo = false; std::array<Letter, LETTERS> letters{}; std::vector<CableM> cables; float x = -1, y = -1;
+  PluginInfo au, insert; std::string sample; float sampleBpm = 0; int sampleSteps = 0; std::vector<float> overview;
+  std::vector<ClipM> clips; std::array<PadM, LANES> pads; float ord = -1;       // ord: its place in the track list; -1 is the order they were added in
+  std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
+};
+struct NodeM { int id = 0, kind = 0, move = 0; bool on = true; float x = 0, y = 0, r = 260, amt = .8f, tone = .5f, size = 160, ang = 0, beats = 16, pulse = 0; std::vector<std::pair<float, float>> path; };        // a node on the board (engine/nodes.h)
+inline bool hasPads(int type) { return type == T_HAMMER || type == T_MAW; }
+inline int fixedSlot(int type) { return H_ECHO + type - T_ECHO; }            // echo, space, glitch and out have seats of their own
+struct Project {
+  std::string title = "Untitled"; double bpm = 174; float swing = .5f; std::map<int, HeadM> heads; std::vector<Section> sec; bool follow = true; int quant = Q_BAR;
+  int doc = 0; std::string file;             // which song this is, and the file it lives in, so that undo knows when it crosses from one song to another
+  bool cyc = false; double c0 = 0, c1 = 16; int uids = 0;                     // the cycle range, in beats along the song; and the last section name tag given out
+  std::vector<NodeM> nodes; bool nodesOn = true;
+  std::string maker; uint64_t form = 0;       // Auto Song's dials and dice, and the arrangement as it made it
+  void tag() { std::vector<int> seen; for (auto &s : sec) uids = std::max(uids, s.uid); for (auto &[k, h] : heads) for (auto &c : h.clips) uids = std::max(uids, c.sec); for (auto &s : sec) { if (s.uid <= 0 || std::find(seen.begin(), seen.end(), s.uid) != seen.end()) s.uid = ++uids; seen.push_back(s.uid); } }
+  double startOf(int uid, double *len = nullptr) const { double p = 0; for (auto &s : sec) { double n = std::max<int>(1, s.bars) * 4.; if (s.uid == uid) { if (len) *len = n; return p; } p += n; } return -1; }
+  // A place on the line, held by the section it is in, so it moves along when the sections do. end: the far end of that section
+  struct Mark { int uid = 0; double off = 0; bool end = false; };
+  Mark markOf(double p, bool right) const { double a = 0; for (size_t i = 0; i < sec.size(); i++) { double n = std::max<int>(1, sec[i].bars) * 4.; if (p < a + n - 1e-9 || (right && p <= a + n + 1e-9) || i + 1 == sec.size()) return {sec[i].uid, std::min(p - a, n), right && std::fabs(p - a - n) < 1e-6}; a += n; } return {}; }
+  double placeOf(const Mark &m) const { double n = 0, a = startOf(m.uid, &n); return a < 0 ? -1 : m.end ? a + n : a + std::min(m.off, n); }
+  double total() const { double p = 0; for (auto &s : sec) p += std::max<int>(1, s.bars) * 4.; return p; }
+};
+
+// ---------------------------------------------------------------- clips and pads the way the engine wants them, with their audio
+using GetSample = std::function<std::shared_ptr<Sample>(const std::string &)>;
+inline ClipSet *clipsFor(const Project &p, const HeadM &m, const GetSample &get, double sr) {
+  auto *q = new ClipSet; for (auto &c : m.clips) {
+    double len = 0, s0 = p.startOf(c.sec, &len); if (c.mute || s0 < 0 || c.at >= len - 1e-9 || c.len <= 0) continue; auto s = get ? get(c.file) : nullptr; if (!s) continue;       // a clip past the end of its section waits there, unheard
+    Clip k; k.id = c.id; k.at = s0 + c.at; k.end = k.at + c.len; k.s = s.get(); k.dir = c.rev ? -1 : 1; double f = c.off * sr; if (std::fabs(f - std::round(f)) < .02) f = std::round(f); k.off = c.rev ? 1 - f : f; k.spb = sr * 60 / clampv(c.bpm, 20., 999.); k.loop = c.loop > 0 ? std::max(c.loop, 1. / 32) : 0; k.gain = c.gain <= -59.5f ? 0 : db2lin(c.gain); k.semis = c.semis; k.fin = std::min(c.fin, c.len); k.fout = std::min(c.fout, c.len); k.sync = (uint8_t)c.sync; q->c.push_back(k); q->hold.push_back(s); }
+  std::stable_sort(q->c.begin(), q->c.end(), [](const Clip &a, const Clip &b) { return a.at < b.at; }); return q;
+}
+inline PadSet *padsFor(const HeadM &m, const GetSample &get, double sr) {
+  auto *q = new PadSet; for (int i = 0; i < LANES; i++) { const PadM &a = m.pads[(size_t)i]; Pad &b = q->p[i]; auto s = a.file.empty() || !get ? nullptr : get(a.file); if (s) { b.s = s.get(); q->hold.push_back(s); double n = s->n(); b.a = clampv(std::round(a.a * sr), 0., std::max(0., n - 16)); b.b = a.b > 0 ? clampv(std::round(a.b * sr), b.a + 16, n) : n; }
+    b.spb = sr * 60 / clampv(a.bpm, 20., 999.); b.gain = a.gain <= -59.5f ? 0 : db2lin(a.gain); b.pan = a.pan; b.semis = a.semis; b.att = a.att; b.dec = a.dec; b.tone = a.tone; b.mode = (uint8_t)a.mode; b.rev = a.rev; b.choke = (uint8_t)a.choke; b.from = (uint8_t)(m.type == T_MAW ? PF_SAMPLE : a.from); b.mute = a.mute; b.sync = (uint8_t)a.sync; b.push = a.push; }
+  return q;
+}
+
+// ---------------------------------------------------------------- a small notation for writing patterns
+// Drums, one character a sixteenth: X accent, x full, o medium, - soft, g ghost, ? maybe, 2 3 4 ratchets, . rest
+inline void drums(Lane &l, const char *s) {
+  int n = 0; for (; *s && n < STEPS; s++) { if (*s == ' ' || *s == '|') continue; Step st; st.on = *s != '.'; st.gate = 2;
+    switch (*s) { case 'X': st.vel = 100; st.flags = SF_ACCENT; break; case 'x': st.vel = 88; break; case 'o': st.vel = 68; break; case '-': st.vel = 46; break; case 'g': st.vel = 32; break; case '?': st.vel = 55; st.chance = 45; break; case '2': case '3': case '4': st.vel = 74; st.rat = (uint8_t)(*s - '0'); break; default: break; } l.s[n++] = st; }
+  l.len = (uint8_t)std::max(1, n);
+}
+// Notes, one word a sixteenth: a scale degree, then /length in sixteenths, ~ slide, ! accent, - soft, ? maybe, *n ratchet
+inline void notes(Lane &l, const char *s) {
+  int n = 0; while (*s && n < STEPS) {
+    while (*s == ' ' || *s == '|') s++; if (!*s) break; Step st; if (*s == '.') { s++; l.s[n++] = Step(); continue; }
+    char *e; st.on = 1; st.deg = (int8_t)std::strtol(s, &e, 10); st.vel = 80; st.gate = 4; s = e;
+    for (; *s && *s != ' ' && *s != '|'; ) { if (*s == '/') { st.gate = (uint8_t)clampv((int)(std::strtod(s + 1, &e) * 4), 1, 255); s = e; } else if (*s == '~') { st.flags |= SF_SLIDE; s++; } else if (*s == '!') { st.flags |= SF_ACCENT; st.vel = 92; s++; } else if (*s == '-') { st.vel = 50; s++; } else if (*s == '?') { st.chance = 45; s++; } else if (*s == '*') { st.rat = (uint8_t)(s[1] - '0'); s += 2; } else s++; }
+    l.s[n++] = st; }
+  l.len = (uint8_t)std::max(1, n);
+}
+inline void param(HeadM &h, const char *key, float v) { const TypeInfo *t = typeInfo(h.type); if (!t) return; for (int i = 0; i < t->np; i++) if (!std::strcmp(t->spec[i].key, key)) { h.par[i] = clampv(v, t->spec[i].lo, t->spec[i].hi); return; } std::fprintf(stderr, "no parameter %s\n", key); }
+inline HeadM freshHead(int type) { HeadM h; h.type = type; const TypeInfo *t = typeInfo(type); if (t) { h.name = t->title; for (int i = 0; i < t->np; i++) h.par.push_back(t->spec[i].def); } for (auto &l : h.letters) for (auto &n : l.lane) n.len = 16; return h; }
+
+}  // namespace ch

@@ -1,0 +1,172 @@
+# chimeraDAW
+
+<p align="center">
+  <img src="docs/images/icon.png" width="160" alt="ChimeraDAW icon: three stones of black chrome with lit edges, on a dark tile">
+</p>
+
+<p align="center"><strong>A music studio whose clock never stops.</strong></p>
+
+ChimeraDAW is part of the Chimera family of apps,
+[Chimera](https://chimera.engineering).
+
+![The Board during a drop: modules of black glass and chrome on a dark floor of triangles, joined by cables that carry their sound. A node called HEAT makes the floor round it smolder, another called VOID bends it](docs/images/board.webp)
+
+<sub>Two bars of the Board, in a song made from test sounds.</sub>
+
+Whatever you add, turn or swap lands in time and in key, while the song plays on. It hosts **Serum**, **Serum 2** and
+your other Audio Units, lays out whole songs from your own samples, and can drive a 3D scene in
+[ChimeraMX](https://github.com/wo1fs-1fx/chimeraMX) or Blender with the exact beat.
+
+> **Mac only** (Apple silicon, macOS 13 or newer; tested on macOS 26).
+>
+> **Open source** ([GPL-3.0](LICENSE)).
+
+## Contents
+
+- [What's in it](#whats-in-it) · [Screenshots](#screenshots)
+- [Get it](#get-it) · [First steps](#first-steps) · [Handy keys](#handy-keys)
+- [ChimeraMX and Blender](#chimeramx-and-blender)
+- [How it stays together](#how-it-stays-together) · [Building and project layout](#building-and-project-layout)
+- [License](#license) · [Credits](#credits)
+
+## What's in it
+
+- **Tracks**, laid out like Logic Pro X, with its keys: regions you drag, cut, loop and fade, a sampler, drums with a
+  step sequencer, a piano roll, a mixer.
+- **The Board**: the same song as a patch of modules and cables. Drag **nodes** onto it, such as FROST, HEAT, STROBE or
+  VOID, and whatever their ring touches goes through them. They can travel, in time.
+- **Auto Song**: lays out a whole song from your samples, with drums, builds and drops, and dials to change it while it
+  plays.
+- **Visuals**: eight ways to see the music, from liquid chrome to an X-ray of who is in whose way.
+- **Bounce** the cycle as a loop without a seam, a section, the song, or every track, many times faster than it plays. Or
+  turn regions into audio in place.
+- **Serum and Serum 2**, or any Audio Unit. A new preset takes over on the bar line, without a gap.
+- **Blender**: a live link and an add-on, so a scene follows the kick, the bass and the drop.
+
+## Screenshots
+
+**Tracks, with Auto Song underneath.** A whole song from ten sounds. The colors of a waveform say what is in it.
+
+![The Tracks page: the arrangement with its regions, the inspector on the left, samples on the right, and the dials of Auto Song at the bottom](docs/images/tracks.jpg)
+
+**A node and its panel.** What it does, how far it reaches, and the way it travels.
+
+![The Board with the panel of the HEAT node open: strength, color, reach and pulse, six kinds of journey, and how many bars one takes](docs/images/node.jpg)
+
+**Visuals.** Two-bar loops, from the app's own window.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/core.webp" width="260" alt="Core: the Chimera mark as three stones of liquid chrome, swelling with the drums, the bass and the music"><br>Core</td>
+    <td align="center"><img src="docs/images/canyon.webp" width="260" alt="Canyon: flying through a landscape made of the last bars, towards a striped sun"><br>Canyon</td>
+    <td align="center"><img src="docs/images/gate.webp" width="260" alt="Gate: a three-sided tunnel with a ring for every beat"><br>Gate</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/swarm.webp" width="260" alt="Swarm: forty thousand sparks holding a shape"><br>Swarm</td>
+    <td align="center"><img src="docs/images/orrery.webp" width="260" alt="Orrery: the whole song as a dial, a ring for every track and a needle of light where it is"><br>Orrery</td>
+    <td align="center"><img src="docs/images/phase.webp" width="260" alt="Phase: the left channel against the right, as glowing lines"><br>Phase</td>
+  </tr>
+</table>
+
+**The mixer.**
+
+![The Tracks page with the mixer open: chrome fader caps and lit meters](docs/images/mixer.jpg)
+
+## Get it
+
+Build it on a Mac with Apple silicon. It takes a few seconds and needs no Xcode project. In Terminal:
+
+```sh
+xcode-select --install        # Apple's command line tools, if you don't have them
+git clone https://github.com/wo1fs-1fx/chimeraDAW.git
+cd chimeraDAW
+./build.sh
+open "dist/Chimera DAW.app"
+```
+
+Without git, use **Code › Download ZIP** at the top of this page, unzip it, and run `./build.sh` in its folder.
+
+It isn't signed by Apple. A copy you built yourself opens like any other app; one that came from somewhere else has to be
+allowed once in **System Settings › Privacy & Security › Open Anyway**.
+
+## First steps
+
+1. **Open it.** A song is already playing. Space stops and starts it.
+2. **Drop your samples on the window**, files or whole folders. Each one is listened to once: its tempo, its kind, its key.
+3. **Press G, then Make a Song.** It lays them out. Turn the dials while it plays, or press **New Song** for another.
+4. **Press Command 2 for the Board**, and drag HEAT from the tray onto the drums.
+5. **Click the tempo and type one.** Everything follows.
+6. **Press Command B** to bounce it.
+
+The [manual](docs/MANUAL.md) has the rest. In the app, rest the pointer on anything to see what it does.
+
+## Handy keys
+
+| Key | What it does |
+|---|---|
+| Space, Return | Play and stop, go to the start |
+| `,` and `.` | A bar back, a bar on |
+| C, R, K | Cycle, record what you play, metronome |
+| Command 1, 2, 3 | Tracks, Board, Visuals |
+| G, Shift G | Auto Song, another one |
+| E, B, X, I, O | Editor, smart controls, mixer, inspector, samples |
+| Command T, Command J, L | Split, join, loop |
+| Command B, Control B | Bounce, bounce regions in place |
+| Shift T | Tap the tempo |
+| ? | Every key |
+
+## ChimeraMX and Blender
+
+An add-on moves things in [ChimeraMX](https://github.com/wo1fs-1fx/chimeraMX) and plain Blender 5.2 with the song. The app
+tells it sixty times a second what the music is doing: the beat, every drum hit, how loud the bass, the drums and the voices
+are, the section, the drop. That works **live**, or as a **whole song** with its stems and every movement as curves, ready to
+render. Nothing of it leaves your Mac.
+
+![Blender with the starter scene following a song live: three stones of dark chrome inside a ring of spectrum bars. The Chimera DAW tab on the right shows the song, its tempo, the section, and the channels as bars](docs/images/blender.jpg)
+
+**File › ChimeraMX and Blender…** has the buttons: one puts the add-on into ChimeraMX, one into Blender, and one writes the
+whole song. Then press **Connect** in Blender, or **Follow Chimera DAW Live** in ChimeraMX, and anything can follow any part of
+the music. [blender/README.md](blender/README.md) has the details.
+
+## How it stays together
+
+Nothing keeps its own time. A step, an LFO, a node on its way round the board and a riser are all worked out from one beat
+count, so something added now is already in phase. Edits reach the audio thread through a lock-free queue, and it never
+waits for the interface, a plug-in loading or a file. A bounce runs on an engine of its own, so it can't disturb the one you
+hear.
+
+The interface is drawn on one canvas, with the board's floor and the visuals in WebGL behind it. Its knobs, keys, modules
+and orbs were modelled and rendered in Blender, from the scripts in [art/](art).
+
+## Building and project layout
+
+| Folder | What is in it |
+|---|---|
+| `engine/` | The clock, the instruments, clips and pads, nodes, effects, the song. C++, no dependencies |
+| `host/` | The Mac app: speakers, Audio Units, samples, saving, bouncing, the live link |
+| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/maker.js` composes the Auto Songs, `js/visuals.js` draws the visuals |
+| `art/` | The Blender scripts that make the interface's parts. `./art/make.sh` renders them again |
+| `blender/` | The add-on for ChimeraMX and Blender |
+| `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size, and lets a random user loose on it. Neither makes a sound. They need Node 22 or newer |
+| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm` |
+
+## License
+
+ChimeraDAW's code is free software under the [GNU General Public License, version 3 or later](LICENSE): use it, change it
+and share it, and keep what you share under the same license. The Chimera logo is not covered by it, and bundled
+third-party pieces keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Credits
+
+- **[ChimeraMX](https://github.com/wo1fs-1fx/chimeraMX)** (formerly Mixxer): the effects, LFO shapes, reverb spaces, risers and
+  impacts, spectrum and loudness come from its audio core.
+- **[Spencer Sterling](https://x.com/cerspense)**'s Sentinel 2 was the inspiration for the Board. Sentinel itself is closed
+  and nothing here comes from it; the step rules, the patch bay's depth rule and the rules behind the knobs and meters are
+  ported from OOD Labs' public workspace (MIT).
+- **Logic Pro X**: where things are, and the keys, from the tables in Apple's user guide. No code or artwork of Apple's is in
+  here.
+- Rendered with [Blender](https://www.blender.org). The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo), as in
+  the rest of the Chimera family, and [IBM Plex Mono](https://github.com/IBM/plex) (both SIL Open Font License).
+
+Serum is a trademark of Xfer Records, Logic Pro of Apple Inc., Blender of the Blender Foundation. ChimeraDAW is not affiliated
+with or endorsed by any of them.
