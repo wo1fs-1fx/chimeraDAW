@@ -199,8 +199,9 @@ scripts in [art/](art), and the typefaces on them are its own.
 ## License
 
 ChimeraDAW's code is free software under the [GNU General Public License, version 3 or later](LICENSE): use it, change it
-and share it, and keep what you share under the same license. The Chimera logo is not covered by it, and bundled
-third-party pieces keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+and share it, and keep what you share under the same license. The Chimera logo is not covered by it, nor is the
+animation the Altar's head is made from (`web/art/head*`): both stay their owner's. Bundled third-party pieces keep their
+own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 
