@@ -26,6 +26,7 @@ struct Bounce {
   std::atomic<float> done{0}; std::atomic<bool> stop{false}, over{false}; bool ok = false; std::string err, title; std::vector<Trash> junk; double told = 0; std::vector<std::string> made; std::vector<float> irL, irR;              // made: folders made for it, the inner ones first. ir: the song's reverb
 
   long frames(double beats) const { return std::lround(beats * e->sr * 60 / p.bpm); }
+  long framesOn(double from, double to) const { return p.paced() ? p.framesOn(from, to, e->sr) : frames(to - from); }          // from one place on the line to another: a song whose sections have a pace of their own takes as long as they make it
   void work();                               // on its own thread
   static bool head(FILE *f, int bits, long frames, double sr, bool loop, double beats, double bpm, int root);                              // the start and the end of a WAV, once its length is known. A loop says so inside: where it goes round, its tempo and its beats
   static std::string sweep(std::vector<Trash> &junk);                                // main thread

@@ -32,9 +32,11 @@ inline Hits findHits(const Sample &s) {
 }
 
 // ---------------------------------------------------------------- tempo
-// From the name, when it says: "Raven 174", "iron loop 75bpm"
-inline double tempoInName(const std::string &name) {
-  std::smatch m; static const std::regex a("(\\d{2,3}(?:\\.\\d+)?)\\s*bpm", std::regex::icase), b("(^|[^0-9.:])(\\d{2,3})(?![0-9.:])"); if (std::regex_search(name, m, a)) { double v = std::atof(m[1].str().c_str()); if (v >= 50 && v <= 260) return v; }
+// From the name, when it says: "Raven 174", "iron loop 75bpm". said: it says "bpm" in so many words. A number alone may be anything, so the ones that are plainly
+// something else are left out: "96k", "192khz", "24bit", "100%", "v2", "take 3", a year
+inline double tempoInName(const std::string &name, bool *said = nullptr) {
+  std::smatch m; static const std::regex a("(\\d{2,3}(?:\\.\\d+)?)\\s*bpm", std::regex::icase), b("(^|[^0-9.:])(\\d{2,3})(?![0-9.:%])(?!\\s*(?:k|khz|hz|bit|bits|st|nd|rd|th|db|ms|s|x|bars?|beats?)\\b)", std::regex::icase); if (said) *said = false;
+  if (std::regex_search(name, m, a)) { double v = std::atof(m[1].str().c_str()); if (v >= 50 && v <= 260) { if (said) *said = true; return v; } }
   double best = 0; for (std::sregex_iterator i(name.begin(), name.end(), b), e; i != e; ++i) { double v = std::atof((*i)[2].str().c_str()); if (v >= 70 && v <= 200) best = v; } return best;
 }
 // A file cut on the bar gives its tempo away: the one at which it is a whole number of beats long

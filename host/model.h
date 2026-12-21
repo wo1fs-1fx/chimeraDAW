@@ -22,6 +22,7 @@ struct HeadM {
   int type = T_NONE; std::string name; std::vector<float> par; bool mute = false, solo = false; std::array<Letter, LETTERS> letters{}; std::vector<CableM> cables; float x = -1, y = -1;
   PluginInfo au, insert; std::string sample; float sampleBpm = 0; int sampleSteps = 0; std::vector<float> overview;
   std::vector<ClipM> clips; std::array<PadM, LANES> pads; float ord = -1;       // ord: its place in the track list; -1 is the order they were added in
+  bool fresh = false;                        // an audio track whose bars may be played with (engine/clips.h, Fresh): the stems of a song that was brought in
   std::string sound;                         // what its own sound was called when you chose it
   std::vector<DevM> rack; uint64_t curve = rowOf("0248bdfffec96421");            // the devices on it, in order; and the wobble you drew, for the instruments that have one
   std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
@@ -39,6 +40,7 @@ struct Project {
   bool cyc = false; double c0 = 0, c1 = 16; int uids = 0;                     // the cycle range, in beats along the song; and the last section name tag given out
   int newTag() { if (++uids >= 900 && uids < 932) uids = 932; return uids; }          // 900 to 931 are the sections Auto Song makes
   std::vector<NodeM> nodes; bool nodesOn = true;
+  Fresh fresh; double stemBpm = 0; std::string stemDir;            // how much the bars of the stems are played with; and the tempo the stems were made at, if this song was brought in as stems
   std::string maker; uint64_t form = 0;       // Auto Song's dials and dice, and the arrangement as it made it
   std::map<std::string, HeadM> resting;       // parts this song does without at the moment, as you had them: when a dial brings one back, so are your knobs. Not in the file
   void tag() { std::vector<int> seen; for (auto &s : sec) uids = std::max(uids, s.uid); for (auto &[k, h] : heads) for (auto &c : h.clips) uids = std::max(uids, c.sec); for (auto &s : sec) { if (s.uid <= 0 || std::find(seen.begin(), seen.end(), s.uid) != seen.end()) s.uid = newTag(); seen.push_back(s.uid); } }
@@ -48,15 +50,29 @@ struct Project {
   Mark markOf(double p, bool right) const { double a = 0; for (size_t i = 0; i < sec.size(); i++) { double n = std::max<int>(1, sec[i].bars) * 4.; if (p < a + n - 1e-9 || (right && p <= a + n + 1e-9) || i + 1 == sec.size()) return {sec[i].uid, std::min(p - a, n), right && std::fabs(p - a - n) < 1e-6}; a += n; } return {}; }
   double placeOf(const Mark &m) const { double n = 0, a = startOf(m.uid, &n); return a < 0 ? -1 : m.end ? a + n : a + std::min(m.off, n); }
   double total() const { double p = 0; for (auto &s : sec) p += std::max<int>(1, s.bars) * 4.; return p; }
+  // Sections can have a pace of their own (engine/song.h). paced: does any? secsOn: how long a stretch of the line takes then, in seconds: the sum of every little piece at the pace it has
+  bool paced() const { for (auto &s : sec) if (s.tempo != 1 || s.tempoEnd != 1) return true; return false; }
+  double secsOn(double from, double to) const { double t = 0, at = 0; const double bps = bpm / 60; for (auto &s : sec) { const double n = std::max<int>(1, s.bars) * 4., x0 = std::max(from, at), x1 = std::min(to, at + n), hold = s.ramp > 0 ? std::max(0., n - 4. * s.ramp) : 0; auto pace = [&](double x) { const double d = x - at, u = d <= hold ? 0 : (d - hold) / std::max(1e-9, n - hold); return clampv((double)s.tempo + (s.tempoEnd - s.tempo) * u, .25, 2.); };
+      if (x1 > x0) for (auto [q0, q1] : {std::pair{x0, std::min(x1, at + hold)}, std::pair{std::max(x0, at + hold), x1}}) if (q1 > q0) { const double a = pace(q0), b = pace(q1); t += std::fabs(b - a) < 1e-9 ? (q1 - q0) / (bps * a) : (q1 - q0) / bps * std::log(b / a) / (b - a); } at += n; } if (to > at) t += (to - std::max(from, at)) / bps; return t; }
+  // And in frames, the way the engine counts them (engine.h): it sets its pace once for every CHUNK frames, from where it is then, and goes on at that for all of them. A bounce is exactly as long as this
+  long framesOn(double from, double to, double sr) const { if (to <= from) return 0; std::vector<double> at; double a = 0; for (auto &s : sec) { at.push_back(a); a += std::max<int>(1, s.bars) * 4.; } size_t k = 0; double beat = from; long f = 0;
+    for (;;) { while (k + 1 < sec.size() && beat >= at[k + 1]) k++; double pc = 1; if (k < sec.size() && beat < a) { const Section &s = sec[k]; const double n = std::max<int>(1, s.bars) * 4., d = clampv(beat - at[k], 0., n), hold = s.ramp > 0 ? std::max(0., n - 4. * s.ramp) : 0, u = d <= hold ? 0 : (d - hold) / std::max(1e-9, n - hold); pc = clampv((double)s.tempo + (s.tempoEnd - s.tempo) * u, .25, 2.); }
+      const double step = CHUNK * (bpm * pc / 60) / sr; if (beat + step >= to) return f + std::max(0L, std::lround((to - beat) / step * CHUNK)); beat += step; f += CHUNK; } }
 };
 
 // ---------------------------------------------------------------- clips and pads the way the engine wants them, with their audio
+// Is an audio track the drums? Its name says: a kick heard in it is a kick for whatever on the board breathes with the kick
+inline bool drumName(const std::string &n) { auto is = [](const std::string &w) { for (const char *k : {"drums", "drum", "kick", "kicks", "beat", "beats", "break", "breaks", "kit"}) if (w == k) return true; return false; }; std::string w; for (size_t i = 0; i <= n.size(); i++) { const unsigned char c = i < n.size() ? (unsigned char)n[i] : ' '; if (isalnum(c)) w += (char)tolower(c); else { if (is(w)) return true; w.clear(); } } return false; }
 using GetSample = std::function<std::shared_ptr<Sample>(const std::string &)>;
+// A region that runs past the end of its section stops where the next region of the track begins, if that one starts in a later section: a part made shorter does not play on
+// over the part that follows. (web/js/clips.js, heard, says the same to the window.) With nothing after it on its track, it plays on as long as it is
 inline ClipSet *clipsFor(const Project &p, const HeadM &m, const GetSample &get, double sr) {
-  auto *q = new ClipSet; for (auto &c : m.clips) {
+  auto *q = new ClipSet; std::vector<std::pair<Clip, double>> v; for (auto &c : m.clips) {
     double len = 0, s0 = p.startOf(c.sec, &len); if (c.mute || s0 < 0 || c.at >= len - 1e-9 || c.len <= 0) continue; auto s = get ? get(c.file) : nullptr; if (!s) continue;       // a clip past the end of its section waits there, unheard
-    Clip k; k.id = c.id; k.at = s0 + c.at; k.end = k.at + c.len; k.s = s.get(); k.dir = c.rev ? -1 : 1; double f = c.off * sr; if (std::fabs(f - std::round(f)) < .02) f = std::round(f); k.off = c.rev ? 1 - f : f; k.spb = sr * 60 / clampv(c.bpm, 20., 999.); k.loop = c.loop > 0 ? std::max(c.loop, 1. / 32) : 0; k.gain = c.gain <= -59.5f ? 0 : db2lin(c.gain); k.semis = c.semis; k.fin = std::min(c.fin, c.len); k.fout = std::min(c.fout, c.len); k.sync = (uint8_t)c.sync; q->c.push_back(k); q->hold.push_back(s); }
-  std::stable_sort(q->c.begin(), q->c.end(), [](const Clip &a, const Clip &b) { return a.at < b.at; }); return q;
+    Clip k; k.id = c.id; k.at = s0 + c.at; k.end = k.at + c.len; k.s = s.get(); k.dir = c.rev ? -1 : 1; double f = c.off * sr; if (std::fabs(f - std::round(f)) < .02) f = std::round(f); k.off = c.rev ? 1 - f : f; k.spb = sr * 60 / clampv(c.bpm, 20., 999.); k.loop = c.loop > 0 ? std::max(c.loop, 1. / 32) : 0; k.gain = c.gain <= -59.5f ? 0 : db2lin(c.gain); k.semis = c.semis; k.fin = std::min(c.fin, c.len); k.fout = std::min(c.fout, c.len); k.sync = (uint8_t)c.sync; v.push_back({k, s0 + len}); q->hold.push_back(s); }
+  std::stable_sort(v.begin(), v.end(), [](const auto &a, const auto &b) { return a.first.at < b.first.at; });
+  for (size_t i = 0; i < v.size(); i++) { Clip &k = v[i].first; const double edge = v[i].second; if (k.end > edge + 1e-9) for (size_t j = i + 1; j < v.size(); j++) if (v[j].first.at >= edge - 1e-9) { if (v[j].first.at < k.end) { k.end = v[j].first.at; k.fout = std::min(k.fout, k.end - k.at); } break; } q->c.push_back(k); }
+  return q;
 }
 inline PadSet *padsFor(const HeadM &m, const GetSample &get, double sr) {
   auto *q = new PadSet; for (int i = 0; i < LANES; i++) { const PadM &a = m.pads[(size_t)i]; Pad &b = q->p[i]; auto s = a.file.empty() || !get ? nullptr : get(a.file); if (s) { b.s = s.get(); q->hold.push_back(s); double n = s->n(); b.a = clampv(std::round(a.a * sr), 0., std::max(0., n - 16)); b.b = a.b > 0 ? clampv(std::round(a.b * sr), b.a + 16, n) : n; }

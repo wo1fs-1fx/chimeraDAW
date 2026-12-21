@@ -149,7 +149,7 @@ def bevel(r, z0, z1, seg=6):                                 # a rounded upper e
     return [(0, z0)] + [(r - r * math.cos(math.radians(90 * i / seg)), z1 - r + r * math.sin(math.radians(90 * i / seg))) for i in range(seg + 1)]
 
 
-def lathe(name, prof, m, seg=96, loc=(0, 0, 0), teeth=0, depth=0.0, phase=0.0, zone=None):      # prof: [(radius, z)]. teeth: ribs round the outside, where zone(radius, z) says so
+def lathe(name, prof, m, seg=96, loc=(0, 0, 0), teeth=0, depth=0.0, phase=0.0, zone=None, cap=True):      # prof: [(radius, z)]. teeth: ribs round the outside, where zone(radius, z) says so
     bm = bmesh.new(); rings = []
     for r, z in prof:
         ring = []
@@ -160,8 +160,8 @@ def lathe(name, prof, m, seg=96, loc=(0, 0, 0), teeth=0, depth=0.0, phase=0.0, z
         rings.append(ring)
     for a, b in zip(rings, rings[1:]):
         for i in range(seg): bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-    if prof[-1][0] > 1e-4: bm.faces.new(rings[-1])
-    if prof[0][0] > 1e-4: bm.faces.new(list(reversed(rings[0])))
+    if cap and prof[-1][0] > 1e-4: bm.faces.new(rings[-1])
+    if cap and prof[0][0] > 1e-4: bm.faces.new(list(reversed(rings[0])))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return put(me, name, m, True, loc)
 
 

@@ -7,7 +7,7 @@
 //   every sound has been measured, so every part starts at the loudness it should stand at;
 //   something changes every eight bars, and the fourth bar of a line turns round.
 import { roll, arrange, follow, drumLetters, titleOf, about, ORDER, UID, tidy } from './maker.js'; import * as O from './ours.js'; import { SOUNDS, LEVELS } from './sounds.js';
-const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, CALM = 0, BUILD = 1, DROP = 2, BREAK = 3, HALF = 16; void tidy;
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, CALM = 0, BUILD = 1, DROP = 2, BREAK = 3, HALF = 16;
 const luck = u => -Math.log(-Math.log(clamp(u, 1e-9, 1 - 1e-9))), best = (l, f) => { let b = null, t = -1e9; for (const x of l) { const v = f(x); if (v > t) { t = v; b = x; } } return b; };
 
 // ---------------------------------------------------------------- the tracks this makes: which row of the panel each belongs to
@@ -126,4 +126,3 @@ export const compose = (env, st, song, given = null) => {
   add('atmos', { ...synth('pad', pad, LOUD.pad + 4), letters: chords, letter: S.map(padIn) }); clips('atmos', 'atmos'); clips('vox', 'vox'); clips('tops', 'tops'); clips('fx', 'fx'); clips('fx', 'sweep'); clips('fx', 'roll');
   const brief = l => l.filter(Boolean).map(id => ({ id, p: 0 })); return { bpm: song, swing: .5, key: { root, minor: true }, scale, theme: feel, out: { high: 0 }, sec, tracks, picks: { drums: brief([kitName, breakName]), bass: brief([lead.n, ans.n, lead2.n, line1.n, line2.n]), synth: brief([hit.n, bell.n]), atmos: brief([pad.n, room, room2]), vox: brief([ghost, ghost2]), tops: brief([tops1, tops2]), fx: [], grooves: dl.names, mood, of: st.song, moods: { drums: beat, bass: line } }, title: titleOf(st, ''), bars: S.reduce((a, s) => a + s.bars, 0) };
 };
-void lerp;

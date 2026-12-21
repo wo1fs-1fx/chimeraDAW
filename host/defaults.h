@@ -127,11 +127,12 @@ inline void rackOn(Head &h, const HeadM &m, double sr) { h.curve = m.curve; int 
 inline void pushHead(Engine &e, int slot, const HeadM &m, Head *h, const Project *p = nullptr, const GetSample &get = {}) {
   h->slot = slot; int np = std::min(h->np, (int)m.par.size()); for (int i = 0; i < np; i++) { h->set(i, m.par[i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; }
   h->letters = m.letters; h->mute = m.mute; h->solo = m.solo; for (int i = 0; i < MAXCABLE; i++) { h->cable[i] = Cable(); if (i < (int)m.cables.size()) h->cable[i] = {(int8_t)m.cables[i].src, (int8_t)m.cables[i].par, m.cables[i].depth}; }
-  if (m.type == T_TRACK && p) delete h->take(clipsFor(*p, m, get, e.sr), 1e12, 1, 0); if (hasPads(m.type)) delete h->take(padsFor(m, get, e.sr), 0, 1, 0);
+  if (m.type == T_TRACK) { ((Track *)h)->fresh = m.fresh; ((Track *)h)->drum = drumName(m.name); } if (m.type == T_TRACK && p) delete h->take(clipsFor(*p, m, get, e.sr), 1e12, 1, 0); if (hasPads(m.type)) delete h->take(padsFor(m, get, e.sr), 0, 1, 0);
   Cmd c; c.type = C_ADD; c.a = (int16_t)slot; c.p = h; e.send(c);
 }
 // Sections, cycle range and clips go in one parcel, so they change in the same instant.
 inline void pushSong(Engine &e, const Project &p, int cur = -1, const GetSample &get = {}, double slid = 0) {
-  auto *d = new SongData; d->n = std::min<int>((int)p.sec.size(), MAXSEC); d->cur = cur; d->slid = slid; for (int i = 0; i < d->n; i++) d->sec[i] = p.sec[i]; d->cyc = p.cyc; d->c0 = p.c0; d->c1 = p.c1; d->q = p.quant; if (get) for (auto &[s, m] : p.heads) if (m.type == T_TRACK && s < USERHEADS) d->clips[s] = clipsFor(p, m, get, e.sr); Cmd c; c.type = C_SONG; c.p = d; e.send(c); }
+  auto *d = new SongData; d->n = std::min<int>((int)p.sec.size(), MAXSEC); d->cur = cur; d->slid = slid; for (int i = 0; i < d->n; i++) d->sec[i] = p.sec[i]; d->cyc = p.cyc; d->c0 = p.c0; d->c1 = p.c1; d->q = p.quant; if (get) for (auto &[s, m] : p.heads) if (m.type == T_TRACK && s < USERHEADS) d->clips[s] = clipsFor(p, m, get, e.sr); Cmd c; c.type = C_SONG; c.p = d; e.send(c);
+  for (int i = 0; i < 5; i++) { Cmd k; k.type = C_FRESH; k.a = -1; k.b = (int16_t)i; k.v = i == 0 ? p.fresh.fill : i == 1 ? p.fresh.swap : p.fresh.chop; if (i == 3) k.u = p.fresh.seed; k.c = (int16_t)p.fresh.laps; e.send(k); } }          // and how much the bars of the stems are played with: it belongs to the song
 
 }  // namespace ch

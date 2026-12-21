@@ -4,7 +4,7 @@
 #import "util.h"
 
 namespace ch {
-static const float TONES[NKINDS] = {.35f, .3f, .5f, .5f, .5f, .2f, .2f, .667f, .5f, .4f};
+static const float TONES[NKINDS] = {.35f, .3f, .5f, .5f, .5f, .2f, .2f, .667f, .5f, .4f, .6f, .5f, .5f, .667f, .667f, .5f};
 static double round3(double v) { return std::round(v * 1000) / 1000; }
 NSArray *nodesJson(const Project &p) {
   NSMutableArray *a = [NSMutableArray new]; for (auto &n : p.nodes) { NSMutableDictionary *d = [@{@"id": @(n.id), @"kind": @(n.kind), @"move": @(n.move), @"on": @(n.on), @"x": @(round3(n.x)), @"y": @(round3(n.y)), @"r": @(round3(n.r)), @"amt": @(round3(n.amt)), @"tone": @(round3(n.tone)), @"size": @(round3(n.size)), @"ang": @(round3(n.ang)), @"beats": @(round3(n.beats)), @"pulse": @(round3(n.pulse))} mutableCopy]; if (!n.path.empty()) { NSMutableArray *q = [NSMutableArray new]; for (auto &[x, y] : n.path) [q addObject:@[@(std::round(x * 10) / 10), @(std::round(y * 10) / 10)]]; d[@"path"] = q; } [a addObject:d]; } return a;

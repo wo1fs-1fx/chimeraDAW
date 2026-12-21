@@ -10,6 +10,12 @@ export const EPS = 1e-6;
 export const lay = sec => { let p = 0; const o = sec.map((s, i) => { const r = { id: s.id, i, a: p, len: Math.max(1, s.bars) * 4 }; p += r.len; r.b = p; return r; }); o.total = p; o.by = new Map(o.map(r => [r.id, r])); return o; };
 export const start = (c, L) => { const r = L.by.get(c.s); return r && c.at < r.len - EPS ? r.a + c.at : null; };       // null: past the end of its section, waiting there unheard
 export const end = (c, L) => { const a = start(c, L); return a === null ? null : a + c.len; };
+// Where each clip of a track is heard. A region that runs past the end of its section stops where the next region of the track begins, if that one starts in a later section: a part
+// made shorter does not play on over the part that follows (host/model.h, clipsFor, is the same rule). A map from id to { a, b } on the line, in order; clips that wait unheard, or are
+// muted, are not in it
+export const heard = (clips, L) => { const v = []; for (const c of clips) { const a = start(c, L); if (a === null || c.mu || !(c.len > 0)) continue; v.push({ id: c.id, a, b: a + c.len, edge: L.by.get(c.s).b, own: c.sy === 2 }); } v.sort((p, q) => p.a - q.a); const m = new Map(); v.forEach((k, i) => { if (k.b > k.edge + 1e-9) for (let j = i + 1; j < v.length; j++) if (v[j].a >= k.edge - 1e-9) { if (v[j].a < k.b) k.b = v[j].a; break; } m.set(k.id, k); }); return m; };
+// Is there a clip under every moment of a stretch of the line? (engine/clips.h, ClipPlayer::covers.) null if not; else { own: one of them goes at its own speed }
+export const covers = (H, x0, x1) => { let p = x0, own = false; for (const k of H.values()) { if (p >= x1 - 1e-6) break; if (k.b <= p + 1e-6) continue; if (k.a > p + 1e-6) return null; if (k.own) own = true; p = k.b; } return p >= x1 - 1e-6 ? { own } : null; };
 export const sectionAt = (p, L) => L.find(r => p < r.b - EPS) ?? L[L.length - 1];
 export const put = (c, p, L) => { p = Math.max(0, Math.min(p, L.total - 1 / 64)); const r = sectionAt(p, L); return { ...c, s: r.id, at: Math.abs(p - r.a) < EPS ? 0 : p - r.a }; };
 

@@ -11,7 +11,7 @@
 
 namespace ch {
 
-enum CmdType : uint8_t { C_PARAM, C_STEP, C_LANE, C_LETTERS, C_LETTER, C_MUTE, C_SOLO, C_CABLE, C_ADD, C_REMOVE, C_SONG, C_JUMP, C_FOLLOW, C_TEMPO, C_SWING, C_GLITCH, C_SFX, C_HUSH, C_PLAY, C_MACRO, C_INSERT, C_GROW, C_THING, C_HEAR, C_RUN, C_CLICK, C_NODES, C_DEV, C_DPAR, C_CURVE };
+enum CmdType : uint8_t { C_PARAM, C_STEP, C_LANE, C_LETTERS, C_LETTER, C_MUTE, C_SOLO, C_CABLE, C_ADD, C_REMOVE, C_SONG, C_JUMP, C_FOLLOW, C_TEMPO, C_SWING, C_GLITCH, C_SFX, C_HUSH, C_PLAY, C_MACRO, C_INSERT, C_GROW, C_THING, C_HEAR, C_RUN, C_CLICK, C_NODES, C_DEV, C_DPAR, C_CURVE, C_FRESH };
 enum DevDo { DD_PUT, DD_REMOVE, DD_MOVE, DD_ON, DD_STEPS };                  // what C_DEV does: a is the head, c the device, v or u the rest. DD_PUT: p is a new one, or one that is there already with another sound
 struct Cmd { uint8_t type = 0; int8_t q = Q_BAR; int16_t a = 0, b = 0, c = 0; float v = 0; union { uint64_t u; void *p; Step s; double x; }; Cmd() : u(0) {} };
 // Sections, the cycle range and every track's clips travel together, so the line and what is on it never disagree.
@@ -23,11 +23,11 @@ struct Trash { enum Kind { HEAD, SONG, LETTERS, INSERT, THING, DEVICE } kind; vo
 struct Engine {
   static constexpr int LATE = 143 + Over2::LAT; int lag = 0;          // the limiter looks ahead and the tape stage runs at twice the rate: the mix comes out this many frames late. lag: and how late every track is, because of the devices on one of them
   double sr = 48000; Timeline t; Conductor song; Head *head[MAXHEADS] = {nullptr}; Pool pool;
-  double beat = 0, bpm = 174, bpmT = 174; float swing = .5f; std::atomic<bool> hush{false}; float hushG = 0, outV = 0;
+  double beat = 0, bpm = 174, bpmT = 174, pace = 1; Fresh fresh; float swing = .5f;         /* pace: how fast this moment goes, as a share of bpm (a section can have its own). fresh: how much the bars of the audio tracks are played with */ std::atomic<bool> hush{false}; float hushG = 0, outV = 0;
   Spsc<Cmd, 16384> in; Spsc<Trash, 1024> out;
   StereoDelay dly; Convolver conv; Tap master, device;
   std::vector<float> mL, mR, eL, eR, sM, gL, gR; int gW = 0; static constexpr int GN = 1 << 19;
-  float kickTau = 1e9f, kickAmt = 0; double jumpFlag = 0;
+  float kickTau = 1e9f, kickAmt = 0, earTau = 1e9f; double jumpFlag = 0;          /* earTau: beats since a kick was heard in an audio track. It moves what breathes with the kick, and nothing else */
   struct Live { int slot = -1, midi = 0; float vel = 0; double at = 0; bool on = false, cut = false; uint32_t n = 0; } live[64]; uint32_t liveN = 0;
   // Stop holds the playhead where it is. The clock never stops: what you play by hand, samples you try, echoes and LFOs all go on
   bool still = false, stopNow = false, click = false; double stillOrg = 0, trip = 0;       // trip: the beat the song's beginning was at, for what travels along with it. Stopped, it stays, so that travels on
@@ -84,6 +84,7 @@ struct Engine {
       case C_GLITCH: if (c.b >= 0 && c.b < NGLX) { Gl &g = glx[c.b]; g.want = c.c; g.at = still ? beat : std::ceil((beat - song.start) / STEP_BEATS - 1e-6) * STEP_BEATS + song.start; } break;
       case C_SFX: for (Head *o : head) if (o && o->type == T_OMEN) { sfx((Omen &)*o, c.b); break; } break;
       case C_HUSH: hush = c.b; break;
+      case C_FRESH: if (c.a < 0) { if (c.b == 0) fresh.fill = clampv(c.v, 0.f, 1.f); else if (c.b == 1) fresh.swap = clampv(c.v, 0.f, 1.f); else if (c.b == 2) fresh.chop = clampv(c.v, 0.f, 1.f); else if (c.b == 3) fresh.seed = (uint32_t)c.u; else if (c.b == 4) fresh.laps = c.c != 0; } else if (h && h->type == T_TRACK) { if (c.c == 0) ((Track *)h)->fresh = c.b != 0; else ((Track *)h)->drum = c.c == 2; } break;          // a: -1 for the dials (b says which), or the track whose bars may be played with
       case C_MACRO: if (c.b >= 0 && c.b < MACROS) { Section &s = song.sec[song.cur]; float d = c.v - s.mac[c.b]; s.mac[c.b] = c.v; s.end[c.b] = clampv(s.end[c.b] + d, 0.f, 1.f); } break;
       case C_INSERT: if (h) { if (h->insert) out.push({Trash::INSERT, h->insert}); h->insert = (Insert *)c.p; } else if (c.p) out.push({Trash::INSERT, c.p}); break;
       case C_PLAY: { if (!h) break; double g = still ? 0 : c.x, at = g > 0 ? std::ceil((beat - song.start) / g - 1e-6) * g + song.start + (c.v > 0 ? 0 : std::min(g, STEP_BEATS) * .98) : beat; if (c.v > 0) for (Live &l : live) if (l.slot == c.a && l.midi == c.b && !l.on) l.at = std::min(l.at, at);       // the same key again: the old note ends before the new one starts, not in the middle of it
@@ -140,26 +141,31 @@ struct Engine {
     static const float DEF[8] = {0, 0, 0, 0, 0, 0, 0, 0}; (void)DEF; auto rate = [&](int i, int d) { return beatsOf(nv ? (int)nv->val[i] : d); };
     float kb = std::exp(-CHUNK / (float)(.09 * sr)); t.lines = 0;
     for (int c = 0; c < t.chunks; c++) {
-      int f0 = c * CHUNK, m = std::min(CHUNK, n - f0); bpm += (bpmT - bpm) * (1 - kb); if (std::fabs(bpm - bpmT) < 1e-4) bpm = bpmT; t.bps = bpm / 60; double b0 = beat, b1 = beat + m * t.bps / sr; t.b[c] = b0;
-      const double bpf = (b1 - b0) / m; int lf = f0; double lp = still ? 1e12 : song.pos(b0); song.now = b0; auto lay = [&](int to) { if (to <= lf) return; Line &l = t.line[std::min(t.lines, MAXCH * 2 - 1)]; l = {lf, to - lf, lp, bpf, std::fabs(lp - lineAt) > 2.5 * bpf}; t.lines = std::min(t.lines + 1, MAXCH * 2); lineAt = lp + (to - lf) * bpf; lf = to; };
+      int f0 = c * CHUNK, m = std::min(CHUNK, n - f0); bpm += (bpmT - bpm) * (1 - kb); if (std::fabs(bpm - bpmT) < 1e-4) bpm = bpmT; pace = song.pace(beat); t.bps = bpm * pace / 60; double b0 = beat, b1 = beat + m * t.bps / sr; t.b[c] = b0;
+      const double bpf = (b1 - b0) / m; int lf = f0; double lp = still ? 1e12 : song.pos(b0); song.now = b0; auto lay = [&](int to) { if (to <= lf) return; Line &l = t.line[std::min(t.lines, MAXCH * 2 - 1)]; l = {lf, to - lf, lp, bpf, std::fabs(lp - lineAt) > 2.5 * bpf, song.at0[song.cur], (float)song.len(song.cur), song.lap}; t.lines = std::min(t.lines + 1, MAXCH * 2); lineAt = lp + (to - lf) * bpf; lf = to; };
       if (still) { if (song.jump >= 0) { song.turn(b0); turned(b0); } } else while (song.boundary() < b1) { double at = std::max(song.boundary(), b0); lay(clampv(f0 + (int)((at - b0) / bpf), f0, f0 + m)); song.turn(at); turned(at); lp = song.pos(at); }
       lay(f0 + m); const double org = still ? stillOrg : song.start; t.org[c] = org; if (!still) trip = song.start - song.at0[song.cur] - song.over; t.trip[c] = trip; song.macros(b1); for (int i = 0; i < MACROS; i++) t.mac[c][i] = song.mac[i]; if (c == 0) for (int i = 0; i < MACROS; i++) t.mac[0][i] = song.mac[i];
       double p = b0 - org, g0 = std::floor(p / STEP_BEATS + 1e-9), g1 = std::floor((b1 - org) / STEP_BEATS + 1e-9); t.stepEdge[c] = g1 != g0 || p < 1e-6 || still;
       if (std::floor(p / 4 + 1e-9) != std::floor((b1 - org) / 4 + 1e-9) || p < 1e-6 || still) { t.scale = song.sec[song.cur].scale; t.root = song.sec[song.cur].root; }     // a new key lands on the bar
       // the heads that live on the board
       float kA = 0; int kF = -1;
+      /* A kick heard in an audio track (heads.h, HitEar), one buffer and 14 ms after it fell: in the drums if the song has any, else in whatever there is. It opens the nodes that breathe with the kick. It does
+         not duck anything: what dips under the kick dips under the drum machine's, which is known to the frame, and a mix must not change because a stem was listened to */
+      if (c == 0) { bool drums = false; for (int i = 0; i < USERHEADS; i++) if (Head *h = head[i]; h && !h->mute) drums |= h->type == T_HAMMER || h->type == T_MAW || (h->type == T_TRACK && ((Track *)h)->drum);
+        for (int i = 0; i < USERHEADS; i++) if (Head *h = head[i]; h && h->type == T_TRACK) { Track *tr = (Track *)h; const float k = tr->kicked.exchange(0, std::memory_order_relaxed); if (k > 0 && !h->mute && h->val[P_LEVEL] > -50 && (tr->drum || !drums)) earTau = 0; } }
       for (int i = 0; i < USERHEADS; i++) if (Head *h = head[i]) { int was = h->nev; notes(*h, b0, b1, f0, m); if ((h->type == T_HAMMER || h->type == T_MAW) && !h->mute && h->val[P_LEVEL] > -50) { const PadPlayer &pd = h->type == T_HAMMER ? ((Hammer *)h)->pads : ((Maw *)h)->pads; for (int e = was; e < h->nev; e++) { int l = h->ev[e].lane; if (l >= LANES || h->ev[e].vel <= .3f || h->ev[e].late > 0 || pd.muted(l)) continue; float a = h->type == T_HAMMER ? (l == 0 ? 1.f : l == 1 ? .55f : 0.f) : pd.cur && pd.cur->p[l].push ? 1.f : 0.f; if (a > 0) { kA = a; kF = h->ev[e].frame - f0; } } } }
       stopNow = false;
       float dB = (float)(t.bps / sr);        // the pump: Mixxer's sidechain curve, set off by the kick itself
+      earTau += dB * m;
       for (int i = 0; i < m; i++) { if (i == kF) { kickTau = 0; kickAmt = kA; } float u = kickTau / .55f, d = u < 1 ? pumpShape(u, 1.7f) * std::min(1.f, kickTau / (dB * .0015f * (float)sr)) : 0; t.duck[f0 + i] = d * kickAmt; kickTau += dB; }
       // what the cables carry
       double q = b0 - org; float kr = nv ? nv->val[N_KREL] : .6f; auto hash = [](double x) { x = x * .1031; x -= std::floor(x); x *= x + 33.33; x *= x + x; return (float)(x - std::floor(x)); };
       float *s = t.src[c]; s[0] = .5f + .5f * lfo(q / rate(N_R1, R_2B), nv ? (int)nv->val[N_S1] : 0, 2); s[1] = .5f + .5f * lfo(q / rate(N_R2, R_8D), nv ? (int)nv->val[N_S2] : 1, 4);
-      s[2] = clampv((float)((b0 - song.start) / (song.end - song.start)), 0.f, 1.f); s[3] = hash(std::floor((b0 + 4096) / rate(N_RH, R_8)) * 7.13 + .37); double dp = q / rate(N_RD, R_4B) + song.lap * 17, df = std::floor(dp); float du = (float)(dp - df); du = du * du * (3 - 2 * du); s[4] = lerpf(hash(df * 3.71 + 1.9), hash((df + 1) * 3.71 + 1.9), du); s[5] = kickTau < kr ? pumpShape(kickTau / kr, 1.4f) : 0;
+      s[2] = clampv((float)((b0 - song.start) / (song.end - song.start)), 0.f, 1.f); s[3] = hash(std::floor((b0 + 4096) / rate(N_RH, R_8)) * 7.13 + .37); double dp = q / rate(N_RD, R_4B) + song.lap * 17, df = std::floor(dp); float du = (float)(dp - df); du = du * du * (3 - 2 * du); s[4] = lerpf(hash(df * 3.71 + 1.9), hash((df + 1) * 3.71 + 1.9), du); s[5] = std::max(kickTau < kr ? pumpShape(kickTau / kr, 1.4f) : 0.f, earTau < kr ? pumpShape(earTau / kr, 1.4f) : 0.f);
       if (still) { const double d = b1 - b0; song.slide(d); ledFor += d; for (Head *h : head) if (h) { h->origin += d; h->pendOrigin += d; if (h->switchBeat < 1e29) h->switchBeat += d; } } else leads(b0, b1);
       beat = b1;
     }
-    t.lap = song.lap; t.b[t.chunks] = beat; t.secStart = song.start; t.secEnd = song.boundary();
+    t.lap = song.lap; t.fresh = fresh; t.b[t.chunks] = beat; t.secStart = song.start; t.secEnd = song.boundary();
   }
   void leads(double b0, double b1) {         // what announces the next section: risers, rolls and the hand-off fill
     if (!song.leads()) return; const Section &s = song.sec[song.cur], &nx = song.sec[song.next]; double end = song.boundary();
@@ -233,17 +239,18 @@ struct Engine {
     publish(n, pl, pr, t0); rounds.fetch_add(1, std::memory_order_acq_rel);
   }
   Head **jobs = nullptr; double tick2s = 0; std::atomic<uint32_t> rounds{0};                          // odd while a buffer is being made, so a reader can tell when every tap is at the same place
+  bool ndKeep = false;                       // the song has a node, switched on, that plays the past back: every head keeps what came in
   void nodeLay() {
-    const int N = nodes && nodes->on ? nodes->count : 0; for (int c = 0; c < t.chunks; c++) for (int i = 0; i < N; i++) { const Node &q = nodes->n[i]; nodeAt(q, t.b[c] - t.trip[c], ndx[c][i], ndy[c][i]); nda[c][i] = !q.on ? 0 : q.amt * (1 - q.pulse + q.pulse * std::min(1.f, t.src[c][5] * 1.15f)); }
+    const int N = nodes && nodes->on ? nodes->count : 0; ndKeep = false; for (int i = 0; i < N; i++) ndKeep |= nodes->n[i].on && (nodes->n[i].kind == ND_HALF || nodes->n[i].kind == ND_ROLL); for (int c = 0; c < t.chunks; c++) for (int i = 0; i < N; i++) { const Node &q = nodes->n[i]; nodeAt(q, t.b[c] - t.trip[c], ndx[c][i], ndy[c][i]); nda[c][i] = !q.on ? 0 : q.amt * (1 - q.pulse + q.pulse * std::min(1.f, t.src[c][5] * 1.15f)); }
     auto R = std::memory_order_relaxed; const int l = t.chunks - 1; view.nodeN.store(N, R); view.trip.store(trip, R); for (int i = 0; i < N; i++) { view.ndx[i].store(ndx[l][i], R); view.ndy[i].store(ndy[l][i], R); view.nda[i].store(nda[l][i], R); }
   }
   void gear(Head &h, float *L, float *R) { if (h.rack.n) h.rack.run(L, R, t.frames, t.b, t.org, t.stepEdge, t.duck, t.bps, t.lap, t.still); }       // the devices on it
   void field(Head &h, float *L, float *R) {  // everything in reach of this module, on its sound
-    NodeFx &x = *h.nfx; const int N = nodes && nodes->on && nodes->has[h.slot] ? nodes->count : 0; bool near = x.awake; for (int i = 0; i < N && !near; i++) near = nodeReach(nodes->n[i], ndx[0][i], ndy[0][i], nodes->seat[h.slot]) > 0 || nodeReach(nodes->n[i], ndx[t.chunks - 1][i], ndy[t.chunks - 1][i], nodes->seat[h.slot]) > 0; if (!near) return;
+    NodeFx &x = *h.nfx; const int N = nodes && nodes->on && nodes->has[h.slot] ? nodes->count : 0; bool near = x.awake; for (int i = 0; i < N && !near; i++) near = nodeReach(nodes->n[i], ndx[0][i], ndy[0][i], nodes->seat[h.slot]) > 0 || nodeReach(nodes->n[i], ndx[t.chunks - 1][i], ndy[t.chunks - 1][i], nodes->seat[h.slot]) > 0; if (!near) { if (ndKeep) x.remember(L, R, t.frames); else x.filled = 0; return; }
     for (int c = 0; c < t.chunks; c++) {
       const int f = c * CHUNK, m = std::min(CHUNK, t.frames - f); float want[NKINDS] = {0}, tn[NKINDS] = {0}, w[NKINDS] = {0};
       for (int i = 0; i < N; i++) { const Node &q = nodes->n[i]; const float a = nda[c][i] * nodeReach(q, ndx[c][i], ndy[c][i], nodes->seat[h.slot]); if (a <= 0) continue; want[q.kind] = 1 - (1 - want[q.kind]) * (1 - std::min(a, 1.f)); tn[q.kind] += q.tone * a; w[q.kind] += a; }
-      for (int k = 0; k < NKINDS; k++) if (w[k] > 0) tn[k] /= w[k]; x.run(L + f, R + f, m, t.b[c] - t.trip[c], (t.b[c + 1] - t.b[c]) / m, want, tn, (float)sr);
+      for (int k = 0; k < NKINDS; k++) if (w[k] > 0) tn[k] /= w[k]; x.run(L + f, R + f, m, t.b[c] - t.trip[c], (t.b[c + 1] - t.b[c]) / m, want, tn, (float)sr, ndKeep);
     }
     for (int k = 0; k < NKINDS; k++) x.shown[k].store(x.now[k], std::memory_order_relaxed);
   }
@@ -271,7 +278,7 @@ struct Engine {
     e.tap.push(e.L.data(), e.R.data(), n); s.tap.push(s.L.data(), s.R.data(), n); e.peak = std::max(pk, e.peak.load()); s.peak = std::max(pk2, s.peak.load());
   }
   void publish(int n, float pl, float pr, uint64_t t0) {
-    auto R = std::memory_order_relaxed; view.start.store(song.start, R); view.end.store(song.end, R); view.cur.store(song.cur, R); view.next.store(song.next, R); view.jump.store(song.jump, R); view.jumpAt.store(song.jumpAt, R); view.follow.store(song.follow, R); view.lap.store(song.lap, R); view.bpm.store(bpm, R); view.into.store(beat - song.start, R); view.still.store(still, R); for (Head *h : head) if (h) h->into.store(beat - h->origin, R); view.beat.store(beat, R);
+    auto R = std::memory_order_relaxed; view.start.store(song.start, R); view.end.store(song.end, R); view.cur.store(song.cur, R); view.next.store(song.next, R); view.jump.store(song.jump, R); view.jumpAt.store(song.jumpAt, R); view.follow.store(song.follow, R); view.lap.store(song.lap, R); view.bpm.store(bpm * pace, R); view.into.store(beat - song.start, R); view.still.store(still, R); for (Head *h : head) if (h) h->into.store(beat - h->origin, R); view.beat.store(beat, R);
     int c = t.chunks - 1; for (int i = 0; i < MACROS; i++) view.mac[i].store(t.mac[c][i], R); for (int i = 0; i < SOURCES; i++) view.src[i].store(t.src[c][i], R); view.duck.store(t.duck[n - 1], R); view.gr.store(chg, R); chg = chg + (1 - chg) * .2f; view.peakL.store(std::max(pl, view.peakL.load(R) * .9f), R); view.peakR.store(std::max(pr, view.peakR.load(R) * .9f), R); view.frames.store(view.frames.load(R) + n, R); view.host.store(t0, R);
     float ld = (float)((mach_absolute_time() - t0) * tick2s / (n / sr)); view.load.store(std::max(ld, view.load.load(R) * .985f), R); if (ld > 1) view.late.fetch_add(1, R);
   }

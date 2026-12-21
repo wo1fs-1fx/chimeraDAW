@@ -52,15 +52,15 @@ void Bounce::work() {
   auto run = [&](bool on, double at) { Cmd k; k.type = C_RUN; k.b = on; k.x = at; E.send(k); };
   E.hushG = E.outV = 1; for (int i = 0; i < settle && !stop; i++) step(512);                // stopped: everyone takes their seat, the knobs settle and the reverb's room comes in
   if (!openAll()) { ok = false; closeAll(); return; }
-  const bool wrap = tail == TL_WRAP; const double len = b - a, fpb = E.sr * 60 / p.bpm, full = KEPT * p.bpm / 60, pre = !wrap ? 0 : len > full ? full : len * std::ceil(full / len); const long lead = (long)std::floor(pre * fpb + 1e-6), body = frames(len * times), kept = (long)(E.sr * KEPT); long most = 0;
+  const bool wrap = tail == TL_WRAP; const double len = b - a, fpb = E.sr * 60 / p.bpm, full = KEPT * p.bpm / 60, pre = !wrap ? 0 : len > full ? full : len * std::ceil(full / len); const bool paced = p.paced(); const long lead = !paced ? (long)std::floor(pre * fpb + 1e-6) : !wrap ? 0 : len > full ? framesOn(b - pre, b) : (long)std::llround(pre / len) * framesOn(a, b), body = !paced ? frames(len * times) : times * framesOn(a, b), kept = (long)(E.sr * KEPT); long most = 0;
   for (auto &o : out) {
     { const Head *h = o.slot < 0 ? nullptr : E.head[o.slot]; o.skip = o.slot < 0 && o.many.empty() ? Engine::LATE + E.lag + E.head[H_OUT]->rack.lag() : o.slot >= USERHEADS && h ? E.lag + h->rack.lag() : E.lag; o.hiss = o.own && h && h->rack.sounds(); }          // how late it comes out: nothing in a file is late
-    o.skip += lead + (o.own ? frames(o.a - a) : 0); o.need = o.own ? std::max(1L, frames(o.b - a) - frames(o.a - a)) : body; most = std::max(most, o.skip + o.need);
+    o.skip += lead + (o.own ? framesOn(a, o.a) : 0); o.need = o.own ? std::max(1L, framesOn(a, o.b) - framesOn(a, o.a)) : body; most = std::max(most, o.skip + o.need);
     if (!o.own) continue; o.keep = std::min(o.need, kept); o.hL.reserve((size_t)o.keep); o.hR.reserve((size_t)o.keep); fseek(o.f, WAVHEAD + o.keep * (bits / 8 * 2), SEEK_SET); 
   }
   // how long it has to be quiet before that was all: an echo comes back after a while, and who knows what a plug-in is up to
   auto patience = [&](const Out &o) { const Head *h = o.slot < 0 ? nullptr : E.head[o.slot]; return (long)(E.sr * (!h || !o.many.empty() || o.slot >= USERHEADS ? 3 : h->insert || h->type == T_PLUGIN ? 1.5 : .25)); };
-  const long ringMost = tail == TL_RING || tail == TL_ON ? kept : 0, end = lead + std::max(1L, (long)std::floor(len * times * fpb - .5));       // end: it stops a hair before the next beat, or the first sound of what comes next would be in it
+  const long ringMost = tail == TL_RING || tail == TL_ON ? kept : 0, end = lead + (paced ? std::max(1L, body - 1) : std::max(1L, (long)std::floor(len * times * fpb - .5)));       // end: it stops a hair before the next beat, or the first sound of what comes next would be in it
   for (auto &o : out) o.ring1 = o.hiss ? std::min(ringMost, frames(1) - 1) : ringMost;
   long at = 0; bool held = false; E.song.over0 = wrap ? -std::max(len, pre) : 0; run(true, wrap && len > full ? b - pre : a);                                                  // a loop goes round until a long reverb is as full as it gets. The round that is written down counts as the first
   while (!stop) {

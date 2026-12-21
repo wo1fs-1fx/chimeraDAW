@@ -110,13 +110,44 @@ struct Clip {                                // in beats along the song, except 
   bool same(const Clip &o) const { return s == o.s && dir == o.dir && sync == o.sync && semis == o.semis && std::fabs(spb - o.spb) < 1e-6 && loop == o.loop; }
 };
 struct ClipSet : Thing { std::vector<Clip> c; std::vector<std::shared_ptr<Sample>> hold; };              // in order. hold keeps the audio alive for as long as anyone may read it
-struct Line { int f, n; double p, bpf; bool cut; };  // a stretch of this buffer that is one unbroken piece of the song: p beats along it at frame f, bpf beats a frame. cut: the song jumped here
+struct Line { int f, n; double p, bpf; bool cut; double s0 = 0; float sl = 0; uint32_t lap = 0; };  // a stretch of this buffer that is one unbroken piece of the song: p beats along it at frame f, bpf beats a frame. cut: the song jumped here. s0, sl: where on the line its section starts, and how long that is. lap: which time round this is
+
+// ---------------------------------------------------------------- keeping it fresh: a bar of a stem played another way
+// Which way is worked out from the place in the song, which time round this is, and the dice. So it is the same whoever asks (the audio thread, a bounce, the window that
+// draws it), and another the next time round, if that is wanted. fill: how often the end of a phrase is played with; swap: how often a bar gives way to another; chop: how often one is cut up
+struct Fresh { float fill = 0, swap = 0, chop = 0; uint32_t seed = 1; bool laps = true; bool any() const { return fill > 0 || swap > 0 || chop > 0; } };
+enum Deal : uint8_t { DL_NONE, DL_STUTTER, DL_ROLL, DL_REST, DL_HALF, DL_SWAP, DL_CHOP };        // the end stutters; the end rolls; the end rests; half speed; another bar instead; a piece of it twice
+struct Dealt { uint8_t kind = DL_NONE; int8_t arg = 0; };                    // arg: a small one (only the last half beat); or how many bars away the other bar is; or which chop
+inline float roll(uint32_t lane, uint32_t k, uint32_t r);
+inline uint32_t freshKey(const Fresh &f, int slot, double s0, uint32_t lap) { return f.seed * 2654435761u + (uint32_t)slot * 40503u + (uint32_t)std::lround(s0 / 4) * 9176u + (f.laps ? lap : 0u) * 6113u; }
+inline Dealt dealFor(const Fresh &f, uint32_t key, int bar, int bars) {
+  Dealt d; if (bars < 2 || bar < 0 || bar >= bars) return d; auto r = [&](uint32_t n) { return roll(key, (uint32_t)bar, n); }; const bool last = bar == bars - 1;
+  if (last) { if (r(11) < f.fill) { const float q = r(12); d.kind = q < .34f ? DL_STUTTER : q < .62f ? DL_ROLL : q < .84f ? DL_REST : DL_HALF; } return d; }             // the last bar of a section: whatever happens there leads into the next
+  if (bar % 4 == 3 && r(13) < f.fill * .5f) { d.kind = r(14) < .6f ? DL_STUTTER : DL_REST; d.arg = 1; return d; }
+  if (bar > 0 && r(15) < f.swap) { const float q = r(16); int by = q < .4f ? -1 : q < .7f ? -2 : 1; if (bar + by < 0 || bar + by >= bars - 1) by = -1; d.kind = DL_SWAP; d.arg = (int8_t)by; return d; }
+  if (r(17) < f.chop) { d.kind = DL_CHOP; d.arg = (int8_t)std::min(2, (int)(r(18) * 3)); } return d;
+}
+// Where in its bar a moment is read from instead, q beats into the bar: the place (in beats from the start of the bar; it may lie in another bar), how fast it moves, how loud. end: where this piece of the bar stops
+struct Warp { double src, rate, end; float gain; };
+inline Warp warpAt(const Dealt &d, double q) {
+  Warp w{q, 1, 4, 1}; switch (d.kind) {
+    case DL_STUTTER: { const double a = d.arg ? 3.5 : 3; if (q < a) w.end = a; else { const double k = std::floor((q - a) / .25 + 1e-9); w.src = a + (q - a - k * .25); w.end = std::min(4., a + (k + 1) * .25); } break; }
+    case DL_ROLL: { if (q < 2) { w.end = 2; break; } const double a = q < 3 ? 2 : q < 3.5 ? 3 : 3.5, sl = q < 3 ? .5 : q < 3.5 ? .25 : .125, k = std::floor((q - a) / sl + 1e-9); w.src = 3 + (q - a - k * sl); w.end = std::min(4., a + (k + 1) * sl); break; }      // the hit on the last beat, again and again, faster and faster
+    case DL_REST: { const double a = d.arg ? 3.5 : 3; if (q < a) w.end = a; else w.gain = 0; break; }
+    case DL_HALF: w.src = q * .5; w.rate = .5; break;
+    case DL_SWAP: w.src = q + 4. * d.arg; break;
+    case DL_CHOP: { static const double A[3][3] = {{2, 3, 0}, {3, 4, 2}, {1.5, 2, 1}}; const double *c = A[clampv((int)d.arg, 0, 2)], sl = (c[1] - c[0]) * .5; if (q < c[0]) w.end = c[0]; else if (q < c[1]) { const double k = std::floor((q - c[0]) / sl + 1e-9); w.src = c[2] + (q - c[0] - k * sl); w.end = std::min(c[1], c[0] + (k + 1) * sl); } break; }
+    default: break;
+  } return w;
+}
 
 struct ClipPlayer {
   static constexpr int TAIL = 192, SPENT = 512, NV = 24, OLD = 8; struct V : Voice { const Clip *c = nullptr; const ClipSet *set = nullptr; long k = 0; int tail = 0; bool seen = false; float gn = 1; } v[NV];
   ClipSet *cur = nullptr, *old[OLD] = {nullptr}; float sr = 48000, kd = .979f, kg = .12f; int under = 0;
   ~ClipPlayer() { delete cur; for (auto *o : old) delete o; }
   void init(float rate) { sr = rate; kd = std::exp(-1.f / (.001f * sr)); kg = 1 - std::exp(-CHUNK / (.005f * sr)); }
+  // Is there a clip under every moment of a stretch of the song? own: one of them goes at its own speed, whatever the song does
+  bool covers(double x0, double x1, bool *own = nullptr) const { if (own) *own = false; if (!cur) return false; double p = x0; for (const Clip &c : cur->c) { if (p >= x1 - 1e-6) break; if (c.end <= p + 1e-6) continue; if (c.at > p + 1e-6) return false; if (own && c.sync == SY_OFF) *own = true; p = c.end; } return p >= x1 - 1e-6; }
   static double rate(const Clip &c, double bpf) { double q = c.semis == 0 ? 1. : std::exp2((double)c.semis / 12); return c.sync == SY_TAPE ? c.spb * bpf * q : q; }
   static double place(const Clip &c, double p, double bpf) { double x = p - c.at; if (c.loop > 0) x -= std::floor(x / c.loop + 1e-9) * c.loop; return c.off + x * (c.sync == SY_OFF ? rate(c, bpf) / bpf : c.spb); }
   static float shape(const Clip &c, double p) { float g = 1; if (c.fin > 1e-6 && p < c.at + c.fin) g *= std::sin(clampv((float)((p - c.at) / c.fin), 0.f, 1.f) * PI * .5f); if (c.fout > 1e-6 && p > c.end - c.fout) g *= std::sin(clampv((float)((c.end - p) / c.fout), 0.f, 1.f) * PI * .5f); return g; }

@@ -15,6 +15,7 @@ struct Section {
   char name[20] = ""; int16_t bars = 8; uint8_t kind = K_CALM, hand = HAND_CUT, omen = 0, scale = 1; int8_t root = 5, fill = -1;
   int8_t letter[MAXHEADS]; float mac[MACROS], end[MACROS];                   // macros at its start and at its end
   int uid = 0;                               // its name tag: clips hold on to it when sections move
+  float tempo = 1, tempoEnd = 1; uint8_t ramp = 0;                            // its own pace, as a share of the song's tempo: at its start and at its end. ramp: it gets there in its last so many bars; 0: all the way through
   Section() { for (auto &l : letter) l = -1; for (int i = 0; i < MACROS; i++) mac[i] = end[i] = .5f; }
 };
 
@@ -30,6 +31,8 @@ struct Conductor {
 
   double len(int i) const { return std::max<int>(1, sec[i].bars) * 4.0; }
   int after(int i) const { return follow ? (i + 1) % std::max(1, n) : i; }
+  // How fast this moment goes, as a share of the song's tempo. Worked out from the place in the section, like everything else, so a bounce swings the way you heard it
+  double pace(double beat) const { const Section &s = sec[cur]; if (s.tempo == 1 && s.tempoEnd == 1) return 1; const double n = len(cur), d = clampv(beat - start, 0., n), from = s.ramp > 0 ? std::max(0., n - 4. * s.ramp) : 0, u = d <= from ? 0 : (d - from) / std::max(1e-9, n - from); return clampv((double)s.tempo + (s.tempoEnd - s.tempo) * u, .25, 2.); }
   void lay() { double p = 0; for (int i = 0; i < n; i++) { at0[i] = p; p += len(i); } at0[n] = p; }
   double pos(double beat) const { double d = beat - start; return d < len(cur) - 1e-9 ? at0[cur] + d : 1e12; }                   // beats along the line. A section cut shorter than where we are: off the line until it turns
   int find(double p) const { int i = 0; while (i + 1 < n && at0[i + 1] <= p + 1e-9) i++; return i; }

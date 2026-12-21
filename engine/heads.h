@@ -34,6 +34,7 @@ struct Timeline {
   float mac[MAXCH][MACROS]; float src[MAXCH][SOURCES]; float duck[MAXF]; int scale = 1, root = 5; float swing = .5f;
   bool stepEdge[MAXCH];                      // a sixteenth starts in this chunk: choices (rates, shapes, modes) land here
   uint32_t lap = 0; bool still = false;      // how often the song has come round, and whether it stands still
+  Fresh fresh;                               // how much the bars of the audio tracks are played with
   Line line[MAXCH * 2]; int lines = 0;       // where in the song this buffer is, cut wherever the song jumps
   double beatAt(int frame) const { int c = std::min(frame / CHUNK, chunks - 1); int f0 = c * CHUNK, n = std::min(CHUNK, frames - f0); return b[c] + (b[c + 1] - b[c]) * (double)(frame - f0) / n; }
 };
@@ -63,7 +64,7 @@ struct Head {
 
   Head() { for (auto &l : lit) l = 0; for (auto &f : force) f = 0; for (auto &s : struck) s = 0; }
   virtual ~Head() { delete insert; }
-  virtual void setup(int t, const Spec *s, int n, float rate) { type = t; spec = s; np = n; sr = rate; for (int i = 0; i < np; i++) { base[i] = want[i] = s[i].def; nrm[i] = normOf(s[i], s[i].def); val[i] = s[i].def; } init(); }
+  virtual void setup(int t, const Spec *s, int n, float rate) { type = t; spec = s; np = n; sr = rate; nfx->room(rate); for (int i = 0; i < np; i++) { base[i] = want[i] = s[i].def; nrm[i] = normOf(s[i], s[i].def); val[i] = s[i].def; } init(); }
   virtual void init() {}
   virtual void note(const Ev &e, const Timeline &t) {}
   virtual void render(float *l, float *r, float *a, int n, const Timeline &t, int c) {}
@@ -510,13 +511,46 @@ inline const Spec SP_TRACK[] = {CH_PLAIN(0, 0, 0, 0, 20),
   {"drive", "Drive", 'f', 0, 0, 36, "dB", false, nullptr, -1, 0, -1, 0, "Tube drive. At 0 the clips are untouched"},
   {"crush", "Crush", 'f', 0, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "Fewer bits, fewer samples"},
   {"width", "Width", 'f', 1, 0, 2, "%", false, nullptr, -1, 0, -1, 0, "Mono to extra wide"}};
+// What an audio track is doing, heard as it plays: its kicks, its snares and its hats. With it a drum stem, or a whole song, lights whatever moves with the music the way a
+// drum machine does. Four bands are listened to: the sub, the punch (a kick's knock and a snare's body), the crack and the air. A hit is a band that is suddenly much louder than it
+// was a moment ago; which kind of hit, is what the hit added to the four in its first 14 ms. Low and dark is a kick, bright with a body is a snare, bright without one is a hat.
+// So what it says comes 14 ms after the hit. Measured on drums that are known, and on a real drum stem (tests/nodes.cpp, "the drum ear")
+struct HitEar {
+  static constexpr int NB = 4; float sub[4] = {0, 0, 0, 0}, ph[2] = {0, 0}, pl[2] = {0, 0}, ch[2] = {0, 0}, cl[2] = {0, 0}, ah[2] = {0, 0}, s[NB] = {0, 0, 0, 0}, lag[NB] = {1e-9f, 1e-9f, 1e-9f, 1e-9f}, acc[NB] = {0, 0, 0, 0}, was[NB] = {0, 0, 0, 0}, most[3] = {0, 0, 0}, last[3] = {0, 0, 0};
+  float kSub = 0, kPh = 0, kPl = 0, kCh = 0, kCl = 0, kAh = 0, ks[NB] = {0, 0, 0, 0}, kg[NB] = {0, 0, 0, 0}, fade = 1; int wait[NB] = {0, 0, 0, 0}, hold[3] = {0, 0, 0}, left = 0, span = 1; bool cand[NB] = {false, false, false, false};
+  void init(float sr) { auto k = [&](float f) { return 1 - std::exp(-TAU * f / sr); }; kSub = k(90); kPh = k(110); kPl = k(420); kCh = k(900); kCl = k(5000); kAh = k(7000); const float ts[NB] = {.012f, .005f, .002f, .0015f}, tg[NB] = {.030f, .024f, .016f, .012f}; for (int b = 0; b < NB; b++) { ks[b] = 1 - std::exp(-1 / (ts[b] * sr)); kg[b] = 1 - std::exp(-1 / (tg[b] * sr)); } fade = std::exp(-1 / (6.f * sr)); }
+  void run(const float *L, const float *R, int n, float sr, float *out) {            // out: how hard a kick, a snare and a hat started in these frames, 0 for not at all
+    static const float LEAST[NB] = {3e-5f, 3e-5f, 1e-5f, 3e-6f}, W[NB] = {.060f, .060f, .050f, .040f}, HOLD[3] = {.080f, .080f, .040f}; out[0] = out[1] = out[2] = 0;
+    for (int i = 0; i < n; i++) { const float x = .5f * (L[i] + R[i]); sub[0] += (x - sub[0]) * kSub; sub[1] += (sub[0] - sub[1]) * kSub; sub[2] += (sub[1] - sub[2]) * kSub; sub[3] += (sub[2] - sub[3]) * kSub;
+      ph[0] += (x - ph[0]) * kPh; const float p1 = x - ph[0]; ph[1] += (p1 - ph[1]) * kPh; const float p2 = p1 - ph[1]; pl[0] += (p2 - pl[0]) * kPl; pl[1] += (pl[0] - pl[1]) * kPl;
+      ch[0] += (x - ch[0]) * kCh; const float c1 = x - ch[0]; ch[1] += (c1 - ch[1]) * kCh; const float c2 = c1 - ch[1]; cl[0] += (c2 - cl[0]) * kCl; cl[1] += (cl[0] - cl[1]) * kCl;
+      ah[0] += (x - ah[0]) * kAh; const float a1 = x - ah[0]; ah[1] += (a1 - ah[1]) * kAh; const float a2 = a1 - ah[1];
+      const float e[NB] = {sub[3] * sub[3], pl[1] * pl[1], cl[1] * cl[1], a2 * a2}; for (int b = 0; b < NB; b++) { s[b] += (e[b] - s[b]) * ks[b]; lag[b] += (s[b] - lag[b]) * kg[b]; if (left > 0) acc[b] += e[b]; } }
+    const float f = std::pow(fade, (float)n); for (int k = 0; k < 3; k++) { most[k] *= f; if (hold[k] > 0) hold[k] -= n; }
+    for (int b = 0; b < NB; b++) { if (wait[b] > 0) wait[b] -= n; if (wait[b] <= 0 && s[b] > LEAST[b] && s[b] > lag[b] * 5) { cand[b] = true; wait[b] = (int)(W[b] * sr); if (left <= 0) { left = span = (int)(.014f * sr); for (int q = 0; q < NB; q++) { acc[q] = 0; was[q] = lag[q]; } } } }
+    if (left > 0 && (left -= n) <= 0) { left = 0; for (int q = 0; q < NB; q++) acc[q] = std::max(0.f, acc[q] - was[q] * span);          /* what the hit added: what was still ringing from the one before is not part of it */
+      const float S = cand[0] ? acc[0] : 0, P = acc[1], C = acc[2], A = acc[3], low = P + S, bright = C + 4 * A; int k; float E; if (bright < .5f * low) { k = 0; E = low; } else if (P > .18f * (C + A)) { k = 1; E = P + C + A; } else { k = 2; E = C + A; }
+      for (auto &c : cand) c = false; const bool again = hold[k] > 0; if (E <= 0 || E < .03f * most[k] || (again && E < 4 * last[k])) return;          /* far too quiet to be one of those; or the same hit, still ringing */
+      most[k] = std::max(most[k], E); last[k] = E; hold[k] = (int)(HOLD[k] * sr); out[k] = clampv(1 + .11f * std::log2(E / most[k]), .35f, 1.f); }
+  }
+};
 struct Track : Head {
-  ClipPlayer clips; Color col; void init() override { clips.init(sr); }
+  ClipPlayer clips; Color col; HitEar ear; void init() override { clips.init(sr); ear.init(sr); }
+  bool fresh = false, drum = false; double wEnd = -1e30; float wg = 1; std::atomic<uint8_t> dealt{0}; std::atomic<float> kicked{0};     // fresh: its bars may be played with. drum: it is the drums (its name says so). wEnd: where the last piece it read ended. dealt: what is being done to the bar that is playing, for the picture. kicked: a kick was heard in it, for whatever breathes with the kick (engine.h)
+  // One stretch of the song, with the bar it is in played the way the dice said: in pieces, each from where it is read instead, the gaps between them closed by the voices themselves
+  void played(const Line &a, const Timeline &t) {
+    const double bars = std::floor(a.sl / 4 + 1e-6); int f = a.f, left = a.n; double p = a.p; bool first = true; const float kg = 1 - std::exp(-1.f / (.002f * sr));
+    while (left > 0) { const double rel = p - a.s0, bar = std::floor(rel / 4 + 1e-9), q = rel - bar * 4; Dealt d; if (rel >= -1e-9 && bar < bars) d = dealFor(t.fresh, freshKey(t.fresh, slot, a.s0, a.lap), (int)bar, (int)bars);
+      if (d.kind != DL_NONE) { bool own = false; const double b0 = a.s0 + bar * 4, other = b0 + 4. * d.arg; if (!clips.covers(b0, b0 + 4, &own) || (d.kind == DL_HALF && own) || (d.kind == DL_SWAP && !clips.covers(other, other + 4))) d = Dealt(); }          /* only a bar the stem is in from its first beat to its last is played with, and only another such bar is played in its place: a gap stays a gap. And what goes at its own speed is not slowed (web/js/stems.js says the same) */
+      dealt.store(d.kind, std::memory_order_relaxed);
+      const Warp w = warpAt(d, std::max(0., q)); int m = (int)clampv(std::ceil((w.end - q) / a.bpf - 1e-6), 1., (double)left); const double src = a.s0 + bar * 4 + w.src, bpf = a.bpf * w.rate; Line l{f, m, d.kind == DL_NONE ? p : src, bpf, (first && a.cut) || std::fabs((d.kind == DL_NONE ? p : src) - wEnd) > 2.5 * a.bpf, a.s0, a.sl, a.lap};
+      clips.run(&L[f], &R[f], l); wEnd = l.p + m * bpf; if (w.gain < 1 || wg < .9999f) for (int i = f; i < f + m; i++) { wg += (w.gain - wg) * kg; L[i] *= wg; R[i] *= wg; } else wg = 1; f += m; left -= m; p += m * a.bpf; first = false; }
+  }
   Thing *take(Thing *n, double p, double bpf, double moved) override { return clips.take((ClipSet *)n, p, bpf, moved); } Thing *retired() override { return clips.retired(); }
   void run(const Timeline &t) override {
     std::fill(L.begin(), L.begin() + t.frames, 0.f); std::fill(R.begin(), R.begin() + t.frames, 0.f); std::fill(A.begin(), A.begin() + t.frames, 0.f); int q = 0;
-    for (int c = 0; c < t.chunks; c++) { int f = c * CHUNK, n = std::min(CHUNK, t.frames - f); settle(t, c); while (q < t.lines && t.line[q].f < f + n) { const Line &a = t.line[q++]; clips.run(&L[a.f], &R[a.f], a); } col.run(&L[f], &R[f], n, val[K_CUT], val[K_RES], val[K_DRIVE], val[K_CRUSH], sr); float w = val[K_WIDTH]; if (std::fabs(w - 1) > .001f) for (int i = f; i < f + n; i++) { float m = .5f * (L[i] + R[i]), s = .5f * (L[i] - R[i]) * w; L[i] = m + s; R[i] = m - s; } }
-    aux[0] = (float)clips.under;
+    for (int c = 0; c < t.chunks; c++) { int f = c * CHUNK, n = std::min(CHUNK, t.frames - f); settle(t, c); while (q < t.lines && t.line[q].f < f + n) { const Line &a = t.line[q++]; if (fresh && t.fresh.any() && a.p < 1e9 && a.sl > 0) played(a, t); else { clips.run(&L[a.f], &R[a.f], a); wEnd = a.p + a.n * a.bpf; dealt.store(0, std::memory_order_relaxed); if (wg < .9999f) { const float kg = 1 - std::exp(-1.f / (.03f * sr)); for (int i = a.f; i < a.f + a.n; i++) { wg += (1 - wg) * kg; L[i] *= wg; R[i] *= wg; } } else wg = 1; } }          /* left in the middle of a rest: what was held down comes back gently, not at once */ { float o[3]; ear.run(&L[f], &R[f], n, sr, o); if (o[0] > 0) kicked.store(o[0], std::memory_order_relaxed); static const int LN[3] = {0, 1, 3}; for (int b = 0; b < 3; b++) if (o[b] > 0) { lit[LN[b]].store(std::max(lit[LN[b]].load(std::memory_order_relaxed), o[b]), std::memory_order_relaxed); struck[LN[b]].fetch_add(1, std::memory_order_relaxed); } } col.run(&L[f], &R[f], n, val[K_CUT], val[K_RES], val[K_DRIVE], val[K_CRUSH], sr); float w = val[K_WIDTH]; if (std::fabs(w - 1) > .001f) for (int i = f; i < f + n; i++) { float m = .5f * (L[i] + R[i]), s = .5f * (L[i] - R[i]) * w; L[i] = m + s; R[i] = m - s; } }
+    aux[0] = (float)clips.under; aux[1] = (float)dealt.load(std::memory_order_relaxed);
   }
 };
 

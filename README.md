@@ -1,7 +1,7 @@
 # chimeraDAW
 
 <p align="center">
-  <img src="docs/images/icon.png" width="160" alt="ChimeraDAW icon: three stones of black chrome with lit edges, on a dark tile">
+  <img src="docs/images/icon.png" width="160" alt="ChimeraDAW icon: three stones of black chrome with red edges in a ring of thorned chrome, on a tile of worn black steel">
 </p>
 
 <p align="center"><strong>A music studio whose clock never stops.</strong></p>
@@ -9,9 +9,9 @@
 ChimeraDAW is part of the Chimera family of apps,
 [Chimera](https://chimera.engineering).
 
-![The app during a drop, all in dark chrome. Below the tracks stand two machines joined by a cable: a synth with the skull of a horned boar that opens its jaw with every wobble, and a filter that is an iron jaw and talks](docs/images/devices.webp)
+![The app during a drop, a machine of rusted black steel in red light. On the left a horned chrome skull holds the loudness gauge, at the top the needles of two VU meters swing, on the right a speaker moves with the kick under a reel that turns with the bar, a lever and a thermometer, and along the bottom a fuse burns towards the end of the section. Below the tracks stands a synth with the skull of a horned boar, joined by a cable to the next device](docs/images/devices.webp)
 
-<sub>Two bars of a wobble bass on its way into a talking filter. The song is made from test sounds.</sub>
+<sub>Two bars of a drop, from the app's own window. It wrote the song itself, on its own sounds.</sub>
 
 Whatever you add, turn or swap lands in time and in key, while the song plays on. It writes whole songs on its own
 instruments or from your samples, hosts **Serum**, **Serum 2** and your other Audio Units, and can drive a 3D scene in
@@ -33,16 +33,25 @@ instruments or from your samples, hosts **Serum**, **Serum 2** and your other Au
 
 - **Tracks**, laid out like Logic Pro X, with its keys: regions you drag, cut, loop and fade, a sampler, drums with a
   step sequencer, a piano roll, a mixer.
-- **Devices**: twelve effects and three synths in the spirit of the dubstep years, as machines of dark chrome you can turn
-  round. A crusher that stamps, a filter that talks, a glitch box that comes apart on the beat. Each comes with sounds to
-  choose from, and a dice puts whole chains together.
-- **The Board**: the same song as a patch of modules and cables. Drag **nodes** onto it, such as FROST, HEAT, STROBE or
-  VOID, and whatever their ring touches goes through them. They can travel, in time.
+- **One big machine** of black steel and rust, made in Blender. A horned skull holds the loudness gauge: its eyes are the
+  kick and the snare, its jaw is the bass. There are VU meters, a speaker the kick pushes, and lamps that light the metal
+  round them. Every part shows something no other part does, and most can be taken hold of: a **valve** for every track that
+  you click to mute, a **reel** to wind the song by hand, a **lever** that brings the drop, a **scope** to pull the mix wider,
+  a **wheel** of twelve lamps to change the key, and a **fuse** that burns down with the section.
+- **Devices**: twelve effects and three synths in the spirit of the dubstep years, as steel boxes you can turn round. A
+  crusher that stamps, a filter that talks, a glitch box that comes apart on the beat. Each comes with sounds to choose from,
+  and a dice puts whole chains together.
+- **The Board**: the same song as a patch of modules and cables on a wall of riveted steel. Drag **nodes** onto it, sixteen of them, from FROST,
+  HEAT and VOID to old tricks such as SCREW, TAPE, PUMP and HALF, and whatever their ring touches goes through them. They can travel, in time.
+- **Stems**: bring in a finished song, or its stems from Logic or Ableton, and it is laid out on tracks at its own tempo, cut where it changes.
+  Then keep it from repeating itself: dials that play with its bars another way each time round, and parts that slow down or speed up.
+  A single file can be split into stems by the splitter ChimeraMX has.
 - **Auto Song**: writes a whole song on the app's own synths, drums and sounds, or lays one out from your samples, with
   dials to change it while it plays. Every note, knob and device in it is yours to change.
 - **Its own sounds**: 121 of them, from drum kits and breaks to choirs and rooms. The app calculates them the first time
   it starts. There isn't a single recording in it.
-- **Visuals**: eight ways to see the music, from liquid chrome to an X-ray of who is in whose way.
+- **Visuals**: nine ways to see the music, from a head of your own that turns with the bars to an X-ray of who is in whose way. Each track drives
+  its own part of the picture, and any of them pops out into a small window that stays on top while you work.
 - **Bounce** the cycle as a loop without a seam, a section, the song, or every track, many times faster than it plays. Or
   turn regions into audio in place.
 - **Serum and Serum 2**, or any Audio Unit. A new preset takes over on the bar line, without a gap.
@@ -50,14 +59,15 @@ instruments or from your samples, hosts **Serum**, **Serum 2** and your other Au
 
 ## Screenshots
 
-**The Board, during a drop.** Every track as a module, with cables that carry its sound. HEAT makes the floor round it
-smolder, VOID bends it.
+**The Board, during a drop.** Every track as a module, with cables that carry its sound. HEAT makes the wall round it
+smolder, VOID bends it. On the left a valve burns for every track that sounds; on the right the reel turns with the bar,
+beside the lever for the drop, the thermometer of the limiter, the scope and the wheel of the key.
 
-![The Board: modules of chrome on a dark floor of triangles, joined by cables that show their sound, with four nodes between them](docs/images/board.webp)
+![The Board: steel modules on a wall of riveted plates, joined by cables that show their sound, with four nodes between them. Left of it the skull and two rows of glowing valves on a rusty cream plate; right of it a red reel, a lever with a red knob, a thermometer, a round scope, a wheel of twelve lamps and the speaker](docs/images/board.webp)
 
 **BEHEMOTH**, one of the three synths, with a wobble you can draw.
 
-![BEHEMOTH filling the window: a box of brushed black steel with the skull of a horned boar in the middle, displays behind glass, and rows of chrome knobs in rings of light](docs/images/behemoth.jpg)
+![BEHEMOTH filling the window: a box of scratched black steel with the skull of a horned boar in the middle, red displays behind glass, and rows of chrome knobs in rings of light](docs/images/behemoth.jpg)
 
 **All twelve devices**, in the sheet you choose them from.
 
@@ -71,12 +81,21 @@ smolder, VOID bends it.
 
 ![The Board with the panel of the HEAT node open: strength, color, reach and pulse, six kinds of journey, and how many bars one takes](docs/images/node.jpg)
 
-**Visuals.** Two-bar loops, from the app's own window.
+**The Altar**, the first of the visuals. The head is an animation of your own, painted as dark steel, and goes round once every two bars.
+The kick makes it flare, the bass lights it from the floor, and every flame is a pitch. The valves in the fire are the tracks: each burns as its track sounds, and a click mutes it.
+
+![The Altar: a skull of dark scratched steel between two speakers in frames of thorned chrome, with a row of fire below in which two groups of glass valves stand, some of them glowing](docs/images/altar.webp)
+
+**Stems.** A song brought in, its bars played with, and one of its parts slowing down.
+
+![The Tracks page with the Stems part open: four stems cut into three parts, the pace of the song as an amber line that falls at the end of the first part, three dials, and a grid that says what every bar of every stem will do](docs/images/stems.jpg)
+
+**Six more of the nine visuals.** Two-bar loops, from the app's own window.
 
 <table>
   <tr>
     <td align="center"><img src="docs/images/core.webp" width="260" alt="Core: the Chimera mark as three stones of liquid chrome, swelling with the drums, the bass and the music"><br>Core</td>
-    <td align="center"><img src="docs/images/canyon.webp" width="260" alt="Canyon: flying through a landscape made of the last bars, towards a striped sun"><br>Canyon</td>
+    <td align="center"><img src="docs/images/canyon.webp" width="260" alt="Canyon: flying through a red landscape made of the last bars, towards a striped sun"><br>Canyon</td>
     <td align="center"><img src="docs/images/gate.webp" width="260" alt="Gate: a three-sided tunnel with a ring for every beat"><br>Gate</td>
   </tr>
   <tr>
@@ -88,7 +107,7 @@ smolder, VOID bends it.
 
 **The mixer.**
 
-![The Tracks page with the mixer open: chrome fader caps and lit meters](docs/images/mixer.jpg)
+![The Tracks page with the mixer open: a strip of black steel for every track with lit meters, and the Stereo Out on rusted cream](docs/images/mixer.jpg)
 
 ## Get it
 
@@ -117,7 +136,8 @@ allowed once in **System Settings › Privacy & Security › Open Anyway**.
 4. **Press D**, then **Roll the Dice**, and hear the selected track go through machines. Undo brings it back.
 5. **Press Command 2 for the Board**, and drag HEAT from the tray onto the drums.
 6. **Click the tempo and type one.** Everything follows.
-7. **Press Command B** to bounce it.
+7. **Press Shift S** and bring in a finished song, or its stems. Turn **Fills** up, and hold a part for a while.
+8. **Press Command B** to bounce it.
 
 The [manual](docs/MANUAL.md) has the rest. In the app, rest the pointer on anything to see what it does.
 
@@ -130,6 +150,8 @@ The [manual](docs/MANUAL.md) has the rest. In the app, rest the pointer on anyth
 | C, R, K | Cycle, record what you play, metronome |
 | Command 1, 2, 3 | Tracks, Board, Visuals |
 | G, Shift G | Auto Song, another one |
+| Shift S, Shift Command I | Stems, bring a song in |
+| Option Command P | Pop the visual out |
 | D | Devices |
 | E, B, X, I, O | Editor, smart controls, mixer, inspector, samples |
 | Command T, Command J, L | Split, join, loop |
@@ -157,20 +179,22 @@ count, so something added now is already in phase. Edits reach the audio thread 
 waits for the interface, a plug-in loading or a file. A bounce runs on an engine of its own, so it can't disturb the one you
 hear.
 
-The interface is drawn on one canvas, with the devices, the board's floor and the visuals in WebGL behind it. Its metal, its
-orbs and the machines were modelled in Blender, from the scripts in [art/](art), and the typefaces on them are its own.
+The interface is drawn in layers. The metal that stands still is drawn once, and everything that moves goes on top of it sixty
+times a second. The devices, the board's wall and the visuals are WebGL, and so is the light: every lamp that is lit shines on
+the dents and thorns of the metal near it. The steel, the skull, the knobs and the machines were modelled in Blender, from the
+scripts in [art/](art), and the typefaces on them are its own.
 
 ## Building and project layout
 
 | Folder | What is in it |
 |---|---|
 | `engine/` | The clock, the instruments, the devices, clips and pads, nodes, the song. C++, no dependencies. `forge/` has the recipes of the app's own sounds |
-| `host/` | The Mac app: speakers, Audio Units, samples, saving, bouncing, the live link |
-| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/score.js` composes the Auto Songs on our own instruments and `js/maker.js` the ones from your samples, `js/visuals.js` draws the visuals, `js/rack.js` and `js/gear3d.js` the devices |
-| `art/` | The Blender scripts that make the interface's parts, the sculptures of the devices and the typefaces. `./art/make.sh` makes them again |
+| `host/` | The Mac app: speakers, Audio Units, samples, saving, bouncing, the live link, and `stems.mm`, which lays a song out from its stems |
+| `web/` | The interface. `js/acts.js` is the table of commands and keys, `js/score.js` composes the Auto Songs on our own instruments and `js/maker.js` the ones from your samples, `js/visuals.js` draws the visuals, `js/rack.js` and `js/gear3d.js` the devices. `js/chassis.js` puts up the metal, `js/light.js` lights it, `js/dials.js` has the skull, the gauge and the speaker, `js/works.js` the valves, the reel, the lever, the scope, the key wheel and the thermometer |
+| `art/` | The Blender scripts that make the interface's parts (`iron.py` and `works.py`, out of `rust.py` and `gothic.py`), the sculptures of the devices and the typefaces. `./art/make.sh` makes them again. `head.py` turns an animation of your own into the head of the Altar |
 | `blender/` | The add-on for ChimeraMX and Blender |
-| `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size, and lets a random user loose on it. Neither makes a sound. They need Node 22 or newer |
-| `tools/` | `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are, `ours.mjs` measures the app's own sounds and synths so that Auto Song can balance them |
+| `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size, and lets a random user loose on it. `./tests/memory.sh` weighs the page's memory over a minute on the Board. None of them makes a sound. They need Node 22 or newer |
+| `tools/` | `split.py` runs ChimeraMX's stem splitter and beat tracker for the app. `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are, `ours.mjs` measures the app's own sounds and synths so that Auto Song can balance them |
 
 ## License
 

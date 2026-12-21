@@ -14,7 +14,7 @@ struct Recorder {                            // writes what is playing to 24-bit
   bool start(const std::string &folder, const std::vector<std::pair<std::string, Tap *>> &taps, std::string &err, const std::atomic<uint32_t> *rounds = nullptr); std::string stop(); ~Recorder() { stop(); }
  private: void drain(bool last);
 };
-NSArray *nodesJson(const Project &p); NSData *tablesData(); void readNodes(NSArray *a, Project &p); std::map<int, std::pair<float, float>> seatsOf(const Project &p); uint64_t printOf(const HeadM &m); uint64_t formOf(const Project &p); Section secFrom(NSDictionary *d); Letter letterFrom(NSArray *a);
+NSArray *nodesJson(const Project &p); NSDictionary *freshJson(const Project &p); void readFresh(NSDictionary *d, Project &p); NSData *tablesData(); void readNodes(NSArray *a, Project &p); std::map<int, std::pair<float, float>> seatsOf(const Project &p); uint64_t printOf(const HeadM &m); uint64_t formOf(const Project &p); Section secFrom(NSDictionary *d); Letter letterFrom(NSArray *a);
 // What the music is doing this moment, worked out from the engine's own taps (host/link.mm)
 struct LinkEar {
   struct Level { float ref = -46, v = 0; } level[7]; std::map<int, uint64_t> at0; std::map<int, uint32_t> seen; float hit[LANES] = {0}, env[LANES] = {0}, out[7] = {0}, kick = 0, slow[3] = {-90, -90, -90}, since[3] = {1, 1, 1}; bool exact = false, tuned = false; std::vector<std::pair<int, float>> fresh; std::vector<float> mix, parts[7]; Biquad lp[7][2], split[8]; int phase[7] = {0};
@@ -28,7 +28,7 @@ struct LinkHeld { double t = 0, start = 0, into = 0, bpm = 120; bool still = tru
 struct Control {
   Engine *e; PluginHost host; Server srv; Library lib; Project P; std::map<int, Project> built; int docs = 0; Recorder rec; bool dirty = false; std::string support, music;        // built: each song as it was opened, for “As built”
   double outLatency = 0; int selected = 1, look = -1; bool undoDue = false, noPlugins = false; std::string notice; std::function<void()> changedTitle; std::function<void(const std::string &)> window; std::function<void(bool save, std::function<void(std::string)>)> askPath; std::function<void(std::function<void(std::vector<std::string>)>)> askFiles;       // both answer later: a panel must not hold up the meters, the windows and the keyboard
-  std::function<void(const std::string &)> openView;
+  std::function<void(const std::string &)> openView; std::string askSay;        // askSay: what the next file chooser is for, when it is not the usual
   explicit Control(Engine *eng) : e(eng) {}
   void boot(const std::string &web, int port, const std::string &token, bool plugins, bool fresh); void tick(); bool save(const std::string &to); bool open(const std::string &from); void fresh(bool quietly = false); void quit(); void handle(std::shared_ptr<Client> c, NSDictionary *j); void openEditor(int slot, bool insert); void undo(bool redo); bool wantsSave() const { return dirty; }
   void say(const std::string &text); void toast(const std::string &s, bool bad = false);
@@ -54,6 +54,9 @@ struct Control {
   // maker.mm: Auto Song
   std::vector<std::string> mineWas; double mineAt = 0; bool make(NSDictionary *j); std::vector<std::string> mine() const; void tellMaker(bool always = false); std::set<int> asMade() const; void stamp(const std::set<int> &v); std::string keepCopy(); void tellKept(const std::string &path, const std::string &title);
    void tellUndo(); bool extra(std::shared_ptr<Client> who, NSDictionary *j, const std::string &c, int h, HeadM *m); float order(int slot) const; void tidyOrder(); void secEdit(NSDictionary *j);
+  // stems.mm: a finished song, or its stems, laid out as a song of ours; and ChimeraMX's splitter
+  bool stemBusy = false; std::vector<std::string> stemRetry; bool stemRetrySplit = false; std::string stemRetryModel;          // stemRetry: the song that could not be laid out for want of a tempo, kept until one is typed
+  NSDictionary *stemsInfo(); void stemsSay(const std::string &text, bool done = false, bool bad = false); void stemsLay(const void *plan); void stemsRun(std::vector<std::string> paths, const void *given, bool split, const std::string &model, double hint, double keep); void stemsGo(std::vector<std::string> paths, bool split, const std::string &model, double hint = 0); void stemsAgain(double bpm); void stemsSync(); void stemsShift(double beats); void stemsStop(bool leaving = false); std::string stemFolder() const; void stemsFetch(const std::string &from); void stems(std::shared_ptr<Client> who, NSDictionary *j);
   // bounce.mm: writing files faster than they play
   std::shared_ptr<Bounce> bouncing; std::string lastKit; void bounceStart(NSDictionary *j); void bounceGo(); void kitStart(NSDictionary *j); void blender(NSDictionary *j); void bounceTick(); bool putBack(Bounce &z, const std::vector<Bounce::Out> &got); std::unique_ptr<Engine> shadow(Project &q, const std::set<int> &need, Bounce &job); static IrSpec roomOf(const HeadM &m); void tempo(double v, int except = -1);
   // link.mm: the music, for ChimeraMX and Blender
