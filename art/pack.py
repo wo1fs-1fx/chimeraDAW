@@ -1,6 +1,6 @@
 # From the renders to what the interface loads: shadows cut off where the picture ends, strips that repeat cut to length, the light round every lamp, and for
 # everything that is lit live which way it faces and how much it shines, in one picture. All of it as WebP in web/art.
-#   python3 art/pack.py RENDERS web/art [group ...]        (needs Pillow and numpy; the groups are the functions below: sheets plates frames vines gauge altar meters speaker knobs keys bits module works mark floor orbs icon)
+#   python3 art/pack.py RENDERS web/art [group ...]        (needs Pillow and numpy; the groups are the functions below: sheets plates frames vines gauge altar meters speaker knobs keys bits module works flesh mark floor orbs icon)
 import glob, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -48,12 +48,13 @@ def way(name, shine, crop=None, fit=None, q=90, fade=None):        # red and gre
     put(name + '_n', im, q, alpha_quality=90)
 
 
-def part(name, shine=None, edge=12, crop=None, fit=None, q=90, raw=False):
+def part(name, shine=None, edge=12, crop=None, fit=None, q=90, raw=False, fade=None):
     im = grade(L(name)); im = im if raw else clean(im, edge)
     if crop: im = im.crop(crop)
+    if fade is not None: a = A(im); a[..., 3] *= fade; im = P(a)
     if fit: im = size(im, fit)
     put(name, im, q, alpha_quality=95)
-    if shine is not None: way(name, shine, crop, fit)
+    if shine is not None: way(name, shine, crop, fit, fade=fade)
 
 
 def sheets():
@@ -72,9 +73,9 @@ def gauge():
     part('skull', 1.0, 10); part('jaw', None, 10); part('gring', .5, 20); put('dial', L('dial'), 90, alpha_quality=95)
     for n, m in (('skull_eyes', (.30, .28, .26)), ('skull_gem', (.28, .24, .20)), ('skull_dial', (.12, .10, .10))):
         a = A(L(n)); v = a[..., 0:1] / 255; a[..., 1:2] *= .18 + .62 * v ** 3; a[..., 2:3] *= .08 + .52 * v ** 4; put(n, bloom(P(a), (3, 10, 28), m, .85), 84)          # red all the way up, and white only where it is hottest
-def altar():                                                    # fine ones, for a whole page: the two speakers. The head between them is an animation of the user's own (art/head.py)
-    put('spk_hi', grade(clean(L('spk_hi'), 60)), 86, alpha_quality=90)
-    n = 480; s = Image.new('RGBA', (n * 4, n)); [s.paste(size(grade(L(f'cone_{i}_hi')), n), (k * n, 0)) for k, i in enumerate((0, 2, 5, 7))]; put('cone_hi', s, 86, alpha_quality=90)
+def altar():                                                    # fine ones, for a whole page: the skull that holds the gauge, and the two speakers beside it
+    for n, e in (('skull_hi', 20), ('jaw_hi', 20), ('gring_hi', 40), ('spk_hi', 60)): put(n, grade(clean(L(n), e)), 86, alpha_quality=90)
+    put('dial_hi', L('dial_hi'), 88, alpha_quality=92); n = 480; s = Image.new('RGBA', (n * 4, n)); [s.paste(size(grade(L(f'cone_{i}_hi')), n), (k * n, 0)) for k, i in enumerate((0, 2, 5, 7))]; put('cone_hi', s, 86, alpha_quality=90)
 def meters(): part('vu', .4, 14); put('vuface', L('vuface').convert('RGB'), 90)
 def speaker():
     part('spk', .7, 24); n = 260; s = Image.new('RGBA', (n * 8, n)); [s.paste(size(grade(L(f'cone_{i}')), n), (i * n, 0)) for i in range(8)]; put('cone', s, 88, alpha_quality=92)
@@ -101,6 +102,22 @@ def works():                                                    # what moves wit
     part('lever', .5, 12); w, h = 192, 496; s = Image.new('RGBA', (w * 7, h))          # the arm from up to down, seven pictures side by side, each cut to the 48 by 124 points in the middle of the plate that it moves in (4 pixels a point)
     [s.paste(grade(clean(L(f'lever_{i}'), 10)).crop((56, 84, 56 + w, 84 + h)), (i * w, 0)) for i in range(7)]; put('levers', s, 90, alpha_quality=92)
     part('reel', .55, 16); put('reel_face', L('reel_face'), 90, alpha_quality=95); put('reel_wheel', grade(L('reel_wheel')), 90, alpha_quality=95); part('reel_hub', .9, 8); part('scope', .5, 14); part('wheel', .5, 14)
+def flesh():                                                    # what the Remix page is made of: the mouth and its three rings of fangs, the jars and what is kept in them, the pipe, the keys, the fader and the tube's bezel
+    def red(n, spread, much, core=.9): a = A(L(n)); v = a[..., 0:1] / 255; a[..., 1:2] *= .14 + .62 * v ** 3; a[..., 2:3] *= .07 + .50 * v ** 4; put(n, bloom(P(a), spread, much, core), 82)
+    part('mouth', .9, 18, q=88); [put(n, grade(clean(L(n), 5)), 88, alpha_quality=92) for n in ('mouth_a', 'mouth_b', 'mouth_c')]; part('jar', .8, 14, q=88); put('jar_glass', grade(L('jar_glass')), 84, alpha_quality=92)
+    for n in ('heart', 'guts', 'tongue', 'brain', 'hand', 'ribs', 'eye'): put('org_' + n, grade(clean(L('org_' + n), 6)), 88, alpha_quality=92); red(f'org_{n}_lit', (2, 6, 16), (.5, .45, .4))
+    part('pipe', .9, crop=(36, 0, 804, 132), raw=True, fade=np.clip((131 - np.arange(132)) / 40, 0, 1)[:, None] ** 1.5);          # its shadow is longer than the tile: it runs out before the edge
+    part('tee', .8, 8); part('goo', 1.0, crop=(36, 30, 804, 192), raw=True); part('rkey', .6, 14); put('rkey_on', grade(clean(L('rkey_on'), 14)), 88, alpha_quality=92); part('crt', .6, 18, q=86)
+    part('xcap', None, 14); a = A(L('xcap_lit')); a[..., 1:3] *= .55; put('xcap_lit', bloom(P(a), (3, 9, 22), (.7, .6, .5)), 84)
+def deck():                                                     # the Deck on the Visuals page: what turns, the record it turns under, the arm and its eyes, what that stands on, and the two buttons
+    for n, e in (('deck_base', 16), ('deck_saw', 6), ('deck_label', 6), ('deck_arm', 8), ('deck_turret', 14), ('deck_btn', 14), ('deck_btn_on', 14)): put(n, grade(clean(L(n), e)), 88, alpha_quality=93)
+    put('deck_rec', grade(L('deck_rec')), 88, alpha_quality=92); 
+    for n, s in (('deck_arm_lit', (3, 10, 26)), ('deck_base_lit', (4, 12, 30))): a = A(L(n)); a[..., 1:3] *= .5; put(n, bloom(P(a), s, (.8, .7, .6)), 84)
+def bank():                                                     # the Board's keyboard and what holds its glass rods
+    for n in ('kc', 'kc_dn'): part(n, None, 14)
+    put('kc_on', clean(L('kc_on'), 14), 90, alpha_quality=95); part('bank', .6, 20, q=86); part('rod', None, 8)
+def face():                                                     # the skull for the broadcast. Grey is all it needs: how light it is, and where it is
+    for n in ('tv_skull', 'tv_jaw'): a = A(L(n)); v = np.clip((a[..., :3] @ np.array([.3, .6, .1])) * 1.25, 0, 255); q = np.clip((a[..., 3] - 150) / 105, 0, 1); v = 255 * np.clip((v / 255 - .04) / .80, 0, 1) ** .62; put(n, P(np.dstack([v, v, v, q * 255])), 86, alpha_quality=90)
 def icon():                                                     # the app's own icon, at every size a Mac asks for
     import subprocess, tempfile
     im = crimson(clean(L('icon'), 60)); root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -116,5 +133,5 @@ def orbs():
         put('orb_' + k, s, 82, alpha_quality=90)
 
 
-for x in sys.argv[3:] or ('sheets', 'plates', 'frames', 'vines', 'gauge', 'altar', 'meters', 'speaker', 'knobs', 'keys', 'bits', 'module', 'works', 'mark', 'floor', 'orbs', 'icon'): globals()[x]()
+for x in sys.argv[3:] or ('sheets', 'plates', 'frames', 'vines', 'gauge', 'altar', 'meters', 'speaker', 'knobs', 'keys', 'bits', 'module', 'works', 'flesh', 'deck', 'face', 'bank', 'mark', 'floor', 'orbs', 'icon'): globals()[x]()
 print(f'{sum(SIZE) / 1048576:.1f} MB')

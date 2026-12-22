@@ -2,7 +2,7 @@
 // canvas. Until they have arrived, or with View > Plain Look, kit.js draws the same things with lines.
 export const SK = { on: true, ready: false, plain: false, n: 0 }; const I = {}; 
 const LIT = ['steel', 'bone', 'plate', 'plate2', 'rail', 'thorns', 'bezel', 'lip', 'vine_h', 'vine_v', 'boss', 'tube', 'spikes', 'skull', 'gring', 'vu', 'spk', 'screw', 'hex', 'vent', 'grip_h', 'grip_v', 'name'];       // these have a second picture, name_n: which way they face
-const NAMES = [...LIT, ...LIT.map(n => n + '_n'), 'tube_lit', 'jaw', 'dial', 'skull_eyes', 'skull_gem', 'skull_dial', 'vuface', 'cone', 'knobs', 'pointer', 'bigknob', 'key', 'keydown', 'keyon', 'keywait', 'cap', 'cap_lit', 'lens', 'module', 'module_top', 'module_port', 'mark', 'mark_0', 'mark_1', 'mark_2'];
+const NAMES = [...LIT, ...LIT.map(n => n + '_n'), 'tube_lit', 'jaw', 'dial', 'skull_eyes', 'skull_gem', 'skull_dial', 'vuface', 'cone', 'knobs', 'pointer', 'bigknob', 'key', 'keydown', 'keyon', 'keywait', 'kc', 'kc_dn', 'kc_on', 'cap', 'cap_lit', 'lens', 'module', 'module_top', 'module_port', 'mark', 'mark_0', 'mark_1', 'mark_2'];
 export const loadSkin = () => Promise.all(NAMES.map(n => new Promise(r => { const i = new Image(); i.onload = () => Promise.race([(i.decode?.() ?? Promise.resolve()).catch(() => { }), new Promise(q => setTimeout(q, 250))]).then(() => { I[n] = i; r(); }); i.onerror = () => r(); i.src = `art/${n}.webp`; }))).then(() => { SK.ready = NAMES.every(n => I[n]); SK.n++; });
 export const skin = () => SK.ready && !SK.plain; export const img = n => I[n];
 // Others that are only fetched when a page wants them: the large ones of the Altar, the orbs of the board. True once all of them are there

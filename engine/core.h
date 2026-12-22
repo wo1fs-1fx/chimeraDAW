@@ -19,6 +19,8 @@ namespace ch {
 
 constexpr float PI = 3.14159265358979f, TAU = 6.28318530717959f;
 constexpr double DTAU = 6.283185307179586;
+// Numbers too small to hear are nothing, for as long as this lives: they take many times as long. A thread is given back as it was found: the next one to use it may want them
+struct Flush { uint64_t was = __builtin_arm_rsr64("fpcr"); Flush() { __builtin_arm_wsr64("fpcr", was | (1ull << 24)); } ~Flush() { __builtin_arm_wsr64("fpcr", was); } Flush(const Flush &) = delete; Flush &operator=(const Flush &) = delete; };
 constexpr int CHUNK = 32;                    // control rate: LFOs, macros and smoothing move every 32 frames (0.67 ms)
 constexpr int MAXF = 4096;                   // largest device buffer
 constexpr int MAXCH = MAXF / CHUNK + 2;

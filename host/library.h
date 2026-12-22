@@ -26,7 +26,7 @@ struct Library {
   NSData *waves(const std::string &id, int d);                               // any thread: its picture and its hits, for drawing
   std::vector<Snd> list(); bool find(const std::string &id, Snd &s); bool findFile(const std::string &file, Snd &s); void set(const std::string &id, const std::function<void(Snd &)> &f); int left() const { return todo; } int total() const { return jobs; } void waitUntilDone();
   static std::string plain(const std::string &file); static std::string idOf(const std::string &file);           // plain: the same letters written one way. “é” can be one character or two, and the disk and the Finder don't agree which
-  static bool audio(const std::string &name); static std::shared_ptr<Sample> decode(const std::string &path, double rate, std::string *err = nullptr, Snd *about = nullptr, double most = 1200);
+  static bool audio(const std::string &name); static std::shared_ptr<Sample> decode(const std::string &path, double rate, std::string *err = nullptr, Snd *about = nullptr, double most = 1200, const std::atomic<bool> *stop = nullptr);
   bool missing(const std::string &file); bool failed(const std::string &file) const { return dead.count(file) > 0; } std::string path(const std::string &file) const { return file.empty() || file[0] == '/' ? file : root + "/" + file; }
  private:
   std::mutex m; std::map<std::string, Snd> all; std::map<std::string, std::shared_ptr<Sample>> held; std::map<std::string, double> used; std::set<std::string> coming, dead; std::atomic<int> todo{0}, jobs{0}; NSOperationQueue *q = nil, *lq = nil; bool scanning = false, again = false; void listen(Snd s); void relisten(const Snd &s); void save(); double savedAt = 0; void trim();

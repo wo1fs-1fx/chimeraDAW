@@ -622,8 +622,8 @@ inline const Spec SP_SPACE[] = {
   {"high", "High Cut", 'f', 7600, 1000, 18000, "Hz", true, nullptr, -1, 0, -1, 0, "How bright the room is"},
   {"width", "Width", 'f', 1.1f, 0, 1.5f, "%", false, nullptr, -1, 0, -1, 0, "Narrow or wide"},
   {"duck", "Duck", 'f', .5f, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "Dips under the kick"}};
-#define CH_GLITCH "Stutter|Roll|Tape stop|Reverse|Half-time|Gate|Crush|Sweep"
-enum Glx { G_STUT, G_ROLL, G_STOP, G_REV, G_HALF, G_GATE, G_CRUSH, G_SWEEP, NGLX };
+#define CH_GLITCH "Stutter|Roll|Tape stop|Reverse|Half-time|Gate|Crush|Sweep|Scratch|Rewind"
+enum Glx { G_STUT, G_ROLL, G_STOP, G_REV, G_HALF, G_GATE, G_CRUSH, G_SWEEP, G_SCRATCH, G_REWIND, NGLX };
 enum { G_SLICE = 1, G_RISE, G_STOPLEN, G_PATTERN, G_BITS, G_CUT, G_AUTO };
 inline const Spec SP_GLITCH[] = {
   {"level", "Level", 'f', 0, -60, 6, "dB", false, nullptr, -1, 0, -1, 0, ""},

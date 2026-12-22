@@ -47,7 +47,7 @@ void Bounce::tidy() { for (auto &d : made) rmdir(d.c_str()); }
 // ================================================================ the work
 constexpr double KEPT = 12;                  // seconds a tail may last
 void Bounce::work() {
-  __builtin_arm_wsr64("fpcr", __builtin_arm_rsr64("fpcr") | (1ull << 24)); Engine &E = *e; std::vector<float> L(512), R(512), sL(512), sR(512); const std::vector<float> none(512, 0.f);
+  const Flush f; Engine &E = *e; std::vector<float> L(512), R(512), sL(512), sR(512); const std::vector<float> none(512, 0.f);
   auto step = [&](int n) { E.process(L.data(), R.data(), n, false); Trash t; while (E.out.pop(t)) junk.push_back(t); };
   auto run = [&](bool on, double at) { Cmd k; k.type = C_RUN; k.b = on; k.x = at; E.send(k); };
   E.hushG = E.outV = 1; for (int i = 0; i < settle && !stop; i++) step(512);                // stopped: everyone takes their seat, the knobs settle and the reverb's room comes in

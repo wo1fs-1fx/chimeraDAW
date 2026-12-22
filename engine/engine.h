@@ -11,7 +11,7 @@
 
 namespace ch {
 
-enum CmdType : uint8_t { C_PARAM, C_STEP, C_LANE, C_LETTERS, C_LETTER, C_MUTE, C_SOLO, C_CABLE, C_ADD, C_REMOVE, C_SONG, C_JUMP, C_FOLLOW, C_TEMPO, C_SWING, C_GLITCH, C_SFX, C_HUSH, C_PLAY, C_MACRO, C_INSERT, C_GROW, C_THING, C_HEAR, C_RUN, C_CLICK, C_NODES, C_DEV, C_DPAR, C_CURVE, C_FRESH };
+enum CmdType : uint8_t { C_PARAM, C_STEP, C_LANE, C_LETTERS, C_LETTER, C_MUTE, C_SOLO, C_CABLE, C_ADD, C_REMOVE, C_SONG, C_JUMP, C_FOLLOW, C_TEMPO, C_SWING, C_GLITCH, C_SFX, C_HUSH, C_PLAY, C_MACRO, C_INSERT, C_GROW, C_THING, C_HEAR, C_RUN, C_CLICK, C_NODES, C_DEV, C_DPAR, C_CURVE, C_FRESH, C_HAND, C_REWIND };
 enum DevDo { DD_PUT, DD_REMOVE, DD_MOVE, DD_ON, DD_STEPS };                  // what C_DEV does: a is the head, c the device, v or u the rest. DD_PUT: p is a new one, or one that is there already with another sound
 struct Cmd { uint8_t type = 0; int8_t q = Q_BAR; int16_t a = 0, b = 0, c = 0; float v = 0; union { uint64_t u; void *p; Step s; double x; }; Cmd() : u(0) {} };
 // Sections, the cycle range and every track's clips travel together, so the line and what is on it never disagree.
@@ -26,12 +26,14 @@ struct Engine {
   double beat = 0, bpm = 174, bpmT = 174, pace = 1; Fresh fresh; float swing = .5f;         /* pace: how fast this moment goes, as a share of bpm (a section can have its own). fresh: how much the bars of the audio tracks are played with */ std::atomic<bool> hush{false}; float hushG = 0, outV = 0;
   Spsc<Cmd, 16384> in; Spsc<Trash, 1024> out;
   StereoDelay dly; Convolver conv; Tap master, device;
-  std::vector<float> mL, mR, eL, eR, sM, gL, gR; int gW = 0; static constexpr int GN = 1 << 19;
+  std::vector<float> mL, mR, eL, eR, sM, gL, gR; int gW = 0; static constexpr int GN = 1 << 19, GM = 64; std::vector<double> gB;          /* gB: which beat it was at every GM-th frame of what is remembered */
   float kickTau = 1e9f, kickAmt = 0, earTau = 1e9f; double jumpFlag = 0;          /* earTau: beats since a kick was heard in an audio track. It moves what breathes with the kick, and nothing else */
   struct Live { int slot = -1, midi = 0; float vel = 0; double at = 0; bool on = false, cut = false; uint32_t n = 0; } live[64]; uint32_t liveN = 0;
   // Stop holds the playhead where it is. The clock never stops: what you play by hand, samples you try, echoes and LFOs all go on
   bool still = false, stopNow = false, click = false; double stillOrg = 0, trip = 0;       // trip: the beat the song's beginning was at, for what travels along with it. Stopped, it stays, so that travels on
-  struct Gl { bool on = false, want = false, autoOn = false; double from = 0, at = 1e30; float x = 0; } glx[NGLX]; float gateG = 1, sweepF = 18000, crH[2] = {0, 0}; int crC = 0; MxFilter swL, swR; float dipG = 1;
+  struct Gl { bool on = false, want = false, autoOn = false; double from = 0, at = 1e30, until = 1e30, len = 4, most = 0; float x = 0; } glx[NGLX]; float gateG = 1, sweepF = 18000, crH[2] = {0, 0}; int crC = 0; MxFilter swL, swR; float dipG = 1;
+  // A hand on the record. P: the beat of the mix that is under the needle, v: how fast it goes by, 1 as it was. on: held, live: heard. It falls back into time at `until`
+  struct Hand { bool on = false, live = false; double P = 0, v = 1, from = 0, to = 0, until = 1e30; int seen = 0; } hand; int gMode = -1; double gD = 0, xD = 0; float gRate = 1, gTurn = 0, gEnv = 1, cutG = 1, xV = 1, xT = 0, xE = 1, xf = 0;          /* gD: how many beats back the needle is, gRate: how fast it goes, gTurn: how much faster with every frame, and x..: what these were before something else took over, for as long as that is heard */ static constexpr bool reads(int k) { return k <= G_HALF || k >= G_SCRATCH; }          // reads: plays from what has been. Only one of those at a time
   Biquad lsL, lsR, hsL, hsR, mo1, mo2; float lsV = 99, hsV = 99, moV = -1; Comp glue; Limiter lim; Over2 satL, satR; DcBlock dcL, dcR; float chg = 1;
   double ledFor = -1;                        // the section start whose lead-ins have been launched
   double lineAt = 0;                         // where on the song's line the next frame should be, if nothing jumps
@@ -41,10 +43,10 @@ struct Engine {
   NodeSet *nodes = nullptr; float ndx[MAXCH][MAXNODES], ndy[MAXCH][MAXNODES], nda[MAXCH][MAXNODES];
 
   // what the interface reads
-  struct View { std::atomic<double> beat{0}, start{0}, end{32}, bpm{174}, jumpAt{1e30}; std::atomic<double> into{0}; std::atomic<int> cur{0}, next{1}, jump{-1}, follow{1}, still{0}; std::atomic<uint32_t> lap{0}, late{0}; std::atomic<float> load{0}, gr{1}, peakL{0}, peakR{0}, mac[MACROS], src[SOURCES], duck{0}, glue{0}, ear{-1}; std::atomic<float> glx[NGLX]; std::atomic<uint64_t> frames{0}, host{0}; std::atomic<int> nodeN{0}; std::atomic<double> trip{0}; std::atomic<float> ndx[MAXNODES], ndy[MAXNODES], nda[MAXNODES]; } view;
+  struct View { std::atomic<double> beat{0}, start{0}, end{32}, bpm{174}, jumpAt{1e30}; std::atomic<double> into{0}; std::atomic<int> cur{0}, next{1}, jump{-1}, follow{1}, still{0}; std::atomic<uint32_t> lap{0}, late{0}; std::atomic<float> load{0}, gr{1}, peakL{0}, peakR{0}, mac[MACROS], src[SOURCES], duck{0}, glue{0}, ear{-1}; std::atomic<float> glx[NGLX], back{0}, rate{1}; std::atomic<uint64_t> frames{0}, host{0}; std::atomic<int> nodeN{0}; std::atomic<double> trip{0}; std::atomic<float> ndx[MAXNODES], ndy[MAXNODES], nda[MAXNODES]; } view;
 
   void init(double rate, int helpers, double period, os_workgroup_t wg = nullptr, bool calm = false) {
-    sr = rate; t.sr = sr; for (auto *v : {&mL, &mR, &eL, &eR, &sM, &ear.L, &ear.R}) v->assign(MAXF, 0.f); Sinc::get(); HalfTaps::get(); ear.p.init((float)sr); song.lay(); gL.assign(GN, 0.f); gR.assign(GN, 0.f);
+    sr = rate; t.sr = sr; for (auto *v : {&mL, &mR, &eL, &eR, &sM, &ear.L, &ear.R}) v->assign(MAXF, 0.f); Sinc::get(); HalfTaps::get(); ear.p.init((float)sr); song.lay(); gL.assign(GN, 0.f); gR.assign(GN, 0.f); gB.assign(GN / GM, -1e30);
     dly.init((float)sr); conv.init((float)sr); lim.init((float)sr); dcL.init((float)sr); dcR.init((float)sr); glue.set(-17, 2.2f, .018f, .16f, 8, 0, (float)sr);
     mach_timebase_info_data_t tb; mach_timebase_info(&tb); tick2s = 1e-9 * tb.numer / tb.denom;
     for (int i : {H_ECHO, H_SPACE, H_GLITCH, H_OUT}) { head[i] = makeHead(T_ECHO + i - H_ECHO, (float)sr); head[i]->slot = i; head[i]->gate = 1; }
@@ -81,7 +83,11 @@ struct Engine {
       case C_FOLLOW: song.follow = c.b; song.plan(); break;
       case C_TEMPO: bpmT = clampv(c.x > 1 ? c.x : (double)c.v, 40.0, 260.0); break;           // x: as exact as it was typed
       case C_SWING: swing = clampv(c.v, .5f, .75f); break;
-      case C_GLITCH: if (c.b >= 0 && c.b < NGLX) { Gl &g = glx[c.b]; g.want = c.c; g.at = still ? beat : std::ceil((beat - song.start) / STEP_BEATS - 1e-6) * STEP_BEATS + song.start; } break;
+      case C_GLITCH: if (c.b >= 0 && c.b < NGLX) { Gl &g = glx[c.b]; g.want = c.c; g.len = 4; g.at = still ? beat : std::ceil((beat - song.start) / STEP_BEATS - 1e-6) * STEP_BEATS + song.start; } break;
+      case C_HAND: hand.seen = 0; if (still) { hand.on = false; break; } if (c.b == 1) { if (!hand.live) { hand.P = beat; hand.v = 1; } hand.live = hand.on = true; hand.from = hand.to = hand.P; hand.until = 1e30; } else if (hand.on && c.b == 2) { hand.to = hand.from + clampv(c.x, -64., 64.); if (hand.to > beat) { hand.from -= hand.to - beat; hand.to = beat; } } else if (hand.on) letGo(); break;          // b: 1 takes hold, 2 moves it, 0 lets go. x: how far it has been moved, in beats. Nobody can push it past now: what comes hasn't been played yet
+      case C_REWIND: if (c.b >= 0 && c.b < song.n && !still) {          // the whole mix is pulled back, and from the next bar the section b starts from its top
+        Gl &g = glx[G_REWIND]; if (g.autoOn && song.jump >= 0) { song.jump = c.b; song.jumpOff = 0; song.plan(); break; }          // it is on its way already: only somewhere else
+        const double at = std::ceil((beat - song.start) / STEP_BEATS - 1e-6) * STEP_BEATS + song.start, to = std::min(song.start + std::ceil((at + 3 - song.start) / 4 - 1e-6) * 4, song.turnAt()); song.pulled = false; song.jump = c.b; song.jumpAt = to; song.jumpOff = 0; song.plan(); if (to > at + .05) { g.autoOn = true; g.want = g.on = false; g.at = at; g.until = to; g.len = to - at; } } break;
       case C_SFX: for (Head *o : head) if (o && o->type == T_OMEN) { sfx((Omen &)*o, c.b); break; } break;
       case C_HUSH: hush = c.b; break;
       case C_FRESH: if (c.a < 0) { if (c.b == 0) fresh.fill = clampv(c.v, 0.f, 1.f); else if (c.b == 1) fresh.swap = clampv(c.v, 0.f, 1.f); else if (c.b == 2) fresh.chop = clampv(c.v, 0.f, 1.f); else if (c.b == 3) fresh.seed = (uint32_t)c.u; else if (c.b == 4) fresh.laps = c.c != 0; } else if (h && h->type == T_TRACK) { if (c.c == 0) ((Track *)h)->fresh = c.b != 0; else ((Track *)h)->drum = c.c == 2; } break;          // a: -1 for the dials (b says which), or the track whose bars may be played with
@@ -93,7 +99,7 @@ struct Engine {
       case C_DPAR: if (Device *d = h ? h->rack.find(c.b) : nullptr) Rack::newest(d)->set(c.c, c.v); break; case C_CURVE: if (h) h->curve = c.u; break;
       case C_CLICK: click = c.b; break;
       case C_NODES: if (nodes) out.push({Trash::THING, nodes}); nodes = (NodeSet *)(Thing *)c.p; break;
-      case C_RUN: if (!c.b) { if (still) break; still = song.stopped = stopNow = true; stillOrg = song.start; song.jump = -1; song.jumpAt = 1e30; song.plan(); for (Gl &g : glx) if (g.autoOn) { g.autoOn = false; g.on = g.want; } break; }
+      case C_RUN: if (!c.b) { if (still) break; still = song.stopped = stopNow = true; stillOrg = song.start; song.jump = -1; song.jumpAt = 1e30; song.plan(); for (Gl &g : glx) if (g.autoOn) { g.autoOn = false; g.until = 1e30; g.on = g.want; } hand.on = hand.live = false; break; }
         { if (!still && c.x < 0) break; double p = clampv(c.x >= 0 ? c.x : song.at0[song.cur] + beat - song.start, 0., song.at0[song.n] - 1. / 64); int s = song.find(p); if (still) for (Head *q : head) if (q) q->chase = true; still = song.stopped = false; song.jump = s; song.jumpAt = beat; song.jumpOff = p - song.at0[s]; song.plan(); break; }      // from exactly there, now
       default: break;
     }
@@ -112,7 +118,7 @@ struct Engine {
       if (h->type == T_OMEN && !still) { Omen &o = (Omen &)*h; for (auto &f : o.x) if (f.type >= 0 && f.toEnd) { f.toEnd = false; f.b1 = at; }
         if (o.val[O_AUTO] > .5f && (song.follow || song.cyc) && top && s.letter[i] >= 0) { if (s.omen & OPEN_IMPACT) o.fire(X_IMPACT, at, at + 4, false); if (s.omen & OPEN_SUB) o.fire(X_SUBDROP, at, at + 2, false); if (s.omen & OPEN_DOWN) o.fire(X_DOWN, at, at + 8, false); if (s.omen & OPEN_LASER) o.fire(X_LASER, at, at + .5, false); if (s.omen & OPEN_HORN) o.fire(X_HORN, at, at + 2, false); } }
     }
-    for (Gl &g : glx) if (g.autoOn) { g.autoOn = false; g.on = g.want; }
+    for (Gl &g : glx) if (g.autoOn) g.until = std::min(g.until, at);          // the fill ends exactly there, not with the buffer it falls into
     t.scale = s.scale; t.root = s.root; ledFor = -1;
   }
   static constexpr int NONE = -2;
@@ -170,19 +176,53 @@ struct Engine {
   void leads(double b0, double b1) {         // what announces the next section: risers, rolls and the hand-off fill
     if (!song.leads()) return; const Section &s = song.sec[song.cur], &nx = song.sec[song.next]; double end = song.boundary();
     for (int i = 0; i < USERHEADS; i++) if (head[i] && head[i]->type == T_OMEN) { Omen &o = (Omen &)*head[i]; if (o.val[O_AUTO] < .5f || ledFor == song.start) break; double len = std::min<double>(o.val[O_LENGTH], end - song.start), at = end - len; if (at >= b0 && at < b1) { ledFor = song.start; if (s.omen & LEAD_RISER) o.fire(X_RISER, at, end, true); if (s.omen & LEAD_ROLL) o.fire(X_ROLL, at, end, true); if (s.omen & LEAD_REV) o.fire(X_REVCRASH, std::max(at, end - 4), end, true); } break; }
-    if (head[H_GLITCH]->val[G_AUTO] > .5f && s.fill >= 0 && s.fill < NGLX && song.jump < 0) { double len = s.fill == G_SWEEP || s.fill == G_GATE ? 8 : s.fill == G_STOP ? head[H_GLITCH]->val[G_STOPLEN] : s.fill == G_ROLL ? 4 : s.fill == G_HALF ? 4 : 1, at = end - len; if (at >= b0 && at < b1) { Gl &g = glx[s.fill]; if (!g.on) { g.on = g.autoOn = true; g.from = at; } } }
+    if (head[H_GLITCH]->val[G_AUTO] > .5f && s.fill >= 0 && s.fill < NGLX && song.jump < 0) { double len = s.fill == G_SWEEP || s.fill == G_GATE ? 8 : s.fill == G_STOP ? head[H_GLITCH]->val[G_STOPLEN] : s.fill == G_ROLL || s.fill == G_HALF || s.fill >= G_SCRATCH ? 4 : 1, at = end - len; if (at >= b0 && at < b1) { Gl &g = glx[s.fill]; if (!g.on) { g.autoOn = true; g.at = at; g.until = s.fill >= G_SCRATCH ? end : 1e30; g.len = len; } } }
     (void)nx;
   }
 
+  // ---------------------------------------------------------------- the record: what a needle hears that doesn't run the way it was made
+  void letGo() { hand.on = false; hand.until = song.start + std::ceil(beat - song.start + .5 - 1e-6); }          // it runs on from there, and on the next beat that is at least half a beat off it is where everybody else is
+  // The mix as it was `back` frames ago, going by at s times its speed. A fast one takes in several frames at once, or it would whistle. As from a real one, what comes out goes with the speed: nothing when it stands still, and upside down when it runs backwards, so that nothing breaks where it turns
+  void needle(double back, double s, float &l, float &r) const {
+    const double q = std::fabs(s); const int N = clampv((int)std::ceil(q - .05), 1, 12); float x = 0, y = 0;
+    for (int k = 0; k < N; k++) { const double p = clampv(back + (k - (N - 1) * .5) * q / N, 0., (double)GN - 8); const int i = (int)p; const float f = (float)(p - i); const int a = (gW - i) & (GN - 1), z = (a - 1) & (GN - 1); x += gL[a] + (gL[z] - gL[a]) * f; y += gR[a] + (gR[z] - gR[a]) * f; }
+    const double t = clampv(s * 2.6, -1., 1.); const float g = (float)(t * (1.5 - .5 * t * t)) / N; l = x * g; r = y * g;
+  }
+  // How many frames ago beat x was, and which beat it was k frames ago. b: the beat it is now, db: how much of one a frame is. The tempo may have moved since, so this is looked up: worked out from the tempo
+  // of now, a needle that lies a bar behind would leap with every change of it, and every leap is a click
+  double mark(int j) const { return gB[(size_t)(((gW / GM) - j) & (GN / GM - 1))]; }
+  double ago(double x, double b, double db) const {
+    const double k = (b - x) / db, all = GN - 8; const int h = gW & (GM - 1); if (k <= 0) return k; int lo = 0, hi = GN / GM - 2; if (mark(hi) > x) return all; while (lo < hi) { const int j = (lo + hi) / 2; if (mark(j) <= x) hi = j; else lo = j + 1; }
+    const double a = mark(lo), z = lo ? mark(lo - 1) : b, from = h + lo * (double)GM, to = lo ? from - GM : 0; return a < -1e29 || z <= a ? std::min(k, all) : std::min(all, from - (x - a) / (z - a) * (from - to));
+  }
+  double then(double k, double b, double db) const { const int h = gW & (GM - 1); if (k <= h) return b - k * db; /* that near, it is the tempo of now */ const int j = std::min((int)((k - h) / GM), GN / GM - 3); const double a = mark(j), z = mark(j + 1); return z < -1e29 ? b - k * db : a + (z - a) * ((k - h) / GM - j); }
+  // Where the record is after e beats, from where it was taken hold of. scratched: four beats of it, over the last A beats that were heard, always back at the beat; cut: and when nothing is let through. rewound: pulled back over L beats, by no more than `most`
+  static double scratched(double e, double A, bool &cut) {
+    auto there = [](double x) { x = clampv(x, 0., 1.); return .5 - .5 * std::cos(M_PI * x); }; auto stroke = [](double x) { return .5 - .5 * std::cos(2 * M_PI * x); }; const int beat = (int)std::floor(e) & 3; const double u = e - std::floor(e); double h = 0; cut = false;
+    switch (beat) { case 0: h = stroke(u * 2); break; case 1: h = u < .25 ? there(u * 4) : 1 - there((u - .25) / .75); cut = u >= .25 && ((0b01011011 >> (int)(u * 8)) & 1) == 0; break; case 2: h = u < .5 ? stroke(u * 4) : stroke((u - .5) * 2); break; default: { const double w = (u - .25) * 4; h = u < .25 ? there(u * 4) : 1 - (std::floor(w) + there(w - std::floor(w))) / 3; } }
+    return -A * h;
+  }
+  static double rewound(double e, double L, double most) { const double h = std::min(.25, L * .15); if (e < h) return e - e * e / (2 * h); const double w = clampv((e - h) / (L - h), 0., 1.), T = clampv((L - h) * 3.8, 0., most); return h * .5 - T * .5 * (1 - std::cos(M_PI * std::pow(w, 1.15))); }
+
   // ---------------------------------------------------------------- the glitch box (Mixxer's Multi FX): reads back through the last eleven seconds
   void glitch(float *L, float *R, int n) {
-    Head &h = *head[H_GLITCH]; float lev = db2lin(h.val[P_LEVEL]); double fpb = sr / t.bps;
+    Head &h = *head[H_GLITCH]; float lev = db2lin(h.val[P_LEVEL]); double db = t.bps / sr;
     for (int i = 0; i < n; i++) {
-      int c = std::min(i / CHUNK, t.chunks - 1); double b = t.b[c] + (i - c * CHUNK) * t.bps / sr; float l = L[i], r = R[i]; gL[gW] = l; gR[gW] = r;
-      for (int k = 0; k < NGLX; k++) { Gl &g = glx[k]; if (b >= g.at) { g.at = 1e30; if (g.want && !g.on) g.from = b; g.on = g.want || g.autoOn; if (g.want && k <= G_HALF) for (int j = 0; j <= G_HALF; j++) if (j != k) glx[j].on = glx[j].want = glx[j].autoOn = false; } }
-      int act = -1; for (int k = 0; k <= G_HALF; k++) if (glx[k].on) act = k;
-      if (act >= 0) {
-        double e = b - glx[act].from, d = 0, w = 1, s = 1; float env = 1, fl = (float)(.0016 * t.bps);       // d: how many beats back to read; w: where in the slice; s: slice length
+      const int c = std::min(i / CHUNK, t.chunks - 1); if (i == c * CHUNK) db = (t.b[c + 1] - t.b[c]) / std::min(CHUNK, n - i);          /* every chunk has a tempo of its own */ const double b = t.b[c] + (i - c * CHUNK) * db; float l = L[i], r = R[i]; gL[gW] = l; gR[gW] = r; if (!(gW & (GM - 1))) gB[(size_t)(gW / GM)] = b;
+      for (int k = 0; k < NGLX; k++) { Gl &g = glx[k]; if (b >= g.at) { g.at = 1e30; if ((g.want || g.autoOn) && !g.on) { g.from = b; g.most = (GN - 9000) * db; } g.on = g.want || g.autoOn; if ((g.want || (g.on && k == G_REWIND)) && reads(k)) for (int j = 0; j < NGLX; j++) if (j != k && reads(j)) glx[j].on = glx[j].want = glx[j].autoOn = false; } if (b >= g.until) { g.until = 1e30; g.autoOn = false; g.on = g.want; } }
+      int act = -1; for (int k = 0; k < NGLX; k++) if (glx[k].on && reads(k)) act = k; if (hand.live) { if (b >= hand.until) { hand.live = false; hand.until = 1e30; } else act = NGLX; }
+      double was = gD, rate = 1; float env = 1; gD = 0;
+      if (act >= G_SCRATCH) {
+        double e, v;
+        if (act == NGLX) {          // by hand: it follows as quickly as a hand can move, and let go it is up to speed again in no time
+          const double w = 2 * M_PI * 14 / sr; if (hand.on) hand.v += w * w * (hand.to - hand.P) / db - 2 * w * hand.v; else hand.v += (1 - hand.v) / (.05 * sr); hand.P += hand.v * db; const double low = then(GN - 9000, b, db); if (hand.P > b) { hand.P = b; hand.v = std::min(hand.v, 1.); } else if (hand.P < low) { hand.P = low; hand.v = std::max(hand.v, 1.); } gD = b - hand.P; v = hand.v;
+        } else {
+          e = std::max(0., b - glx[act].from); bool cut = false; glx[act].x += (1 - glx[act].x) * .02f; const double L = glx[act].len; auto P = [&](double x) { return act == G_REWIND ? rewound(x, L, glx[act].most - L) : scratched(x, 2 * beatsOf((int)h.val[G_SLICE]), cut); };
+          const double p = P(e); gD = (act == G_REWIND ? e : std::fmod(e, 4.)) - p; v = (P(e + db) - p) / db; P(e); if (act == G_REWIND) env = clampv((float)((1 - e / L) / .04), 0.f, 1.f) * .9f; cutG += ((cut ? 0.f : 1.f) - cutG) * .012f; env *= cutG;
+        }
+        needle(ago(b - gD, b, db), v, l, r); l *= env; r *= env; rate = v;
+      } else if (act >= 0) {
+        double e = b - glx[act].from, d = 0, w = 1, s = 1; float fl = (float)(.0016 * t.bps);       // d: how many beats back to read; w: where in the slice; s: slice length
         float s0 = beatsOf((int)h.val[G_SLICE]), rise = h.val[G_RISE];
         switch (act) {
           case G_STUT: s = s0; w = std::fmod(e, s); d = e - w; break;
@@ -191,10 +231,12 @@ struct Engine {
           case G_REV: s = 2; w = std::fmod(e, s); d = 2 * w; break;
           case G_HALF: s = 4; w = std::fmod(e, s); d = w * .5; break;
         }
-        env *= clampv((float)std::min(w / fl + (e < s && act != G_REV ? 1 : 0), (s - w) / fl), 0.f, 1.f); double back = std::min(d * fpb, (double)GN - 8); int bi = (int)back; float bf = (float)(back - bi); int a = (gW - bi) & (GN - 1), z = (a - 1) & (GN - 1);
-        glx[act].x += (1 - glx[act].x) * .02f; l = (gL[a] + (gL[z] - gL[a]) * bf) * env; r = (gR[a] + (gR[z] - gR[a]) * bf) * env;
+        env *= clampv((float)std::min(w / fl + (e < s && act != G_REV ? 1 : 0), (s - w) / fl), 0.f, 1.f); const double back = std::max(0., ago(b - d, b, db)); int bi = (int)back; float bf = (float)(back - bi); int a = (gW - bi) & (GN - 1), z = (a - 1) & (GN - 1);
+        glx[act].x += (1 - glx[act].x) * .02f; l = (gL[a] + (gL[z] - gL[a]) * bf) * env; r = (gR[a] + (gR[z] - gR[a]) * bf) * env; gD = d; rate = std::fabs(d - was) < 9 * db ? 1 - (d - was) / db : 1;
       }
-      for (int k = 0; k < NGLX; k++) if (!glx[k].on) glx[k].x *= .9996f; else if (k > G_HALF) glx[k].x += (1 - glx[k].x) * .004f;
+      if (act != gMode) { if (std::max(act, gMode) >= G_SCRATCH) { xD = was; xV = gRate; xT = gTurn; xE = gEnv; xf = 1; } gMode = act; gTurn = 0; } else gTurn = (float)rate - gRate; gRate = (float)rate; gEnv = env;
+      if (xf > 0) { float p, q; xV += xT; xT *= .985f; xD += (1 - xV) * db;          /* it goes on the way it was going: stopped dead where the record turns, there would be a corner in the sound */ needle(ago(b - xD, b, db), xV, p, q); const float w = xf * xf * (3 - 2 * xf); l += (p * xE - l) * w; r += (q * xE - r) * w; xf -= 1 / (.005f * (float)sr); }          // where the record is taken, and where it is let go, one gives way to the other
+      for (int k = 0; k < NGLX; k++) if (!glx[k].on) glx[k].x *= .9996f; else if (!reads(k)) glx[k].x += (1 - glx[k].x) * .004f;
       if (glx[G_GATE].on) { int st = (int)std::floor((b - t.org[c]) / STEP_BEATS) & 15; float tg = (gatePattern((int)h.val[G_PATTERN]) >> st) & 1 ? 1.f : 0.f; gateG += (tg - gateG) * (tg > gateG ? .012f : .0016f); } else gateG += (1 - gateG) * .01f;
       l *= gateG; r *= gateG;
       if (glx[G_CRUSH].on) { float bits = h.val[G_BITS], q = std::exp2(bits - 1); int ds = std::max(1, (int)((14 - bits) * 1.3f)); if (--crC <= 0) { crC = ds; crH[0] = std::round(clampv(l, -1.f, 1.f) * q) / q; crH[1] = std::round(clampv(r, -1.f, 1.f) * q) / q; } l = crH[0]; r = crH[1]; }
@@ -204,6 +246,7 @@ struct Engine {
       const Section &s = song.sec[song.cur]; float dg = 1; if (!still && s.hand == HAND_DIP && song.jump < 0 && song.leads()) { float u = (float)(b - (song.end - 1)); if (u > 0 && u < 1) dg = 1 - .88f * std::min(1.f, u * 2.2f); } dipG += (dg - dipG) * (dg > dipG ? .05f : .004f); l *= dipG; r *= dipG;
       gW = (gW + 1) & (GN - 1); L[i] = l * lev; R[i] = r * lev;
     }
+    if (hand.on && (hand.seen += n) > 1.5 * sr) letGo();          /* nobody has said for a while that they still hold it */ view.back.store((float)gD, std::memory_order_relaxed); view.rate.store(gRate, std::memory_order_relaxed);
     for (int k = 0; k < NGLX; k++) view.glx[k].store(glx[k].on ? std::max(glx[k].x, .05f) : 0.f, std::memory_order_relaxed);
   }
 

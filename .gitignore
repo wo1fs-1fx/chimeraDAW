@@ -5,4 +5,8 @@ __pycache__/
 *.pyc
 # an example made from samples that are not in here
 songs/
+# the nets that split songs: Meta's, fetched by tools/models.sh
+models/
 tools/wraith.mjs
+# drafts to choose from, not part of the app
+picks/

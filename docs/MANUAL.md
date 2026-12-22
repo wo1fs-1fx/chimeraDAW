@@ -22,7 +22,7 @@ The main window has Logic's parts in Logic's places, with Logic's default keys.
 
 **Every edge can be dragged**: the console at the top, the inspector, the samples, the track names, the bottom part and the board's two strips. A double-click puts one back.
 
-Command 1, 2 and 3 show the tracks, the board and the visuals, and with Option, pages open in windows of their own.
+Command 1, 2, 3 and 4 show the tracks, the board, the visuals and the [Remix page](#remix), and with Option, pages open in windows of their own.
 
 Four things are different:
 
@@ -62,7 +62,7 @@ To have it made from your samples instead, choose **Your Samples** under **Sound
 | Turn a dial | The song changes while it plays, and only in what the dial is about |
 | **To the Drop** | Plays from the next drop. Roll again there, and you hear the new drop at once |
 | **Sounds** and **Groove** | Who plays, our instruments or your samples, and what kind of beat. With your samples, **From** chooses which family of them it builds on |
-| The tick, the dice and the lock on a part | Leave it out, roll only that part, or keep it while the rest changes |
+| The tick, the dice and the lock on a part | Leave it out, roll only that part, or keep it while the rest changes. A sound you choose for it yourself still comes in |
 | Click a sound, a synth or a line | Others that could play there. **Made Up** is a bass line from the dice. If you had changed that part yourself, it asks first |
 | Change a region, a step or a section yourself | That part is yours now, and Auto Song leaves it alone. Click its lock to give it back |
 | Turn a knob, a pad or a fader, or add a device | It stays the way you set it, whatever comes next. A synth you have turned keeps your sound and gets new notes. Choose another sound for it in its row to replace it |
@@ -71,6 +71,65 @@ To have it made from your samples instead, choose **Your Samples** under **Sound
 | **Q**, or **Sync My Regions** | Regions you placed yourself go in time, in key, and level with the rest |
 
 What keeps it sounding right: one sound owns the low end at any moment, two basses never talk at once, sounds with a clear note have to agree with each other or are moved until they do, a cut always takes a sound from the same place in the bar, and every part gets its level from how loud it really is.
+
+## Remix
+
+Press **Command 4** and drag a finished song onto the window: a file from the Finder, in any format the Mac can play. It comes apart into its drums, its bass, its voice and its music, on this Mac, in a few seconds. What it is made of floats in jars, and ten keys make ten other songs out of it. They land on the next bar, so you can change your mind while it plays: until then, Undo only takes back what was still to come. The song itself is never touched.
+
+On any other page, the mouth comes up from the floor as soon as you drag a file over the window. What you drop into it is taken apart; what you drop beside it is added to your samples, as always. Several files, or a folder, are taken as the stems of one song.
+
+![The Remix page, with a song in the jars and a remix of it playing](images/remix.webp)
+
+| Do this | And this happens |
+|---|---|
+| Drop a song into **the mouth**, or click it (Shift Command O) | It is chewed and swallowed, and laid out at its own tempo, on the beat and in its parts. Click the mouth again while it chews, and it spits the song out. **Fast** makes four stems, **6 stems** the guitar and the piano as well, **Best** is the cleanest and takes four times as long |
+| Press one of the **ten keys**, or **1** to **0** | Another song made of it. The same key again gives another one of the same kind, and so does **D** |
+| Drag up or down on **a jar** | How loud that part is. A click mutes it |
+| The button under a jar | What happens to it: as it is, **Chopped**, **Looped**, at **Half Speed**, **Backwards**, or left out |
+| **The star** beside that | [Somebody else says it](#somebody-else-says-it) |
+| Drop another song **on a jar** | Only that part of it is taken: its voice over your drums, moved into this song's key and tempo |
+| **The fader** under the jars | Between the song and our band |
+| The lamps on the right | Who of our band plays: drums, bass, synth, atmos, voice, tops, effects. The die beside a name gives them something else to play. The song's bass and ours are never there together, and ours take over its kick and snare |
+| Drag **DROP 1** or **DROP 2** in the display | Which bars of the song that drop is made of. A double-click lets the app find them by ear again |
+| Click a section of the remix | The song goes there on the next bar |
+| **Tempo**, **Key**, **Chop**, **Mutation** | How fast, how high, how finely it is cut, and how much its bars are played with. In **SLOWED** and **SPED UP** the tape decides how high, so **Key** stands still there |
+| **Its Own Form**, **For the Floor** | The parts of the song in their own order, or a song to dance to made of its best bars |
+| **½**, **1**, **2** | How many of our bars one of its bars takes |
+
+| Key | What it makes |
+|---|---|
+| **ORIGINAL** | The song the way it came in |
+| **ROLLER** | Rolling drum and bass at 174, under its best bars |
+| **NEURO** | Hard drum and bass. Its voice and its chords are cut to pieces |
+| **JUNGLE** | Its own drums cut up over ours at 165, and a bass from far below |
+| **DUBSTEP** | 140: half the drums, twice the bass |
+| **WAREHOUSE** | Four to the floor at 134, in the dark |
+| **FLIP** | Two bars of it, looped under a slow, heavy beat, with its voice cut on top |
+| **POSSESSED** | Its music turned round, its voice a ghost at half speed, something else in the room. Where nobody sings, the ghost takes the music |
+| **SLOWED**, **SPED UP** | The whole song on a slower or a faster tape, pitch and all |
+
+**What it goes by.** Our bass plays the notes the song's own bass played, and our chords go where its chords go: the app hears the chord under every half bar. A voice is only cut where a word begins, and music only where it was playing anyway. A drop is made of the bars where most goes on. Some splitters write a voice stem for a song nobody sings in: it stays out of a remix until you click its jar.
+
+**When nobody sings**, the bass is the tune. So in a remix at about the song's own pace, its bass stays and only our drums go under it. Press the same key again, and our bass takes over from it; once more, and it is back. A remix never leaves out everything you would know the song by.
+
+**It is a song like any other.** Every part is a track you can open and change on the Tracks page. What you changed there is yours: the next key asks before it replaces it, and a stem you have cut yourself keeps your cuts and only moves along when you turn **Key**. The dials of [Auto Song](#auto-song) are the band's dials here. Whatever you press within one bar comes in together and is one step of Undo, and so is a remix whose ghost arrives a little later.
+
+### Somebody else says it
+
+The star beside a jar lets something that isn't its owner speak. What is said stays, word for word, and so does its place in the song. But it is sung on the song's own chords.
+
+| | |
+|---|---|
+| **Demon** | A throat far too large says it, from below |
+| **Robot** | Every word of it on one clean chord |
+| **Choir** | Twenty-four voices sing it in a crypt |
+| **Ghost** | It is whispered, and its echo comes before the word |
+| **Swarm** | Insects say it, each a little beside the note |
+| **Radio** | It comes out of a small speaker, somewhere in a wall |
+
+It takes two or three seconds for a whole song; the star is amber until then. It works on the drums, the bass and the music too, and what lies under 110 Hz keeps its weight. Whoever you choose stays through every other key, until you give the stem **Its Own Voice** back or press **ORIGINAL**.
+
+On the Tracks page it works on any region: choose some, then **Functions, Let Something Else Say It…**, or right-click them. A stem sings the chords of its song, everything else the key of the section it is in. The new sound is a file of its own beside the stem, or in **Voices** among your samples.
 
 ## Stems
 
@@ -82,8 +141,8 @@ Press **Shift S** for the Stems part, or choose **File, Bring In a Song or Its S
 |---|---|
 | **A Song or Its Stems…** | Choose the stems, the folder they are in, or one finished file. They are copied into your samples, under Stems. The song you had is kept in `Music/Chimera DAW/Kept songs`, and Undo brings it back. A song that can't be laid out leaves nothing behind |
 | Name the files for what they are | `My Song_Drums.wav`, `Bass - My Song.wav`, `vox`, `kick`, `fx`: the word says which track it becomes. What the names have in common is the song's name, whether it comes first or last. If the whole mix lies beside its own stems it is left out, and the app says so |
-| The number after **made at** | The tempo the app heard, to the hundredth. If it is wrong, click it and type the right one, or press **÷2** or **×2**. The song is listened to again and its parts are laid out anew at that tempo. The tracks keep their devices, their nodes and their mix; changes you made to the parts are lost, and Undo brings them back |
-| **◂** and **▸** beside **bar 1** | Moves every stem by a beat, when the app took another beat for the one. The two undo each other exactly |
+| The number after **made at** | The tempo the app heard, to the hundredth. If it is wrong, click it and type the right one, or press **÷2** or **×2**. The song is listened to again and its parts are laid out anew at that tempo. The tracks keep their devices, their nodes and their mix, and a remix is made again from what the app hears now, by the same key and with the same dice. If parts you changed yourself would go, it asks first. One Undo takes all of it back |
+| **◂** and **▸** beside **bar 1** | Moves every stem by a beat, when the app took another beat for the one. A remix is made again from there. The two undo each other exactly |
 | The app finds no beat in it | It says so and brings nothing in. **Type its tempo** (under the button, or beside **Bring In…** when the panel is narrow), and the song is laid out by that |
 | Bring in a song you exported again | A stem that changed comes in beside the old one, as `Bass 2`. Stems that didn't change are not copied again. The old ones stay for the songs that use them: delete them in Finder, under your samples in Stems, when nothing needs them |
 | Click a stem's name in the grid | Its bars are left alone. The button at the top right of the panel brings it back, or any other audio track |
@@ -98,17 +157,16 @@ Press **Shift S** for the Stems part, or choose **File, Bring In a Song or Its S
 
 ### One file into stems
 
-A single finished file can be split into drums, bass, vocals and the rest first. The app doesn't have a splitter of its own: it uses the one **ChimeraMX** has (Demucs), and ChimeraMX's beat tracker to find bar 1. Both run on this Mac, in a few seconds a song, and nothing is sent anywhere or downloaded.
+A single finished file is split into drums, bass, voice and the rest first. The app does that itself, on the Mac's graphics chip, with the nets of Demucs: a song of four minutes takes about eight seconds on an M4 Pro, and nothing is sent anywhere. The song you have open plays on meanwhile.
 
-- If ChimeraMX is on this Mac with its splitter installed, the Stems part says so and there is nothing to do.
-- If it isn't, **Get It from ChimeraMX…** takes the splitter out of a ChimeraMX or Mixxer app, or out of a zip that holds one, and keeps a copy of its own: 1.2 GB, in `~/Library/Application Support/Chimera DAW/Splitter`. Nothing in the one you chose is changed.
-- It needs Python 3.13, which ChimeraMX and Blender 5 both carry.
-- **Fast** makes four stems, **6 stems** adds guitar and piano, **Best** takes four times as long.
-- **Stop** stops the splitter while it works. It also stops when you quit, and what it was working on is cleared away.
-- Splitting the same file again with another model brings in that model's stems, beside the first ones.
+- **The net.** If it isn't in your copy of the app, the app asks, and fetches it from Meta's server: 84 MB, once, and only when you say so. **6 stems** is a net of its own (55 MB), and **Best** is four of them (337 MB). They are kept in `~/Library/Application Support/Chimera DAW/Models`. If you have ChimeraMX, **Take the Nets from ChimeraMX…**, in the menu beside **Bring In…**, copies its files instead.
+- **Fast** makes four stems, **6 stems** adds guitar and piano, **Best** takes four times as long and leaves less of one stem in another. **6 stems** is less sure of itself: it sometimes takes a synth for a guitar or a voice. For music made with synths, **Fast** or **Best** is the better choice.
+- **Where there is nothing, there is no stem.** A song nobody sings in comes in without a voice, and the app says so. The little that would have been in that stem goes in with the others, so together they are still the whole song.
+- **Stop** stops it while it works, and nothing has changed then.
+- Splitting the same file again with another net brings in that net's stems, beside the first ones.
 - **Songs ChimeraMX has been through** are listed underneath. One of those comes in with the stems, the tempo, the bar lines and the parts that ChimeraMX found.
 
-These models don't work in real time. They split the song once, and from then on every stem is a track, so its level is known at every moment.
+The song is split once, and from then on every stem is a track, so its level is known at every moment.
 
 ### Keep it fresh
 
@@ -270,9 +328,12 @@ The same song as a patch. Every track is a **head**, sound runs along the cables
 | Click a section in the strip | The song jumps there on the next bar |
 | **Add a head** | Serum 2, Serum, a Chimera head, another plug-in, or your own audio |
 | Drag a jack from NERVE onto a knob | The knob moves in time |
-| Hotter, Darker, Longer, Mutate ... | Changes this section. With Shift, the whole song |
+| Hotter, Darker, Longer, Mutate ..., on the keyboard along the bottom | Changes this section, and the key stays warm for a while. Hold Shift, and their light turns amber: then it is the whole song |
+| Drag the red in one of the **eight glass rods** above it | How the section feels: energy, density, darkness and the rest. Drag either end for how it starts and how it ends, or the middle for both. The line through all of them is now |
 | Type in the box | `darker and busier`, `tempo 170`, `key of g minor`, `jump to roar`, `loop bars 5 to 8`, `add serum 2` |
-| Hold 1 to 8 | Stutter, roll, tape stop, reverse, half-time, gate, crush, sweep |
+| Hold 1 to 0 | Stutter, roll, tape stop, reverse, half-time, gate, crush, sweep, scratch, rewind |
+| Shift 1 to 8 | Sounds that announce something: a riser, a snare roll, a crash backwards, an impact, a fall, a laser, a horn |
+| Click a place in **Who plays when** | The next pattern there. An audio track shows where its regions are; a click takes you to them, with those of that section chosen. If there are more tracks than fit, scroll |
 
 ### The works
 
@@ -337,26 +398,43 @@ The last six are old tricks: slowed tapes, worn cassettes, the pumping of a side
 
 Command 3. All of them are drawn from what the engine says it is doing, so they land when the music does.
 
-| | What it shows |
-|---|---|
-| **Altar** | A head of your own, going round once every two bars, in time. The kick makes it flare, the bass lights it from the floor, the snare tears it, and the music is the embers in its rust. Every flame is a pitch. In the fire stands a valve for every head, alight as it sounds: click one to mute it, Option-click to hear it alone |
-| **Core** | The mark in liquid chrome: drums on top, bass on the left, music on the right |
-| **Canyon** | The last bars as a landscape you fly through. The lows are its walls |
-| **Gate** | Three walls for drums, bass and music, with every beat a ring |
-| **Swarm** | Forty thousand sparks that take another shape in every section |
-| **Orrery** | The whole song as a dial, a ring for every track. Click it to go there |
-| **Phase** | Left against right |
-| **Memory** | Every pitch of the last bars |
-| **X-ray** | What every track is made of, and which two fight for the same place down low |
+| | Key | What it shows |
+|---|---|---|
+| **Altar** | 1 | The horned skull between two speakers. Its eyes are the kick and the snare, its jaw is the bass, its needle how loud the mix is. Every flame is a pitch. In the fire stands a valve for every head, alight as it sounds: click one to mute it, Option-click to hear it alone |
+| **Core** | 2 | The mark in liquid chrome: drums on top, bass on the left, music on the right |
+| **Canyon** | 3 | The last bars as a landscape you fly through. The lows are its walls |
+| **Gate** | 4 | Three walls for drums, bass and music, with every beat a ring |
+| **Swarm** | 5 | Forty thousand sparks that take another shape in every section |
+| **Orrery** | 6 | The whole song as a dial, a ring for every track. Click it to go there |
+| **Phase** | 7 | Left against right |
+| **Memory** | 8 | Every pitch of the last bars |
+| **X-ray** | 9 | What every track is made of, and which two fight for the same place down low |
+| **Deck** | 0 | The song as a [record](#the-deck) you can take hold of |
+| **Broadcast** | - | The skull on an old red tube, in black dots: one head, three, or a wall of them, another in every section. The bass moves its jaw, the snare tears the picture, and the sound bends its lines |
+| **Throat** | = | You are being swallowed. Every beat is a ring of teeth that closes behind you, as long as it was loud, and they bite with the snare |
 
-Left and Right or 1 to 9 change them, **F** fills the screen, **A** takes another one for every section.
+Left and Right change them, and each has a key. **F** fills the screen, **A** takes another one for every section.
+
+**Glasses.** A picture can be seen through something: **Up** and **Down** go through them, or choose one beside **Glass**, or with a right-click. **Tube** is a bulging old screen, **Mirror** a kaleidoscope with another number of sides in every section, **Melt** runs down like wax, **Print** is black, blood and bone in dots, **Ghosts** leaves what was there hanging in the air, and **Shatter** breaks with the snare. There is one that takes another for every section, too. The Orrery, Phase, Memory, the X-ray, the Altar and the Deck go without, because they are there to be read or taken hold of.
 
 - **Pop Out** (Option Command P, from any page) puts the visual in a small window of its own with nothing else in it, which stays on top of the others, to watch while you work on the song. Drag it by its picture, make it any size, and choose another visual in its small bar. The lock lets it go under other windows, and a double-click fills the screen. Up to three can be open, each with a visual of its own; the app says so if you ask for a fourth. With Option, the button opens a whole window instead, for another screen or a projector.
 - **Feed** shows what the pictures are made from: who is the drums, the bass, the music and the air, how loud each is right now, and three lamps for the kick, the snare and the hats. Click a name to give that place one track of its own, or the lows, the middle or the highs of the mix. The lamps go by who the Drums are: one track, then only that track; **Nothing**, then no lamps. A choice belongs to the track it was made for, and goes back to the usual in another song.
 - **Audio tracks count too.** The engine listens to every audio track as it plays, so the drum stem of a song you brought in moves the pictures the way the drum machine does. It tells kick, snare and hat apart by how low and how bright a hit is, and says so 14 ms after the hit. A hat that falls on a kick or a snare is not counted by itself, and other kits may be read less cleanly than a plain two-step: the Feed's lamps show what it hears.
-- **Turn**, on the Altar, sets how long the head takes to go round: one, two, four or eight bars.
 
-**The head is yours.** It is an animation on three sheets in `web/art`, made by `art/head.py` from a gif or a folder of pictures on black: `python3 art/head.py my.gif web/art`. Its colors are left behind, and the app paints it as dark steel from how bright every spot was. Where it had color, it rusts.
+### The Deck
+
+One turn of the record is one bar. The blade it lies on has a tooth for every sixteenth, and a red one for the first beat; the groove is cut as the song is heard, and the arm stands where the song is.
+
+| Do this | And this happens |
+|---|---|
+| Take hold of **the record** and move it | The whole mix goes back and forth under the needle, as fast as your hand. Let go, and it is back where everybody else is on the next beat, so nothing is ever late |
+| Click the groove | The song goes there |
+| Lift **the arm** and set it down | The same. Beside the record it stops the song |
+| The button at the top left, or **Shift R** anywhere | **Rewind**: the mix is pulled back like a record, and on a bar line the drop starts again |
+| Hold one of the **ten keys** | The glitches, with **Scratch** and **Rewind** among them. They begin on the next sixteenth |
+| **The slot** beside the arm | The tempo, eight per cent up or down. A double-click puts it back |
+
+What you do with your hand isn't written into the song. A bounce with **Shift Command B**, which records the output as it plays, has it in it. **Scratch** and **Rewind** can also be what happens at the end of a section, like every other glitch: choose it in the section's settings, and it is in every bounce.
 
 ## Bouncing
 
@@ -387,7 +465,9 @@ See [blender/README.md](../blender/README.md).
 - **Auto Song says some of our sounds are missing.** The message has a button that makes them again. It takes a few seconds. A song that needs them gets them back by itself.
 - **A song I brought in is not on the beat.** In the Stems part, the number after **made at** is the tempo the app heard: type the right one, and the song is laid out again. **◂** and **▸** move bar 1 by a beat, and undo each other.
 - **A song comes in with twice as many bars as it has, or half.** The app hears every song between 96 and 192 BPM. Press **÷2** or **×2**.
+- **A remix sounds as if it were beside the beat.** The app took another beat for the first one. In the Stems part (Shift S), **◂** and **▸** move bar 1, and the remix is made again from there.
 - **I exported a stem again and still hear the old one.** Bring the song in again: the stem that changed comes in as a new file beside the old one.
 - **The app's memory creeps up while it is open.** It shouldn't any more. Up to 0.10.0 the page that draws the window gained about 15 MB a minute on the Board for as long as it was open: it made every picture out of new parts, sixty times a second, and WebKit, which draws the page, kept a good share of the old ones. Since 0.10.1 a picture that looks like the one before is made out of the same parts, which left about 1 MB a minute. Since 0.10.2 the app asks WebKit once a minute to clear away what it kept, and the page stays where it started: over half an hour on the Board it held 82 to 86 MB, where without the clearing it went from 87 to 118. Each clearing holds the picture up for about 7 thousandths of a second, less than half a frame, and the music has threads of its own. The app asks through a call that WebKit made for its own tests; if a later macOS takes it away, the app carries on as 0.10.1 did. (What changing numbers used to add on top, about 130 MB in two minutes, went in 0.10.0.) If the system ever stops that page it starts again by itself within a second, and the music does not notice. Quitting and opening the app gives all of it back.
-- **The Stems part says the splitter isn't on this Mac.** It is ChimeraMX's. **Get It from ChimeraMX…** copies it from the app, or from a zip that holds it.
+- **It says the net isn't on this Mac yet.** Your copy of the app was built without it. Let the app fetch it once, or see [One file into stems](#one-file-into-stems). Nothing else needs it.
+- **Some of a remix's stems are missing.** They are files in your samples, under Stems. If you deleted them there, feed the mouth the song again.
 - **No sound.** The volume at the top right is the app's own. If a track is muted, or another one is soloed, the app says so when you play it.

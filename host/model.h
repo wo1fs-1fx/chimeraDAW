@@ -25,7 +25,7 @@ struct HeadM {
   bool fresh = false;                        // an audio track whose bars may be played with (engine/clips.h, Fresh): the stems of a song that was brought in
   std::string sound;                         // what its own sound was called when you chose it
   std::vector<DevM> rack; uint64_t curve = rowOf("0248bdfffec96421");            // the devices on it, in order; and the wobble you drew, for the instruments that have one
-  std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
+  static constexpr size_t PARTLEN = 48; std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
   std::string patch; uint64_t dress = 0, wear = 0;                               // and for an instrument of ours: which sound it was given, what its own knobs and devices looked like then, and its devices alone
   // What Auto Song gave it: its knobs, the knobs of its pads, and which pattern plays in which section (by name tag). Whatever is different now is yours, and stays
   std::map<int, float> gavePar; std::vector<std::array<float, 8>> gavePads; std::map<int, int> gaveSec;
@@ -35,13 +35,14 @@ struct NodeM { int id = 0, kind = 0, move = 0; bool on = true; float x = 0, y = 
 inline bool hasPads(int type) { return type == T_HAMMER || type == T_MAW; }
 inline int fixedSlot(int type) { return H_ECHO + type - T_ECHO; }            // echo, space, glitch and out have seats of their own
 struct Project {
-  std::string title = "Untitled"; double bpm = 174; float swing = .5f; std::map<int, HeadM> heads; std::vector<Section> sec; bool follow = true; int quant = Q_BAR;
+  std::string title = "Untitled"; bool named = false;          /* named: you typed its title, so nothing else changes it */ double bpm = 174; float swing = .5f; std::map<int, HeadM> heads; std::vector<Section> sec; bool follow = true; int quant = Q_BAR;
   int doc = 0; std::string file;             // which song this is, and the file it lives in, so that undo knows when it crosses from one song to another
   bool cyc = false; double c0 = 0, c1 = 16; int uids = 0;                     // the cycle range, in beats along the song; and the last section name tag given out
   int newTag() { if (++uids >= 900 && uids < 932) uids = 932; return uids; }          // 900 to 931 are the sections Auto Song makes
   std::vector<NodeM> nodes; bool nodesOn = true;
   Fresh fresh; double stemBpm = 0; std::string stemDir;            // how much the bars of the stems are played with; and the tempo the stems were made at, if this song was brought in as stems
   std::string maker; uint64_t form = 0;       // Auto Song's dials and dice, and the arrangement as it made it
+  std::string body, remix;                   // a song that was brought in: what it came apart into, as it lay there at first (stems.mm writes it: bodyOf); and what the Remix page has made of it since (web/js/remix.js). Both are JSON
   std::map<std::string, HeadM> resting;       // parts this song does without at the moment, as you had them: when a dial brings one back, so are your knobs. Not in the file
   void tag() { std::vector<int> seen; for (auto &s : sec) uids = std::max(uids, s.uid); for (auto &[k, h] : heads) for (auto &c : h.clips) uids = std::max(uids, c.sec); for (auto &s : sec) { if (s.uid <= 0 || std::find(seen.begin(), seen.end(), s.uid) != seen.end()) s.uid = newTag(); seen.push_back(s.uid); } }
   double startOf(int uid, double *len = nullptr) const { double p = 0; for (auto &s : sec) { double n = std::max<int>(1, s.bars) * 4.; if (s.uid == uid) { if (len) *len = n; return p; } p += n; } return -1; }
