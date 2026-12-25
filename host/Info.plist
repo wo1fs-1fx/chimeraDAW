@@ -4,14 +4,15 @@
   <key>CFBundleName</key><string>Chimera DAW</string>
   <key>CFBundleDisplayName</key><string>Chimera DAW</string>
   <key>CFBundleIdentifier</key><string>local.chimera.daw</string>
-  <key>CFBundleVersion</key><string>13</string>
-  <key>CFBundleShortVersionString</key><string>0.11.0</string>
+  <key>CFBundleVersion</key><string>17</string>
+  <key>CFBundleShortVersionString</key><string>0.14.0</string>
   <key>CFBundleExecutable</key><string>Chimera DAW</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>So that you can record a microphone or an instrument onto an audio track. An input is only opened when you press the red button of a track, and what is recorded stays on this Mac.</string>
   <key>NSHumanReadableCopyright</key><string>Audio core from Mixxer. Sequencer, patch bay and widget rules from Sentinel's public workspace, (c) 2026 OOD Labs, MIT.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Chimera DAW Song</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string><key>CFBundleTypeExtensions</key><array><string>chimeradaw</string></array></dict></array>

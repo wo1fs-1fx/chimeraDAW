@@ -9,7 +9,8 @@
 
 namespace ch {
 static std::string mark(const std::string &samples) { return samples + "/" + Forge::PLACE + "/.made"; }
-bool Forge::wanted(const std::string &samples) { NSString *s = [NSString stringWithContentsOfFile:@(mark(samples).c_str()) encoding:NSUTF8StringEncoding error:nil]; return s.intValue != VERSION; }          // what you threw away stays away: only the mark counts
+static int made(const std::string &samples) { return [NSString stringWithContentsOfFile:@(mark(samples).c_str()) encoding:NSUTF8StringEncoding error:nil].intValue; }          // by which version they were made, 0: not yet
+bool Forge::wanted(const std::string &samples) { return made(samples) < VERSION; }          // what you threw away stays away: only the mark counts
 void Forge::forget(const std::string &samples) { unlink(mark(samples).c_str()); }
 bool Forge::known(const std::string &file, std::string &kind, double &bpm) {
   static const std::map<std::string, std::pair<std::string, double>> all = [] { std::map<std::string, std::pair<std::string, double>> m; for (auto &s : smith::pack()) m[std::string(PLACE) + "/" + s.dir + "/" + s.name + ".wav"] = {s.kind, s.name.size() > 4 && s.name.compare(s.name.size() - 4, 4, " 174") == 0 ? 174. : 0.}; return m; }();
@@ -22,10 +23,10 @@ static bool write(const std::string &to, const smith::Wave &w) {
   const std::string t = to + ".part"; FILE *f = fopen(t.c_str(), "wb"); if (!f) return false; const bool ok = fwrite(b.data(), 1, b.size(), f) == b.size(); if (fclose(f) || !ok) { unlink(t.c_str()); return false; } return !rename(t.c_str(), to.c_str());
 }
 void Forge::start(const std::string &samples, std::function<void(int, int)> told) {
-  struct Job { std::vector<smith::Sound> list; std::string root; std::function<void(int, int)> told; std::atomic<size_t> next{0}; std::atomic<int> made{0}, left{0}, bad{0}; }; auto j = std::make_shared<Job>(); j->list = smith::pack(); j->root = samples + "/" + PLACE; j->told = std::move(told); smith::plans();
+  struct Job { std::vector<smith::Sound> list; std::string root; std::function<void(int, int)> told; std::atomic<size_t> next{0}; std::atomic<int> count{0}, left{0}, bad{0}; }; auto j = std::make_shared<Job>(); j->list = smith::pack(); const int have = made(samples); std::erase_if(j->list, [have](const smith::Sound &s) { return s.since <= have; }); j->root = samples + "/" + PLACE; j->told = std::move(told); smith::plans();
   for (auto &s : j->list) [NSFileManager.defaultManager createDirectoryAtPath:@((j->root + "/" + s.dir).c_str()) withIntermediateDirectories:YES attributes:nil error:nil];
   const int hands = std::clamp((int)std::thread::hardware_concurrency() - 3, 1, 8); j->left = hands; const int all = (int)j->list.size(); const std::string done = mark(samples);
-  for (int h = 0; h < hands; h++) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ for (size_t i; (i = j->next++) < j->list.size();) { @autoreleasepool { const smith::Sound &s = j->list[i]; if (!write(j->root + "/" + s.dir + "/" + s.name + ".wav", s.make())) j->bad++; const int n = ++j->made; if (n < all) dispatch_async(dispatch_get_main_queue(), ^{ j->told(n, all); }); } }
+  for (int h = 0; h < hands; h++) dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ for (size_t i; (i = j->next++) < j->list.size();) { @autoreleasepool { const smith::Sound &s = j->list[i]; if (!write(j->root + "/" + s.dir + "/" + s.name + ".wav", s.make())) j->bad++; const int n = ++j->count; if (n < all) dispatch_async(dispatch_get_main_queue(), ^{ j->told(n, all); }); } }
     if (--j->left == 0) { if (!j->bad) [[NSString stringWithFormat:@"%d\n", VERSION] writeToFile:@(done.c_str()) atomically:YES encoding:NSUTF8StringEncoding error:nil]; dispatch_async(dispatch_get_main_queue(), ^{ j->told(all, all); }); } });          // if the disk was full, it tries again the next time it starts
 }
 }  // namespace ch

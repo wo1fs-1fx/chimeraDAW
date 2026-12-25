@@ -1,0 +1,2 @@
+// market clean: the Stems part under the four stems of a song
+await ready(); go('remix'); await run(); act('rxorig'); await mixed(); go('tracks'); await show({ paneH: 330 }); await drop(); act('stems'); await wait(800); M.say({ c: 'fresh', k: 'fill', v: .5 }); M.say({ c: 'fresh', k: 'swap', v: .35 }); M.say({ c: 'fresh', k: 'chop', v: .3 }); act('fit'); await wait(4600); bye(); await wait(700); return done(JSON.stringify(M.fresh ?? ''));

@@ -1,0 +1,2 @@
+// orchard clean: Find Anything, with "drop" typed
+await ready(); go('tracks'); await run(); await show({ loops: true, pane: 'editor' }); sel('BASS'); await drop(); await wait(1500); act('palette'); await until(() => document.querySelector('.seek input'), 3000); await wait(400); await say(document.querySelector('.seek input'), 'drop'); await wait(1200); bye(); await wait(500); return done(words().slice(0, 500));

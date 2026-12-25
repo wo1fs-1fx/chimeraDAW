@@ -1,0 +1,15 @@
+// The rows in Settings for what other parts of the app can be told, and what stood nowhere but behind a right click: how you record, how much Keep That keeps, and what listens to the song from outside.
+// Each part keeps its own setting and says it to the app the way it always does; here is only the row (settings.js).
+import { send, on } from './net.js'; import { P, el } from './panels.js'; import { act, show } from './acts.js'; import { row, press, oneOf, choose, write, again } from './settings.js'; import { HOW } from './takes.js'; import { KEEP } from './keep.js'; import { MIC } from './mics.js';
+
+for (const t of ['taking', 'keepHow', 'shift']) on(t, again); const later = () => setTimeout(again);          /* what was typed and is no number: once the field has let go, what it is stands there again */
+
+// ---------------------------------------------------------------- Sound
+row({ id: 'count', group: 'Sound', name: 'Count-In', say: 'Bars of clicks before a recording begins, so that your hands are ready', make: () => oneOf([[0, 'None'], [1, 'One Bar'], [2, 'Two Bars']], () => HOW.count, v => act('rcCount' + v)) });
+const DRAWN = ['As Played', '1/16', '1/8', '1/8 Triplet']; row({ id: 'notesAs', group: 'Sound', name: 'Recorded notes', say: 'They stay where you play them, or go to the nearest line of a grid. A right-click on the red button has more', make: () => choose(DRAWN[HOW.as], () => DRAWN.map((t, i) => [i, t, HOW.as === i]), v => { act('rcAs' + v); later(); }) });
+row({ id: 'keep', group: 'Sound', name: 'Keep That', say: () => `Something good has gone by, and ${show('Shift+Cmd+R')} keeps it. This is how much of what you have just heard`, same: 'keepMenu', make: () => oneOf([8, 16, 32].map(n => [n, `${n} Bars`]), () => KEEP.how.bars, v => send({ c: 'keep', do: 'how', bars: v })) });
+row({ id: 'offset', group: 'Sound', name: 'Recording Offset', say: 'Lays what you record so many milliseconds later, or earlier with a minus. Only for an interface that says something wrong about itself', make: () => { const d = el('div', 'pair ms'), i = write(() => String(+MIC.shift.toFixed(1)), v => { const q = parseFloat(v.replace(',', '.')); if (Number.isFinite(q)) send({ c: 'shift', v: +Math.max(-200, Math.min(200, q)).toFixed(1) }); later(); }, '0', 7); i.setAttribute('aria-label', 'Recording Offset in milliseconds'); i.inputMode = 'decimal'; d.append(i, el('span', 'fact', 'ms')); return d; } });
+
+// ---------------------------------------------------------------- Keys and Controllers
+row({ id: 'keys', group: 'Keys and Controllers', name: 'Keys and gestures', say: 'Every key there is, and what a right-click, a double-click and Option do', same: 'help', make: () => press('Show Them', () => { P.close(); act('help'); }) });
+row({ id: 'scene', group: 'Keys and Controllers', name: 'ChimeraMX and Blender', say: 'A 3D scene follows the song, live or for a render. The add-on it needs comes with this app', same: 'blender', make: () => press('Set Up…', () => { P.close(); act('blender'); }) });

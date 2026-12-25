@@ -1,16 +1,16 @@
 // The chassis: whatever stands still. Plates, frames, rails, screws and ironwork are asked for on every frame like everything else, but drawn only when
 // something about them has changed, each on a layer of its own: the ground under the live picture, and the ironwork and glass in front of it. Beside the
 // picture goes a second one that says which way every spot of it faces and how much it shines. light.js throws the light of the lamps on that.
-import { SK, img, skin, onLoss } from './skin.js'; import { V, U, g } from './kit.js';
+import { SK, img, skin, cloth, onLoss } from './skin.js'; import { V, U, g } from './kit.js';
 const canvas = () => document.createElement('canvas'), bgc = document.getElementById('bg'), bg = bgc.getContext('2d'); const ways = canvas(), nq = ways.getContext('2d'), front = canvas(), fq = front.getContext('2d');
-export const CH = { back: [], front: [], rev: 0, lamps: [], ways, under: bgc, over: front, after: [], at: 0, ms: 0, laid: 0, moved: -1e9, began: 0, owed: false, rough: false };
+export const CH = { back: [], front: [], rev: 0, lamps: [], ways, under: bgc, over: front, after: [], at: 0, ms: 0, laid: 0, moved: -1e9, began: 0, owed: false, rough: false, both: false };          /* both: the two looks stand by, and this one may be on again with the next picture (wear.js). Then the metal stays where it is while the clean one covers it (app.css), and nothing that is drawn meanwhile touches it */
 // Each list keeps the entries of the frame before, and how many of them this frame has asked for so far (n). An entry asked for again as it was stays as it is; only one that differs is
 // written anew, and then the list knows it has changed. So a chassis that stands still makes nothing, where it used to write every entry out and join them all into one long text to compare
 for (const L of [CH.back, CH.front]) { L.n = 0; L.changed = true; L.drawn = false; L.w = L.h = L.d = L.sk = 0; }
 export const beginChassis = () => { CH.back.n = CH.front.n = 0; CH.lamps.length = CH.after.length = 0; };
 // Something live that belongs in front of the ironwork all the same: the light in a skull's eyes
 export const over = f => CH.after.push([f, U.ox, U.oy, U.s]);
-const round = v => Math.round(v * 100) / 100; const noter = list => function (f) { const i = list.n++, e = list[i], n = arguments.length - 1, ox = round(U.ox), oy = round(U.oy), s = round(U.s);          /* arguments, and not a list of them: nothing is made for an entry that is as it was */
+const round = v => Math.round(v * 100) / 100; const noter = list => function (f) { if (CH.both && SK.plain) return; const i = list.n++, e = list[i], n = arguments.length - 1, ox = round(U.ox), oy = round(U.oy), s = round(U.s);          /* arguments, and not a list of them: nothing is made for an entry that is as it was */
   if (e !== undefined && e.length === n + 4 && e[0] === f && e[1] === ox && e[2] === oy && e[3] === s) { let j = 0; for (; j < n; j++) { let v = arguments[j + 1]; if (typeof v === 'number') v = round(v); const w = e[j + 4]; if (w !== v && (w === w || v === v)) break; } if (j === n) return; }
   const o = [f, ox, oy, s]; for (let j = 0; j < n; j++) { const v = arguments[j + 1]; o.push(typeof v === 'number' ? round(v) : v); } list[i] = o; list.changed = true; };
 // Whether a list is what it was when it was last drawn, at this size of window and with these pictures. Fewer entries than the frame before is a change too
@@ -20,8 +20,8 @@ export const back = noter(CH.back), ahead = noter(CH.front);
 const lampPool = []; export const shine = (x, y, w, h, power, reach = 60, color = '#ff1d12', soft) => { if (power > .01 && CH.lamps.length < 90 && skin()) { const i = CH.lamps.length; let e = lampPool[i]; if (e === undefined) lampPool[i] = e = [0, 0, 0, 0, 0, 0, '']; e[0] = U.ox + x * U.s; e[1] = U.oy + y * U.s; e[2] = w * U.s; e[3] = h * U.s; e[4] = power; e[5] = reach * U.s * (soft ? -1 : 1); e[6] = color; CH.lamps.push(e); } };          /* the lamps of a frame are the same few lists, written over */
 
 // ---------------------------------------------------------------- what can stand there. q: where to draw. n: 1 when it is the picture of which way things face, where names get _n and colours say nothing
-const tiles = new Map(); const tile = (q, name, per) => { const k = name + (q === nq ? 'n' : q === fq ? 'f' : 'b'); let p = tiles.get(k); if (!p) { p = q.createPattern(img(name), 'repeat'); p.setTransform(new DOMMatrix().scale(per / img(name).width)); tiles.set(k, p); } return p; };
-const of = (name, n) => img(n ? name + '_n' : name); const fillTile = (q, n, name, x, y, w, h, per, ox, oy) => { const p = tile(q, n ? name + '_n' : name, per); q.save(); q.translate(ox, oy); q.fillStyle = p; q.fillRect(x - ox, y - oy, w, h); q.restore(); };
+const tiles = new Map(); const tile = (q, name, per) => { const k = name + (q === nq ? 'n' : q === fq ? 'f' : 'b'); let p = tiles.get(k); if (!p) { p = cloth(q, img(name)); if (!p) return null; p.setTransform(new DOMMatrix().scale(per / img(name).width)); tiles.set(k, p); } return p; };
+const of = (name, n) => img(n ? name + '_n' : name); const fillTile = (q, n, name, x, y, w, h, per, ox, oy) => { const p = tile(q, n ? name + '_n' : name, per); if (!p) return; q.save(); q.translate(ox, oy); q.fillStyle = p; q.fillRect(x - ox, y - oy, w, h); q.restore(); };
 const grad = (q, x0, y0, x1, y1, stops) => { const r = q.createLinearGradient(x0, y0, x1, y1); for (const [t, c] of stops) r.addColorStop(t, c); return r; };
 // nine pieces whose edges stretch. m: the room its shadow takes outside, c: the corner, P: pixels to a point, k: how large it is drawn
 export const NINE = { kc: [4, 8, 11], kc_dn: [4, 8, 11], kc_on: [4, 8, 11], bank: [4, 10, 20], key: [4, 8, 9], keydown: [4, 8, 9], keyon: [4, 8, 9], keywait: [4, 8, 9], bezel: [4, 8, 16], lip: [4, 6, 8] };
@@ -67,12 +67,14 @@ const O = {
 const draw = (q, n, list, d) => { for (const [f, ox, oy, s, ...a] of list) { q.setTransform(d * s, 0, 0, d * s, d * ox, d * oy); O[f](q, n, ...a); } q.setTransform(1, 0, 0, 1, 0, 0); };
 const size = (c, d) => { const w = Math.round(V.w * d), h = Math.round(V.h * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else c.getContext('2d').clearRect(0, 0, w, h); };
 export const RES = { d: 1 };                                       // how fine the second picture is: the light needs no more
-onLoss(() => { tiles.clear(); soft.clear(); });
+onLoss(() => { tiles.clear(); soft.clear(); }, true);
 const lay = d => { size(ways, d); draw(nq, 1, CH.back, d); draw(nq, 1, CH.front, d); CH.rev++; };
 // What lies in front: called once everything live has been drawn, before anything that floats over it all
-export const frontNow = () => { if (!skin()) { CH.after.length = 0; return; } if (!stood(CH.front)) { size(front, V.d); draw(fq, 0, CH.front, V.d); CH.stale = true; } if (CH.front.length) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(front, 0, 0); g.restore(); } for (const [f, x, y, k] of CH.after) { g.save(); g.translate(x, y); g.scale(k, k); f(); g.restore(); } CH.after.length = 0; };
+export const frontNow = () => { if (!skin()) { for (const [f, x, y, k] of CH.after) { g.save(); g.translate(x, y); g.scale(k, k); f(); g.restore(); } CH.after.length = 0; return; } if (!stood(CH.front)) { size(front, V.d); draw(fq, 0, CH.front, V.d); CH.stale = true; } if (CH.front.length) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(front, 0, 0); g.restore(); } for (const [f, x, y, k] of CH.after) { g.save(); g.translate(x, y); g.scale(k, k); f(); g.restore(); } CH.after.length = 0; };
 // And the ground, at the end of the frame: it is another canvas, so it can wait until everything has been asked for
-export const endChassis = () => { if (!skin()) { if (CH.back.drawn || CH.front.drawn) { CH.back.drawn = CH.front.drawn = false; CH.back.length = CH.front.length = 0; bg.clearRect(0, 0, bgc.width, bgc.height); CH.rev++; } return; } settled(CH.front);          /* in a frame that broke before it came to the front */ if (!stood(CH.back)) { const t = performance.now(); size(bgc, V.d); draw(bg, 0, CH.back, V.d); CH.ms = performance.now() - t; CH.stale = true; } RES.d = Math.min(V.d, 1.5); const now = performance.now();
+export const endChassis = () => { if (!skin()) { if (CH.both) return; if (CH.back.drawn || CH.front.drawn) { CH.back.drawn = CH.front.drawn = false; CH.back.length = CH.front.length = 0; bg.clearRect(0, 0, bgc.width, bgc.height); CH.rev++; } return; } settled(CH.front);          /* in a frame that broke before it came to the front */ if (!stood(CH.back)) { const t = performance.now(); size(bgc, V.d); draw(bg, 0, CH.back, V.d); CH.ms = performance.now() - t; CH.stale = true; } RES.d = Math.min(V.d, 1.5); const now = performance.now();
   // Handing the second picture to the light takes longer than everything else here. After a single change it gets the new one a moment later; while something keeps moving, as an edge that is dragged does, a small one now and then, and the fine one once it rests
   if (CH.stale) { CH.stale = false; if (now - CH.moved > 200) CH.began = now; CH.moved = now; CH.owed = true; } if (!CH.owed) return;
-  if (!CH.laid || now - CH.moved > (CH.rough ? 130 : 40)) { CH.owed = CH.rough = false; CH.laid = now; lay(RES.d); } else if (now - CH.began > 90 && now - CH.laid > 45) { CH.rough = true; CH.laid = now; lay(.5); } };
+  if (!CH.laid || U.dry || now - CH.moved > (CH.rough ? 130 : 40)) { CH.owed = CH.rough = false; CH.laid = now; lay(RES.d); } else if (now - CH.began > 90 && now - CH.laid > 45) { CH.rough = true; CH.laid = now; lay(.5); } };
+// One more thing that can stand there, from another file (irons.js). f(q, n, …): where to draw, and 1 when it is the picture of which way things face
+export const op = (name, f) => f ? (O[name] = f) : O[name];

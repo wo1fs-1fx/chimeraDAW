@@ -4,14 +4,26 @@
 // in, cut, looped or jumped into while the music runs is already in time. When the file's tempo is the song's tempo the
 // samples come out exactly as they went in. When it isn't, the reader keeps the pitch and keeps its appointments.
 #pragma once
+#include <sys/mman.h>
+#include <new>
+#include "bow.h"
 #include "dsp.h"
 #include "seq.h"
+#include "song.h"
 
 namespace ch {
 
+// Room for a whole song. What malloc gets back of such blocks it keeps for later, and seldom finds a use for it, because the next song is longer or shorter: sixty songs one after the other left 1.6 GB behind that nobody used (macOS 26). So they are asked of the system itself, and go back to it
+template <class T> struct Roomy {
+  using value_type = T; static constexpr size_t LARGE = 1 << 20; Roomy() = default; template <class U> Roomy(const Roomy<U> &) {} template <class U> bool operator==(const Roomy<U> &) const { return true; }
+  T *allocate(size_t n) { const size_t z = n * sizeof(T); if (z < LARGE) return (T *)::operator new(z); void *p = mmap(nullptr, z, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0); if (p == MAP_FAILED) throw std::bad_alloc(); return (T *)p; }
+  void deallocate(T *p, size_t n) { const size_t z = n * sizeof(T); if (z < LARGE) ::operator delete(p); else munmap(p, z); }
+};
+using Long = std::vector<float, Roomy<float>>;
+
 // A sound in memory. Nothing changes it once it is made, so any thread may read it.
 struct Sample {
-  std::vector<float> l, r; double sr = 48000, bpm = 174; int steps = 64; std::string name, path; std::vector<float> ov;
+  Long l, r; double sr = 48000, bpm = 174; int steps = 64; std::string name, path; std::vector<float> ov;
   std::vector<int32_t> on;                   // where its hits start, in frames, in order
   int n() const { return (int)l.size(); }
 };
@@ -35,7 +47,7 @@ struct Sinc {
 // Places are counted along the direction of play: a reversed sample counts down its file, and up here.
 struct Reader {
   static constexpr int LOCK = 144, CROSS = 400, NEAR = 400, FAR = 1960, LOOK = 512; static constexpr double DRIFT = 900;
-  const Sample *s = nullptr; int dir = 1; double u = 0, v = 0; int xn = 0, xi = 0; float rho = 1; int hit = 0, done = -1;
+  const Sample *s = nullptr; int dir = 1; double u = 0, v = 0; int xn = 0, xi = 0; float rho = 1; int hit = 0, done = -1; double met = -1e18;
   float amp = 1, was = 1;                    // a tail that is stretched out of itself steps back to where it was louder: amp keeps it fading
 
   void start(const Sample *q, double place, int d) {
@@ -56,14 +68,14 @@ struct Reader {
     float fb = -1e9f, up = 1; int fj = bj; for (int j = std::max(NEAR - D, bj - D); j <= bj + D; j++) { float c = 0, e = 1e-9f, a2 = 1e-9f; for (int i = 0; i < LOOK; i += 2) { float a = mono(at + i), b = mono(at + sg * j + i); c += a * b; e += b * b; a2 += a * a; } float r = c / std::sqrt(a2 * e); if (r > fb) { fb = r; fj = j; up = std::sqrt(a2 / e); } }
     cross(u + sg * fj, len, std::max(like, fb), clampv(amp * up, .02f, 1.f));
   }
-  // Once a chunk. place: where the clock says we belong. sp: how fast that moves. rate: how fast we read
-  void steer(double place, double sp, double rate) {
+  // Once a chunk. place: where the clock says we belong. sp: how fast that moves. rate: how fast we read. pin: a place that is due at its moment like a hit, though nothing need begin there (host/cross.h)
+  void steer(double place, double sp, double rate, double pin = 1e18) {
     const int lock = dir > 0 ? LOCK : 1200; if (xi < xn) return; double drift = u - place; if (std::fabs(rate - sp) < 1e-7 && std::fabs(drift) < 2) return; int len = CROSS, most = FAR;
     {
       const int m = (int)s->on.size(); while (hit < m && due(hit) <= place) hit++; const double from = hit > 0 ? due(hit - 1) + (dir > 0 ? 560 : 8) : -1e9;      // the body of the last hit is never played twice
       if (drift > 0) most = (int)std::min<double>(most, std::max(0., u - from));
-      if (hit < m) {
-        double o = due(hit), left = (o - place) / std::max(sp, 1e-6); if (left <= lock) { if (done != hit && std::fabs(u + rate * left - o) > 3) cross(o - rate * left, std::min((int)left, dir > 0 ? LOCK : CROSS), .25f); done = hit; return; }       // a hit is due: be there when it is
+      const bool pinned = pin < 1e17 && pin > place && (hit >= m || pin < due(hit) - 1); if (hit < m || pinned) {
+        double o = pinned ? pin : due(hit), left = (o - place) / std::max(sp, 1e-6); if (left <= lock) { if ((pinned ? met != pin : done != hit) && std::fabs(u + rate * left - o) > 3) cross(o - rate * left, std::min((int)left, dir > 0 ? LOCK : CROSS), .25f); if (pinned) met = pin; else done = hit; return; }       // a hit is due: be there when it is
         if (drift > 48 && o - u < rate * (CROSS + 80 + (dir > 0 ? 0 : lock))) { seek(std::max(drift, (double)NEAR), (int)std::min<double>(FAR, std::max(0., u - (hit > 0 ? due(hit - 1) + (dir > 0 ? 200 : 8) : dir > 0 ? 0. : -1e9))), clampv((int)std::min((o - u) / rate - 40, left - lock - CHUNK), 24, CROSS)); return; }     // it would sound the next hit early: stay in the tail of this one
         len = std::min(len, (int)left - lock - CHUNK); if (len < 96) return;     // no time to cross over before the next hit, which will put us right anyway
         if (drift < 0) most = (int)clampv(-drift + (o - place) * (1 - rate / sp) - 120, 0., (double)most);           // nor skip past it
@@ -105,17 +117,19 @@ struct Voice {
 // ---------------------------------------------------------------- clips
 enum Sync : uint8_t { SY_PITCH, SY_TAPE, SY_OFF };   // keep the pitch; speed and pitch together, like tape; leave it alone
 struct Clip {                                // in beats along the song, except `off`
-  int id = 0; double at = 0, end = 0; const Sample *s = nullptr; double off = 0, spb = 16551.7; double loop = 0; float gain = 1, semis = 0; double fin = 0, fout = 0; int8_t dir = 1; uint8_t sync = SY_PITCH;
+  int id = 0; double at = 0, end = 0; const Sample *s = nullptr; double off = 0, spb = 16551.7; double loop = 0; float gain = 1, semis = 0; double fin = 0, fout = 0; int8_t dir = 1; uint8_t sync = SY_PITCH; double oa = 0, oe = 0, oin = 0, oout = 0, pre = 0, post = 0;          // if it is only a piece of a region (host/comp.h): oa, oe, oin, oout: where that begins and ends, and the fades it has as a whole. pre, post: how much of the fades of the piece itself lies outside of it
+  Bow bi, bo, obi, obo; struct Glide { double a = 0, z = 0; float g = 1; Bow b; bool on(double p, double q) const { return z > a && q > a && p < z; } } gl, gr; bool on = false; double pin = 1e18;          // the shapes of those four fades. gl, gr: it is one recording with the region before it, or after it, and they cross over: then nothing has to cross but their levels, from beat a to z; g is that of the other one. on: whoever ends where it begins, in the same place of the file, just plays on. pin: where in the file the next pin is, whether this piece reaches it or not (host/cross.h)
   // off: the place in the file where it starts, in frames along the direction of play. spb: how much of the file a beat takes. loop: it goes round every so many beats
   bool same(const Clip &o) const { return s == o.s && dir == o.dir && sync == o.sync && semis == o.semis && std::fabs(spb - o.spb) < 1e-6 && loop == o.loop; }
+  bool goesOn(const Clip &o) const { return s == o.s && dir == o.dir && sync == o.sync && semis == o.semis && std::fabs(spb / o.spb - 1) < .08 && loop == o.loop; }          // the same sound, read on at much the same pace: where a song that was played by people gets a little faster, it is cut, and nobody is to hear the cut
 };
-struct ClipSet : Thing { std::vector<Clip> c; std::vector<std::shared_ptr<Sample>> hold; };              // in order. hold keeps the audio alive for as long as anyone may read it
-struct Line { int f, n; double p, bpf; bool cut; double s0 = 0; float sl = 0; uint32_t lap = 0; };  // a stretch of this buffer that is one unbroken piece of the song: p beats along it at frame f, bpf beats a frame. cut: the song jumped here. s0, sl: where on the line its section starts, and how long that is. lap: which time round this is
+struct ClipSet : Thing { std::vector<Clip> c; std::vector<std::shared_ptr<Sample>> hold; int dice = -1; std::vector<double> far; void sum() { far.clear(); if (c.size() < 24) return; double m = -1e18; for (auto &x : c) far.push_back(m = std::max(m, x.end)); } size_t from(double p) const { return far.size() != c.size() ? 0 : (size_t)(std::upper_bound(far.begin(), far.end(), p) - far.begin()); } };              // in order. hold keeps the audio alive for as long as anyone may read it. dice: the track whose dice its bars go by, or -1 for its own: the pieces of one stem are played with together. far: how far everything up to each of them reaches, so that nobody has to look through thousands of pieces for the ones that sound now: from(p) is the first that isn't over at p
+struct Line { int f, n; double p, bpf; bool cut; double s0 = 0; float sl = 0; uint32_t lap = 0; const Conductor *song = nullptr; double own = 0; };  // a stretch of this buffer that is one unbroken piece of the song: p beats along it at frame f, bpf beats a frame. cut: the song jumped here. s0, sl: where on the line its section starts, and how long that is. lap: which time round this is. song, own: its sections, and how many beats a frame is at the song's own tempo, for what has to know how long a stretch of the line takes
 
 // ---------------------------------------------------------------- keeping it fresh: a bar of a stem played another way
 // Which way is worked out from the place in the song, which time round this is, and the dice. So it is the same whoever asks (the audio thread, a bounce, the window that
 // draws it), and another the next time round, if that is wanted. fill: how often the end of a phrase is played with; swap: how often a bar gives way to another; chop: how often one is cut up
-struct Fresh { float fill = 0, swap = 0, chop = 0; uint32_t seed = 1; bool laps = true; bool any() const { return fill > 0 || swap > 0 || chop > 0; } };
+struct Fresh { float fill = 0, swap = 0, chop = 0; uint32_t seed = 1; bool laps = true; bool operator==(const Fresh &) const = default; bool any() const { return fill > 0 || swap > 0 || chop > 0; } };
 enum Deal : uint8_t { DL_NONE, DL_STUTTER, DL_ROLL, DL_REST, DL_HALF, DL_SWAP, DL_CHOP };        // the end stutters; the end rolls; the end rests; half speed; another bar instead; a piece of it twice
 struct Dealt { uint8_t kind = DL_NONE; int8_t arg = 0; };                    // arg: a small one (only the last half beat); or how many bars away the other bar is; or which chop
 inline float roll(uint32_t lane, uint32_t k, uint32_t r);
@@ -150,11 +164,15 @@ struct ClipPlayer {
   bool covers(double x0, double x1, bool *own = nullptr) const { if (own) *own = false; if (!cur) return false; double p = x0; for (const Clip &c : cur->c) { if (p >= x1 - 1e-6) break; if (c.end <= p + 1e-6) continue; if (c.at > p + 1e-6) return false; if (own && c.sync == SY_OFF) *own = true; p = c.end; } return p >= x1 - 1e-6; }
   static double rate(const Clip &c, double bpf) { double q = c.semis == 0 ? 1. : std::exp2((double)c.semis / 12); return c.sync == SY_TAPE ? c.spb * bpf * q : q; }
   static double place(const Clip &c, double p, double bpf) { double x = p - c.at; if (c.loop > 0) x -= std::floor(x / c.loop + 1e-9) * c.loop; return c.off + x * (c.sync == SY_OFF ? rate(c, bpf) / bpf : c.spb); }
-  static float shape(const Clip &c, double p) { float g = 1; if (c.fin > 1e-6 && p < c.at + c.fin) g *= std::sin(clampv((float)((p - c.at) / c.fin), 0.f, 1.f) * PI * .5f); if (c.fout > 1e-6 && p > c.end - c.fout) g *= std::sin(clampv((float)((c.end - p) / c.fout), 0.f, 1.f) * PI * .5f); return g; }
+  // Where a voice begins. In the middle of a region that goes at a speed of its own, in a song whose sections have paces of theirs, it is as far into the file as if it had been played from the beginning of the region, t0
+  static double entry(const Clip &c, double p, double t0, const Line &a) { return c.sync == SY_OFF && a.song && p > t0 + 1.5 * a.bpf && a.song->paced() ? c.off + a.song->spent(t0, p, a.own) * (rate(c, a.own) / a.own) : place(c, p, a.bpf); }
+  static float shape(const Clip &c, double p) { float g = 1; if (c.fin > 1e-6 && p < c.at + c.fin - c.pre) g *= bow(clampv((float)((p - c.at + c.pre) / c.fin), 0.f, 1.f), c.bi); if (c.fout > 1e-6 && p > c.end - c.fout + c.post) g *= bow(clampv((float)((c.end - p + c.post) / c.fout), 0.f, 1.f), c.bo); if (c.oin > 1e-6 && p < c.oa + c.oin) g *= bow(clampv((float)((p - c.oa) / c.oin), 0.f, 1.f), c.obi); if (c.oout > 1e-6 && p > c.oe - c.oout) g *= bow(clampv((float)((c.oe - p) / c.oout), 0.f, 1.f), c.obo); return g; }
+  // What it is turned up to at p. It moves only where two halves of one recording cross over
+  static float level(const Clip &c, double p) { auto to = [&](const Clip::Glide &q, float a, float b) { return a + (b - a) * bow(clampv((float)((p - q.a) / (q.z - q.a)), 0.f, 1.f), q.b); }; if (c.gl.on(p, p + 1e-9)) return to(c.gl, c.gl.g, c.gain); return c.gr.on(p, p + 1e-9) ? to(c.gr, c.gain, c.gr.g) : c.gain; }
 
   // A new set of clips, p beats into the song. What sounds the same in both plays on as if nothing happened; the rest crosses over. moved: how far the song's line slid under the playhead
   ClipSet *take(ClipSet *n, double p, double bpf, double moved = 0) {
-    for (auto &x : v) if (x.on && !x.tail) { const Clip *q = nullptr; long k = 0; if (n) for (auto &c : n->c) if (c.s && p + 1e-9 >= c.at && p < c.end && c.same(*x.c) && std::fabs(place(c, p, bpf) - place(*x.c, p - moved, bpf)) < 1.5 && (!q || c.id == x.c->id)) { q = &c; k = c.loop > 0 ? std::max(0L, (long)std::floor((p - c.at) / c.loop + 1e-9)) : 0; } if (q) { x.c = q; x.k = k; x.set = n; } else x.tail = x.spent ? SPENT : TAIL; }
+    for (auto &x : v) if (x.on && !x.tail) { const Clip *q = nullptr; long k = 0; if (n) for (size_t i = n->from(p); i < n->c.size() && n->c[i].at <= p + 1e-9; i++) if (auto &c = n->c[i]; c.s && p + 1e-9 >= c.at && p < c.end && c.same(*x.c) && std::fabs(place(c, p, bpf) - place(*x.c, p - moved, bpf)) < 1.5 && (!q || c.id == x.c->id)) { q = &c; k = c.loop > 0 ? std::max(0L, (long)std::floor((p - c.at) / c.loop + 1e-9)) : 0; } if (q) { x.c = q; x.k = k; x.set = n; } else x.tail = x.spent ? SPENT : TAIL; }
     ClipSet *out = nullptr; if (cur) { int s = 0; while (s < OLD && old[s]) s++; if (s == OLD) { for (auto &x : v) if (x.set == old[0]) x.on = false; out = old[0]; s = 0; } old[s] = cur; } cur = n; return out;
   }
   Thing *retired() { for (auto *&o : old) if (o) { bool used = false; for (auto &x : v) used |= x.on && x.set == o; if (!used) { ClipSet *q = o; o = nullptr; return q; } } return nullptr; }
@@ -164,16 +182,16 @@ struct ClipPlayer {
 
   void run(float *L, float *R, const Line &a) {                              // one unbroken stretch, at most a chunk long
     under = 0; if (a.cut) for (auto &x : v) if (x.on && !x.tail) leave(x); for (auto &x : v) x.seen = false; const double bpf = a.bpf, fin = a.p + a.n * bpf; auto fr = [&](double b) { return (int)clampv(std::floor((b - a.p) / bpf + .5), 0., (double)a.n); };
-    if (cur && a.p < 1e9) for (const Clip &c : cur->c) {
+    if (cur && a.p < 1e9) for (size_t i = cur->from(a.p - bpf); i < cur->c.size(); i++) { const Clip &c = cur->c[i];
       if (c.at >= fin + bpf) break; if (c.end <= a.p - bpf || !c.s) continue; long k = c.loop > 0 ? std::max(0L, (long)std::floor((a.p - c.at) / c.loop + 1e-9)) : 0; int f1 = fr(c.end);
       for (int guard = 0; guard < 64; guard++, k++) {
         double t0 = c.at + (c.loop > 0 ? k * c.loop : 0), t1 = c.loop > 0 ? std::min(c.end, t0 + c.loop) : c.end; if (t0 >= c.end - 1e-9) break; int fa = fr(t0), fb = std::min(f1, fr(t1)); if (fa >= a.n) break; if (fb <= fa) { if (c.loop > 0) continue; break; }
         V *x = nullptr; for (auto &q : v) if (q.on && !q.tail && q.c == &c && q.k == k) { x = &q; break; } double p0 = a.p + fa * bpf, rt = rate(c, bpf);
-        if (!x) { x = &spare(); *x = V(); x->c = &c; x->set = cur; x->k = k; x->gn = c.gain; x->begin(c.s, place(c, std::max(p0, t0 + 1e-8), bpf), c.dir, rt, c.gain * shape(c, p0)); }
-        x->seen = true; under = c.id; if (fa == 0) x->gn += (c.gain - x->gn) * kg; if (c.sync != SY_OFF && !x->spent && fa == 0) x->r.steer(place(c, std::max(p0, t0 + 1e-8), bpf), c.spb * bpf, rt);
-        int m = fb - fa; x->sound(L + fa, R + fa, m, rt, (x->gn * shape(c, p0 + m * bpf) - x->g) / m, kd);
+        if (!x) { x = &spare(); *x = V(); x->c = &c; x->set = cur; x->k = k; x->gn = level(c, p0); x->begin(c.s, entry(c, std::max(p0, t0 + 1e-8), t0, a), c.dir, rt, x->gn * shape(c, p0)); }
+        x->seen = true; under = c.id; int m = fb - fa; if (const double p1 = p0 + m * bpf; c.gl.on(p0, p1) || c.gr.on(p0, p1)) x->gn = level(c, p1); else if (fa == 0) x->gn += (c.gain - x->gn) * kg; if (c.sync != SY_OFF && !x->spent && fa == 0) x->r.steer(place(c, std::max(p0, t0 + 1e-8), bpf), c.spb * bpf, rt, c.pin);
+        x->sound(L + fa, R + fa, m, rt, (x->gn * shape(c, p0 + m * bpf) - x->g) / m, kd);
         if (fb < a.n || std::fabs(t1 - fin) <= bpf * .5) {                   // it ends in here: hand over to a clip that carries straight on (a cut you made and left alone), or leave
-          const Clip *q = nullptr; if (c.loop == 0) for (auto &o : cur->c) if (&o != &c && std::fabs(o.at - c.end) < 1e-6 && o.same(c) && std::fabs(o.off - (c.sync == SY_OFF ? x->r.u : c.off + (c.end - c.at) * c.spb)) < 1.5) { q = &o; break; }
+          const Clip *q = nullptr; for (size_t j = cur->from(c.end); j < cur->c.size() && cur->c[j].at <= c.end + 1e-6; j++) if (auto &o = cur->c[j]; &o != &c && std::fabs(o.at - c.end) < 1e-6 && ((c.loop == 0 && o.goesOn(c)) || (o.on && t1 >= c.end - 1e-9 && o.s == c.s && o.dir == c.dir && o.sync == c.sync && o.semis == c.semis)) && std::fabs(o.off - (c.sync == SY_OFF ? x->r.u : c.off + (c.end - t0) * c.spb)) < 1.5) { q = &o; break; }
           if (q) { x->c = q; x->k = 0; } else { leave(*x); if (fb < a.n) fade(*x, L + fb, R + fb, a.n - fb, bpf); }
         }
         if (c.loop <= 0 || fb >= a.n) break;
@@ -182,6 +200,12 @@ struct ClipPlayer {
     for (auto &x : v) if (x.on && !x.seen) { if (!x.tail) leave(x); fade(x, L, R, a.n, bpf); }
   }
   bool busy() const { for (auto &x : v) if (x.on) return true; return false; }
+  // Stand where another player stands, voice by voice. One without clips of its own only writes down which ones they were; one that has the same clips finds them there
+  int nid[NV]; double nat[NV] = {0}; ClipPlayer() { for (int &i : nid) i = -1; }
+  void like(const ClipPlayer &o) {
+    for (int i = 0; i < NV; i++) { V x = o.v[i]; if (o.cur) { const bool on = x.on && !x.tail && x.c; nid[i] = on ? x.c->id : -1; nat[i] = on ? x.c->at : 0; } else { nid[i] = o.nid[i]; nat[i] = o.nat[i]; }
+      x.on = nid[i] >= 0; if (x.on && cur) { const Clip *q = nullptr; for (auto &c : cur->c) if (c.id == nid[i] && std::fabs(c.at - nat[i]) < 1e-6) { q = &c; break; } if (q && q->s) { x.c = q; x.set = cur; x.r.s = q->s; } else x.on = false; } v[i] = x; }
+  }
 };
 
 // ---------------------------------------------------------------- pads: a piece of a file on each lane
@@ -220,6 +244,7 @@ struct PadPlayer {
   void kill(int l) { for (auto &x : v) if (x.on && x.lane == l) end(x, .04f); }              // even one that plays to its end
   double beats(int l, const Ev &e) const { if (!cur) return 0; const Pad &p = cur->p[l & 7]; if (!p.s || p.from == PF_OWN || (p.sync == SY_OFF && p.mode == PD_ONCE)) return 0; return p.mode == PD_ONCE ? (p.b - p.a) / p.spb : e.gate; }     // how long a hit goes on, if it keeps time
   void set(V &x, double bpf) { float an = (clampv(x.pn, -1.f, 1.f) + 1) * .25f * PI; x.pl = std::cos(an) * 1.41421356f; x.pr = std::sin(an) * 1.41421356f; float t = x.tn; if (std::fabs(t) > .01f) { float f = t < 0 ? 18000 * std::pow(160.f / 18000, -t) : 22 * std::pow(5200.f / 22, t); x.fl.set(f, .9f, sr); x.fr.set(f, .9f, sr); } (void)bpf; }
+  void like(const PadPlayer &o) { for (int i = 0; i < NV; i++) { V &x = v[i] = o.v[i]; if (x.on && cur) { x.p = &cur->p[x.lane]; x.set = cur; x.r.s = x.p->s; if (!x.p->s) x.on = false; } } for (int l = 0; l < LANES; l++) at[l] = o.at[l]; }          // where every voice stands, taken from another player that has the same pads
   void run(float *L, float *R, int n, double bpf, double beat) {            // at most a chunk
     float a[CHUNK], b[CHUNK];
     for (auto &x : v) {

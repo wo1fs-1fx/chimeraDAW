@@ -1,0 +1,33 @@
+// The marquee: part of what lies on the tracks, chosen by drawing over it. Whatever is done next is done to that part alone, as if somebody had cut it out first. But nothing is cut until something is really done with it:
+// while a command works on it, or a hand drags it, the pieces are only here, in this window, and what came to nothing is put together again. The cut itself is in locks.js (inside), so that it can be tried without a window.
+import { M } from './net.js'; import * as K from './clips.js'; import * as Q from './locks.js'; import { g, C, U, area } from './kit.js'; import { P } from './panels.js'; import { FOCUS } from './views.js'; import { item } from './acts.js'; import { T } from './viz.js';
+import { TR, PAGE, commit, choose, picked, newId, beatsText, lined, tracks } from './tracks.js'; import * as LAY from './laypage.js'; import { unlocked } from './daily.js';
+const cuts = h => h.type === T.TRACK || !!h.regs;          // on these tracks regions lie. The others play what their sections say
+// TR.mq: from a to b along the line, on the tracks hs. OUT: while the pieces are out, [track, its regions as they were, as they are with the cuts in them] for every track, which of them are inside, and the stretch
+let OUT = null;
+const takeOut = () => {
+  const z = TR.mq, L = PAGE.fresh(), ids = new Set(), l = []; for (const h of lined()) { if (!z.hs.has(h.slot)) continue; const was = h.clips, [now, inn] = PAGE.as(h, () => Q.inside(was, z.a, z.b, L, M.bpm, newId)); h.clips = now; l.push([h.slot, was, now]); for (const id of inn) ids.add(id); }
+  OUT = { l, ids, z }; TR.sel = ids; TR.mq = null; if (ids.size) return true; putBack(); const hs = [...z.hs].map(s => M.heads.get(s)).filter(Boolean), shut = hs.filter(cuts).flatMap(h => h.clips.filter(c => { const s = K.start(c, L); return c.lk && s !== null && s < z.b && s + c.len > z.a; })); if (shut.length) unlocked(shut); else if (hs.some(cuts) || !LAY.offer(hs)) P.toast('There is no region in that stretch'); return false;
+};
+// Done, or not done: a track nobody touched still has the very list from above, and its regions are whole again
+export const putBack = () => { if (!OUT) return; const { l, ids, z } = OUT; let did = false; OUT = null; for (const [h, was, now] of l) { const t = M.heads.get(h); if (t?.clips === now) t.clips = was; else did = true; } if (!did && TR.sel === ids) { TR.sel = new Set(); TR.mq = z; } };
+// The whole song can come again in the middle of a drag (net.js, recheck). If these tracks are as they were, the pieces are put out once more; if somebody has changed them meanwhile, the hand holds nothing any more
+const NUMBERS = ['id', 's', 'at', 'len', 'off', 'lp', 'l', 'p', 'g', 'lk'], alike = (a, b) => a.length === b.length && a.every((c, i) => NUMBERS.every(k => Math.abs((c[k] ?? 0) - (b[i][k] ?? 0)) < 1e-4));
+const again = () => { for (const [h, was, now] of OUT.l) { const t = M.heads.get(h); if (t?.clips === now) continue; if (t && alike(t.clips, was)) { t.clips = now; continue; } putBack(); TR.sel.clear(); TR.act = { k: 'none' }; return; } };
+export const within = f => { if (!TR.mq || OUT) return f(); if (takeOut()) try { f(); } finally { putBack(); } };
+// The commands that work on it as they do on whole regions. Greyed out they are only when neither is there
+const USES = /^(join|repeat|loop|loopFar|reverse|muteRegion|transients|delete|copy|cutc|toHere|(nudge|len|ms|fine)(Left|Right)|tro?(Up|Down))$/;
+export const takes = (id, f, o) => USES.test(id) ? [() => within(f), o.off ? { ...o, off: () => !TR.mq && o.off() } : o] : [f, o];
+// Cut out for good: the pieces are regions of their own, and chosen
+export const slice = () => { if (!takeOut()) return; const l = OUT.l.filter(([, was, now]) => was !== now).map(([h, , now]) => [h, now]); OUT = null; if (l.length) commit(l); };
+const menu = () => [item('copy'), item('cutc'), item('delete'), null, ['Cut It Out', slice], item('muteRegion'), item('reverse'), item('repeat'), null, item('around')];
+// Every frame, after the rows are drawn. deep: how high the part with the tracks is
+export const goes = deep => {
+  if (!TR.mq && !OUT && TR.tool !== 'mq') return; if (OUT) if (!TR.act || TR.act.k === 'none') putBack(); else again(); const { gx, gw, top, X, B, rows } = PAGE, oy = top - TR.y, A = TR.act; if (TR.mq && (TR.sel.size || TR.pat.size || TR.mq.doc !== M.doc || (U.pressed && U.hot !== 'mqin' && U.x >= gx && U.x < gx + gw && U.y >= top && U.y < top + deep))) TR.mq = null;
+  if (TR.tool === 'mq') { const bg = area('mqbg', gx, top, gw, deep, 'crosshair'); if (bg.press) { TR.sel.clear(); TR.pat.clear(); const r = PAGE.rowAt(U.y); if (r) choose(r.h.slot); FOCUS.now = 'tracks'; TR.act = { k: 'mq', p: PAGE.snap(B(U.x)), y: U.y }; } if (bg.hot && !A) U.tip = 'Drag over part of the tracks. What you do then is done to that part alone'; }
+  if (A?.k === 'mq' && U.moved > 3) { const p = PAGE.snap(B(U.x)), a = Math.max(0, Math.min(A.p, p)), b = Math.min(PAGE.L.total, Math.max(A.p, p)), y0 = Math.min(A.y, U.y), y1 = Math.max(A.y, U.y), l = rows.filter(r => oy + r.y + r.ht > y0 && oy + r.y < y1); TR.mq = b - a > 1 / 64 && l.length ? { a, b, hs: new Set(l.map(r => r.h.slot)), doc: M.doc } : null; }
+  const z = TR.mq, on = z ? rows.filter(r => z.hs.has(r.h.slot)) : []; if (!on.length) return; const x0 = X(z.a), x1 = X(z.b), y0 = oy + on[0].y, y1 = oy + on[on.length - 1].y + on[on.length - 1].ht - 1; g.fillStyle = 'rgba(227,217,211,.17)'; for (const r of on) if (cuts(r.h)) g.fillRect(x0, oy + r.y, x1 - x0, r.ht - 1); g.strokeStyle = C.bone; g.lineWidth = 1.2; g.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(x1 - x0) - 1, Math.round(y1 - y0) - 1);
+  if (A?.k === 'mq') return PAGE.label(x1, Math.min(y1, top + deep) - 14, beatsText(z.b - z.a)); const l = Math.max(x0, gx), inn = area('mqin', l, y0, Math.min(x1, gx + gw) - l, y1 - y0, 'grab'); if (inn.hot && !A) U.tip = `Drag it to move just this part, Option-drag to copy it, click to ${TR.tool === 'mq' ? 'let go of it' : 'cut it out'}. Delete, Copy and Mute work on it, too`; if (inn.right) return P.list(U.x, U.y, menu()); if (inn.click) { if (TR.tool === 'mq') TR.mq = null; else slice(); return; }
+  if (inn.held && U.moved > 4 && !A) { if (!takeOut()) { TR.act = { k: 'none' }; return; } const l = picked(), r = PAGE.rowAt(U.py), t = r && cuts(r.h) ? r.h : l[0][0]; TR.act = { ...(l.some(([, c]) => c.l >= 0) ? LAY.grab(t, l[0][1]) : { k: 'move', p: B(U.px), i: tracks().indexOf(t), c: l[0][1], copy: U.alt, list: l.map(([t, c]) => [tracks().indexOf(t), c]) }), at: z.a }; }
+};
+export const TOOL = ['mq', 'Marquee', 'mq', 'Drag over part of the tracks: move, copy, cut or mute just that part'];

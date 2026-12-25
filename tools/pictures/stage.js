@@ -1,0 +1,2 @@
+// market clean: Stage View, eight bars before the drop
+await ready(); await run(); act('rxorig'); await mixed(); const { DK, picOf } = await import('/js/dj.js'); await until(() => DK.some(D => D.state === 'on' && picOf(D.id)), 90000); act('stage'); await wait(700); const d = kinds(2)[0]; await jump(d - 1, Math.max(0, M.sec[d - 1].bars * 4 - 33)); await wait(2300); bye(); await wait(1500); await moment(4, .05, .35); return done(M.sec.map(s => s.name + ' ' + s.bars).join(', '));

@@ -124,7 +124,7 @@ inline const Spec SP_BEHEMOTH[] = {CH_COMMON(-6, 0, 0, .6f, 20),
   {"release", "Release", 'f', .05f, .01f, 2, "s", true, nullptr, -1, 0, -1, 0, "After the note ends"},
   {"octave", "Octave", 'i', 1, 0, 4, "", false, nullptr, -1, 0, -1, 0, "Where it plays"}};
 struct Behemoth : Head {                     // aux: the first filter, how open the wobble is, where wave A stands, the rate in use, how far through a wobble, the second filter, where wave B stands
-  static constexpr int UN = 7; float pa[UN] = {0}, pb[UN] = {0}, px = 0, sp = 0, lf = 0, lft = 0, v = 0, fbk[2] = {0, 0}, vel = .8f; Adsr amp; Jaw j1[2], j2[2]; Over2 o[2]; DcBlock dc[2]; Biquad hp[2], mp[2], tp[2]; Rng r1{61}, r2{67}; int left = 0, own = 0; double nb = 0; bool any = false;
+  static constexpr int UN = 7; float pa[UN] = {0}, pb[UN] = {0}, px = 0, sp = 0, lf = 0, lft = 0, v = 0, fbk[2] = {0, 0}, vel = .8f; Adsr amp; Jaw j1[2], j2[2]; Over2 o[2]; DcBlock dc[2]; Biquad hp[2], mp[2], tp[2]; Rng r1{61}, r2{67}; int left = 0, own = 0; double nb = 0; bool any = false; void like(const Head &q) override { auto &h = (const Behemoth &)q; same(q, pa, j1); for (int c = 0; c < 2; c++) { j1[c] = h.j1[c]; j2[c] = h.j2[c]; } same(q, o, &any + 1); }
   void init() override { WaveBank::get(); for (int c = 0; c < 2; c++) { j1[c].init(sr); j2[c].init(sr); dc[c].init(sr); hp[c].set(BQ_HP, 82, sr); mp[c].set(BQ_BELL, 1500, sr, .45, 4.5); tp[c].set(BQ_LP, 11500, sr, .6); } for (int i = 0; i < UN; i++) { pa[i] = i * .137f; pb[i] = i * .211f + .1f; } for (float &q : pa) q -= (int)q; for (float &q : pb) q -= (int)q; lf = lft = std::log2(44.f); }
   void note(const Ev &e, const Timeline &t) override {
     const int m = key(e, t, (int)val[Y_OCT]); lastNote = m; lft = std::log2(midiToHz((float)m)); const bool leg = (e.flags & SF_SLIDE) && amp.st && amp.st != 3; own = e.live ? 0 : e.flags >> 2 & 15; nb = e.beat - e.late;
@@ -188,7 +188,7 @@ inline const Spec SP_BASILISK[] = {CH_COMMON(-7, 0, .02f, .6f, 20),
   {"release", "Release", 'f', .05f, .01f, 2, "s", true, nullptr, -1, 0, -1, 0, "After the note ends"},
   {"octave", "Octave", 'i', 1, 0, 5, "", false, nullptr, -1, 0, -1, 0, "Where it plays"}};
 struct Basilisk : Head {                     // aux: cutoff, how open the wobble is, how strong the gaze is, the rate in use, how far through a wobble, the vowel
-  struct Op { float p[4] = {0}, w[2] = {0}; } x[3]; float sp = 0, lf = 0, lft = 0, v = 0, vel = .8f, gz = 0; Adsr amp; Dec bite; MxFilter f[2]; Vowel vo[2]; Over2 o[2]; DcBlock dc[2]; Biquad hp[2], tp[2]; int left = 0, own = 0; double nb = 0; bool any = false;
+  struct Op { float p[4] = {0}, w[2] = {0}; } x[3]; float sp = 0, lf = 0, lft = 0, v = 0, vel = .8f, gz = 0; Adsr amp; Dec bite; MxFilter f[2]; Vowel vo[2]; Over2 o[2]; DcBlock dc[2]; Biquad hp[2], tp[2]; int left = 0, own = 0; double nb = 0; bool any = false; void like(const Head &q) override { same(q, x, &any + 1); }
   void init() override { for (int c = 0; c < 2; c++) { dc[c].init(sr); hp[c].set(BQ_HP, 82, sr); tp[c].set(BQ_LP, 12500, sr, .6); } for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) x[i].p[k] = i * .29f; lf = lft = std::log2(44.f); }
   void note(const Ev &e, const Timeline &t) override {
     const int m = key(e, t, (int)val[BK_OCT]); lastNote = m; lft = std::log2(midiToHz((float)m)); const bool leg = (e.flags & SF_SLIDE) && amp.st && amp.st != 3; own = e.live ? 0 : e.flags >> 2 & 15; nb = e.beat - e.late;
@@ -246,7 +246,7 @@ inline const Spec SP_HARPY[] = {CH_COMMON(-13, .12f, .25f, .4f, 140),
   {"width", "Width", 'f', .8f, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How far the swarm spreads"},
   {"octave", "Octave", 'i', 3, 1, 6, "", false, nullptr, -1, 0, -1, 0, "Where it plays"}};
 struct Harpy : Head {                        // aux: cutoff, how open the wobble is, how many notes are held, the gate
-  struct V { Osc o[7], s; MxFilter fl, fr; Adsr amp, flt; float f = 220, vel = 0, dv = 0; int left = 0, age = 0, midi = 0; } v[8]; int tick_ = 0; Rng rng{83}; Over2 ol, orr; DcBlock dl, dr; DelayLine cl, cr; double cp = 0, pw = 0; float gv = 1, lv = 0;
+  struct V { Osc o[7], s; MxFilter fl, fr; Adsr amp, flt; float f = 220, vel = 0, dv = 0; int left = 0, age = 0, midi = 0; } v[8]; int tick_ = 0; Rng rng{83}; Over2 ol, orr; DcBlock dl, dr; DelayLine cl, cr; double cp = 0, pw = 0; float gv = 1, lv = 0; void like(const Head &q) override { auto &h = (const Harpy &)q; same(q, v, &cl); cl = h.cl; cr = h.cr; same(q, &cp, &lv + 1); }
   void init() override { dl.init(sr); dr.init(sr); cl.init((int)(.06f * sr)); cr.init((int)(.06f * sr)); for (auto &q : v) for (auto &o : q.o) o.p = rng.uni(); }
   void note(const Ev &e, const Timeline &t) override {
     const int m = key(e, t, (int)val[HY_OCT]); lastNote = m; V *b = &v[0]; for (auto &x : v) { if (!x.amp.st) { b = &x; break; } if (x.age < b->age) b = &x; }

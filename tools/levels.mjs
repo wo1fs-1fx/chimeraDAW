@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'; import { exe
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), file = join(root, 'web/js/sounds.js'), src = readFileSync(file, 'utf8'), dir = mkdtempSync(join(tmpdir(), 'lv')), look = process.argv.includes('--look');
 // the list, without the page around it
 const mod = join(dir, 'sounds.mjs'); writeFileSync(mod, src.replace(/^import .*$/gm, '').replace(/^export const roll = .*$/m, '')); const { SOUNDS } = await import(mod);
-const HEAD = ['behemoth', 'basilisk', 'harpy'], PART = { goat: .6 },         /* louder is half the point of this one */ FREE = ['lung', 'shrapnel', 'scalpel'];         // what these three do to the level is what they are for
+const HEAD = ['behemoth', 'basilisk', 'harpy'], PART = { goat: .6 },         /* louder is half the point of this one */ FREE = ['lung', 'shrapnel', 'scalpel', 'ribcage'];         // what these three do to the level is what they are for
 const lines = Object.entries(SOUNDS).filter(([k]) => !FREE.includes(k)).flatMap(([k, l]) => l.map(([, p, st], i) => [HEAD.includes(k) ? 'head' : 'device', k, i, ...Object.entries(p).map(([a, b]) => `${a}=${b}`), ...(st ? [`${HEAD.includes(k) ? 'cv' : 'st'}=${st}`] : [])].join(' ')));
 for (const k of ['serpent', 'claw', 'hollow', 'hammer']) lines.push(`head ${k} 0`);          // to compare with
 execFileSync('clang++', ['-std=c++20', '-O2', '-ffast-math', '-o', join(dir, 'levels'), join(root, 'tools/levels.cpp'), '-framework', 'Accelerate'], { stdio: 'inherit' });

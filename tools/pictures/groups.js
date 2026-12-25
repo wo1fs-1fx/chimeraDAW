@@ -1,0 +1,4 @@
+// orchard clean: a group in the mixer, BASSES, before its three tracks, with devices of its own
+await ready(); go('tracks'); await run(); await show({ insp: false, pane: 'mixer', paneH: 560 }); await wait(300); M.say({ c: 'group', make: 1, list: ['SUB', 'BASS', 'BASS 2'].map(n => head(n).slot) }); await wait(700); const g = [...M.heads.values()].find(h => h.type === 15); M.say({ c: 'rename', h: g.slot, name: 'BASSES' });
+for (const n of ['TRIPTYCH', 'GOAT']) { M.say({ c: 'dev', h: g.slot, do: 'add', type: T(n), t: T(n) }); await wait(400); } for (const [n, b] of [['DRUMS', 'sendA'], ['BREAK', 'sendB'], ['PAD', 'sendB'], ['STAB', 'sendA'], ['ANSWER', 'sendA']]) { sel(n); await wait(120); act(b); await wait(400); }
+await drop(6); M.sel = g.slot; await wait(3200); bye(); await wait(700); return done([...M.heads.values()].map(h => h.name).join());

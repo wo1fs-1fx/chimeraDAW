@@ -2,6 +2,7 @@
 // head you add has something to play the moment it lands.
 #pragma once
 #include "model.h"
+#include "lays.h"
 
 namespace ch {
 
@@ -96,7 +97,7 @@ inline Project defaultSong() {
   p.heads[3] = newHead(T_CLAW); p.heads[4] = newHead(T_HOLLOW);
   HeadM ld = newHead(T_CLAW, 2); ld.name = "CLAW 2"; param(ld, "octave", 4); param(ld, "decay", .4f); param(ld, "sustain", .45f); param(ld, "cutoff", 700); param(ld, "shape", .7f); param(ld, "echo", .42f); param(ld, "space", .4f); param(ld, "level", -13); p.heads[5] = ld;
   p.heads[6] = newHead(T_BREATH); p.heads[7] = newHead(T_OMEN); p.heads[8] = newHead(T_NERVE);
-  for (auto t : {T_ECHO, T_SPACE, T_GLITCH, T_OUT}) p.heads[fixedSlot(t)] = freshHead(t);
+  waysOut(p);
   p.heads[1].cables = {{4, B_VOWEL, .35f}}; p.heads[3].cables = {{0, C_CUT, .3f}, {3, C_SHAPE, .25f}}; p.heads[4].cables = {{4, H_CUT, .22f}};
   //                                       HAM SRP BS2 CLW HLW LD BRT OMN NRV     energy dens bright space tens drive morph weight
   auto S = [&](const char *n, int bars, Kind k, const char *l, std::array<float, 8> a, std::array<float, 8> b, int o, Hand h, int f = -1) { p.sec.push_back(makeSection(n, bars, k, l, a, b, o, h, f)); };
@@ -126,13 +127,13 @@ inline void rackOn(Head &h, const HeadM &m, double sr) { h.curve = m.curve; int 
 // Hand a whole project to a running engine. Nothing stops: heads come in on the next bar.
 inline void pushHead(Engine &e, int slot, const HeadM &m, Head *h, const Project *p = nullptr, const GetSample &get = {}) {
   h->slot = slot; int np = std::min(h->np, (int)m.par.size()); for (int i = 0; i < np; i++) { h->set(i, m.par[i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; }
-  h->letters = m.letters; h->mute = m.mute; h->solo = m.solo; for (int i = 0; i < MAXCABLE; i++) { h->cable[i] = Cable(); if (i < (int)m.cables.size()) h->cable[i] = {(int8_t)m.cables[i].src, (int8_t)m.cables[i].par, m.cables[i].depth}; }
+  h->letters = m.letters; h->mute = m.mute; h->solo = m.solo; for (int i = 0; i < MAXCABLE; i++) { h->cable[i] = Cable(); if (i < (int)m.cables.size()) h->cable[i] = {(int8_t)m.cables[i].src, (int8_t)m.cables[i].par, (int16_t)m.cables[i].dev, m.cables[i].depth}; } if (p) h->ride = ridesFor(*p, m); if (p && m.regs) { h->laid.more = moreFor(m); h->laid.set = laysFor(*p, m); } h->bus[0] = m.bus[0]; h->bus[1] = m.bus[1]; h->out = h->to = m.out; h->play = m.play; h->heed.now(m.heed);
   if (m.type == T_TRACK) { ((Track *)h)->fresh = m.fresh; ((Track *)h)->drum = drumName(m.name); } if (m.type == T_TRACK && p) delete h->take(clipsFor(*p, m, get, e.sr), 1e12, 1, 0); if (hasPads(m.type)) delete h->take(padsFor(m, get, e.sr), 0, 1, 0);
   Cmd c; c.type = C_ADD; c.a = (int16_t)slot; c.p = h; e.send(c);
 }
 // Sections, cycle range and clips go in one parcel, so they change in the same instant.
 inline void pushSong(Engine &e, const Project &p, int cur = -1, const GetSample &get = {}, double slid = 0) {
-  auto *d = new SongData; d->n = std::min<int>((int)p.sec.size(), MAXSEC); d->cur = cur; d->slid = slid; for (int i = 0; i < d->n; i++) d->sec[i] = p.sec[i]; d->cyc = p.cyc; d->c0 = p.c0; d->c1 = p.c1; d->q = p.quant; if (get) for (auto &[s, m] : p.heads) if (m.type == T_TRACK && s < USERHEADS) d->clips[s] = clipsFor(p, m, get, e.sr); Cmd c; c.type = C_SONG; c.p = d; e.send(c);
+  auto *d = new SongData; d->n = std::min<int>((int)p.sec.size(), MAXSEC); d->cur = cur; d->slid = slid; for (int i = 0; i < d->n; i++) { d->sec[i] = p.sec[i]; d->sec[i].root = (int8_t)(p.sec[i].root + p.shift); } d->cyc = p.cyc; d->c0 = p.c0; d->c1 = p.c1; d->q = p.quant; d->way = p.way; d->dice = p.dice; d->doc = p.doc; if (get) for (auto &[s, m] : p.heads) if (m.type == T_TRACK && s < USERHEADS) d->clips[s] = clipsFor(p, m, get, e.sr); for (auto &[s, m] : p.heads) if (s < MAXHEADS) d->ride[s] = ridesFor(p, m); for (auto &[s, m] : p.heads) if (s < USERHEADS) d->lays[s] = laysFor(p, m); Cmd c; c.type = C_SONG; c.p = d; e.send(c);
   for (int i = 0; i < 5; i++) { Cmd k; k.type = C_FRESH; k.a = -1; k.b = (int16_t)i; k.v = i == 0 ? p.fresh.fill : i == 1 ? p.fresh.swap : p.fresh.chop; if (i == 3) k.u = p.fresh.seed; k.c = (int16_t)p.fresh.laps; e.send(k); } }          // and how much the bars of the stems are played with: it belongs to the song
 
 }  // namespace ch

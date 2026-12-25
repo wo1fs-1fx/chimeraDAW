@@ -1,0 +1,2 @@
+// both clean CHIMERA_DAW_PICK=WHOLE: Shape It Like a Song, with the energy of another song as a mountain
+await ready(); go('tracks'); await run(); await show({ loops: true }); await drop(); act('shape'); await wait(900); await pick('Choose'); await wait(1000); await until(() => document.querySelector('.alike canvas') && !/istening/.test(words()), 60000); await wait(2500); bye(); await wait(500); return done(words().slice(0, 700));

@@ -1,0 +1,20 @@
+// The map of a region's pins. A hit of a sound is pinned to a beat, and what lies between two pins is stretched. For every other edit such a region has a sound that is straight already: where it begins (off), its tempo and
+// its loop are places on that, in seconds, and only what draws it, or looks for its hits, asks here where they are in the file. host/cross.h has the same map for the ear, and tests/cross.mjs compares the two.
+//
+// c.pins: [[u: where on the straight sound, t: where in the file, 1 if nobody put it there], ...], in order. One that nobody put there holds an end of the region, so that a hit that is moved moves nothing outside of it.
+// Before the first pin and after the last the sound goes at its own pace. A list is never changed, only replaced: the pieces of a region that was cut share it
+export const SLOW = 4, MOST = 4000, NEAR = .003;          // SLOW: nothing is stretched or squeezed by more than this. MOST: a region has room for so many. NEAR: two places this close, in seconds, are one
+export const r6 = v => Math.round(v * 1e6) / 1e6;
+const go = (w, x, p, q) => { const n = w.length; if (x <= w[0][p]) return x + w[0][q] - w[0][p]; if (x >= w[n - 1][p]) return x + w[n - 1][q] - w[n - 1][p]; let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (w[m][p] <= x) lo = m; else hi = m; } const a = w[lo], b = w[hi]; return a[q] + (x - a[p]) * (b[q] - a[q]) / (b[p] - a[p]); };
+export const at = (w, u) => w && w.length ? go(w, u, 0, 1) : u, back = (w, t) => w && w.length ? go(w, t, 1, 0) : t;          // from the straight sound into the file, and the other way about
+// Where the pace changes, on the straight sound. A pin that was only put there, and neither moved nor has a neighbor that was, changes nothing, and is none of these
+export const turns = w => { const o = [], n = w?.length ?? 0, k = i => i === 0 || i >= n ? 1 : (w[i][1] - w[i - 1][1]) / (w[i][0] - w[i - 1][0]); for (let i = 0; i < n; i++) if (Math.abs(k(i) - k(i + 1)) > 1e-7) o.push(w[i][0]); return o; };
+export const same = (a, b) => a === b || (a?.length ?? 0) === (b?.length ?? 0) && (a ?? []).every((p, i) => p[0] === b[i][0] && p[1] === b[i][1] && !p[2] === !b[i][2]);
+// In order, none twice, and nothing squeezed or stretched beyond all measure: what doesn't fit behind the one before it is left out, as the app leaves it out (PinsM::tidy)
+export const tidy = l => { const o = []; for (const p of [...l].sort((a, b) => a[0] - b[0])) { const q = o[o.length - 1]; if (q) { const du = p[0] - q[0], dt = p[1] - q[1]; if (du < 1e-4 || dt < du / SLOW * .999 || dt > du * SLOW * 1.001) continue; } o.push(p); if (o.length >= MOST) break; } return o; };
+// Without the ends that hold nothing any more. Nothing left of it: null
+export const needed = l => { let o = l; for (let i = o.length - 1; i >= 0; i--) if (o[i][2]) { const q = o.filter((_, k) => k !== i); if (q.length ? Math.abs(at(q, o[i][0]) - o[i][1]) < 1e-5 : Math.abs(o[i][0] - o[i][1]) < 1e-5) o = q; } return o.length ? o : null; };
+// The same map with as few of its places as the eye can want: nowhere it is further off than so many seconds of the file
+export const slim = (w, most) => { if (w.length < 3) return w; const o = [w[0]]; let a = 0, lo = -1e9, hi = 1e9; for (let i = 1; i < w.length; i++) { const p = w[a], q = w[i], d = q[0] - p[0], s = (q[1] - p[1]) / d; if (s < lo || s > hi) { a = i - 1; o.push(w[a]); lo = -1e9; hi = 1e9; i--; continue; } lo = Math.max(lo, (q[1] - most - p[1]) / d); hi = Math.min(hi, (q[1] + most - p[1]) / d); } o.push(w[w.length - 1]); return o; };
+// Of a long list only what a stretch of it can want, and what lies a little beside it: one that is cut at every hit doesn't take all of them along in each of its pieces
+export const near = (w, a, b, beside = 20) => { if (!w || w.length <= 100) return w; const i = w.findIndex(p => p[0] >= a - beside), l = i < 0 ? w.slice(-1) : w.slice(Math.max(0, i - 1)), j = l.findIndex(p => p[0] > b + beside); return j < 0 ? l : l.slice(0, j + 1); };

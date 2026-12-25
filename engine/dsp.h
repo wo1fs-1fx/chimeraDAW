@@ -174,8 +174,10 @@ struct RFft {                                // real FFT, vDSP packed format
   explicit RFft(int lg) : log2n(lg), n(1 << lg), s(vDSP_create_fftsetup(lg, kFFTRadix2)), re(n / 2), im(n / 2) {}
   ~RFft() { vDSP_destroy_fftsetup(s); }
   RFft(const RFft &) = delete; RFft &operator=(const RFft &) = delete;
-  void fwd(const float *x, float *r, float *i) { DSPSplitComplex z{r, i}; vDSP_ctoz((const DSPComplex *)x, 2, &z, 1, n / 2); vDSP_fft_zrip(s, &z, 1, log2n, kFFTDirection_Forward); }
-  void inv(float *r, float *i, float *x) { DSPSplitComplex z{r, i}; vDSP_fft_zrip(s, &z, 1, log2n, kFFTDirection_Inverse); vDSP_ztoc(&z, 1, (DSPComplex *)x, 2, n / 2); float g = 0.5f / n; vDSP_vsmul(x, 1, &g, x, 1, n); }
+  // vDSP rounds in another way when its numbers don't lie on a line of 64 bytes, and where they lie is another matter in every run. So it works in a place of its own that does: the same song is the same file, whoever bounces it
+  struct Free { void operator()(float *p) const { free(p); } }; std::unique_ptr<float, Free> own{(float *)aligned_alloc(64, std::max<size_t>(64, (size_t)n * 4))};
+  void fwd(const float *x, float *r, float *i) { float *w = own.get(); const size_t h = (size_t)n / 2; DSPSplitComplex z{w, w + h}; vDSP_ctoz((const DSPComplex *)x, 2, &z, 1, h); vDSP_fft_zrip(s, &z, 1, log2n, kFFTDirection_Forward); std::copy(w, w + h, r); std::copy(w + h, w + 2 * h, i); }
+  void inv(float *r, float *i, float *x) { float *w = own.get(); const size_t h = (size_t)n / 2; std::copy(r, r + h, w); std::copy(i, i + h, w + h); DSPSplitComplex z{w, w + h}; vDSP_fft_zrip(s, &z, 1, log2n, kFFTDirection_Inverse); vDSP_ztoc(&z, 1, (DSPComplex *)x, 2, n / 2); float g = 0.5f / n; vDSP_vsmul(x, 1, &g, x, 1, n); }
 };
 
 // The impulse response: noise whose every frequency dies away at its own rate (highs faster with damping), a build-up,
@@ -232,7 +234,9 @@ struct Convolver {                           // mono in, stereo out, uniform par
   static constexpr int B = ConvKernel::B; RFft fft{10};
   std::vector<float> xr, xi, in = std::vector<float>(2 * B, 0.f), ar = std::vector<float>(B), ai = std::vector<float>(B), tmp = std::vector<float>(2 * B), oL = std::vector<float>(B, 0.f), oR = std::vector<float>(B, 0.f);
   int maxParts = 0, head = 0, fill = 0; std::atomic<ConvKernel *> next{nullptr}; ConvKernel *cur = nullptr; std::atomic<ConvKernel *> trash{nullptr}; std::vector<float> fL = std::vector<float>(B), fR = std::vector<float>(B);
-  void init(float sr) { maxParts = (int)(12.5f * sr) / B + 2; xr.assign(maxParts * B, 0); xi.assign(maxParts * B, 0); }
+  void clear() { for (auto *v : {&xr, &xi, &in, &oL, &oR}) std::fill(v->begin(), v->end(), 0.f); }
+  void like(const Convolver &o) { if (o.maxParts != maxParts) return; xr = o.xr; xi = o.xi; in = o.in; oL = o.oL; oR = o.oR; head = o.head; fill = o.fill; }          // go on with what that one has heard, against other walls
+  void init(float sr, float secs = 12.5f) { maxParts = (int)(secs * sr) / B + 2; xr.assign(maxParts * B, 0); xi.assign(maxParts * B, 0); }
   ~Convolver() { delete cur; delete next.load(); delete trash.load(); }
   void run(const ConvKernel *k, std::vector<float> &L, std::vector<float> &R) {
     for (int c = 0; c < 2; c++) {
@@ -251,7 +255,7 @@ struct Convolver {                           // mono in, stereo out, uniform par
     }
   }
   inline void tick(float x, float &l, float &r) {
-    l = oL[fill]; r = oR[fill]; in[B + fill] = x;
+    l = oL[fill]; r = oR[fill]; in[B + fill] = std::fabs(x) < 64.f ? x : 0;
     if (++fill == B) {
       fill = 0; head = (head + 1) % maxParts; fft.fwd(in.data(), &xr[head * B], &xi[head * B]);
       std::copy(in.begin() + B, in.end(), in.begin());

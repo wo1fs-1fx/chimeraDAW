@@ -7,36 +7,40 @@
 #pragma once
 #include "dsp.h"
 #include "seq.h"
+#include "ride.h"
 #include "spec.h"
 
 namespace ch {
 
 constexpr int MAXDEV = 8, DPAR = 20, DSHOW = 10;
-enum DevType { DV_NONE, DV_HOOF, DV_CERBERUS, DV_GULLET, DV_LUNG, DV_SHRAPNEL, DV_GOAT, DV_VISE, DV_OUROBOROS, DV_ANVIL, DV_SCALPEL, DV_RELIC, DV_WINGS, NDEV };
+enum DevType { DV_NONE, DV_HOOF, DV_CERBERUS, DV_GULLET, DV_LUNG, DV_SHRAPNEL, DV_GOAT, DV_VISE, DV_OUROBOROS, DV_ANVIL, DV_SCALPEL, DV_RELIC, DV_WINGS, DV_SPASM, DV_RIBCAGE, DV_SPIRE, DV_CHOIR, DV_TRIPTYCH, DV_CATACOMB, NDEV };
 
 // Where in the music a few frames are. b: beats since the section began, at the first of them. edge: a sixteenth starts here, so choices land
-struct Moment { double b = 0, bpf = 0, bps = 2.9; uint32_t lap = 0; const float *duck = nullptr; bool edge = false, still = false; };
+struct Heard { const float *l = nullptr, *r = nullptr; explicit operator bool() const { return l != nullptr; } };          // another track, before its devices and its fader
+struct Moment { double b = 0, bpf = 0, bps = 2.9; uint32_t lap = 0; const float *duck = nullptr; bool edge = false, still = false; int root = 0, scale = 0; const float *const *key = nullptr; int f = 0; Heard track(int s) const { return key && s >= 0 && s < USERHEADS && key[s] ? Heard{key[s] + f, key[s] + MAXF + f} : Heard(); } };
 
 // A value on its way to another, sample by sample: what a knob does to a level must not be heard as steps
-struct Ramp { float v = 0, d = 0; bool set = false; void aim(float x, int n) { if (!set) { v = x; d = 0; set = true; } else d = (x - v) / n; } inline float operator()() { return v += d; } };
+struct Ramp { float v = 0, d = 0; bool set = false; void aim(float x, int n) { if (!set || !n) { v = x; d = 0; set = true; } else d = (x - v) / n; } inline float operator()() { return v += d; } };
 struct Device {
   int type = 0, id = 0, np = 0; const Spec *spec = nullptr; float sr = 48000; float want[DPAR] = {0}, base[DPAR] = {0}, nrm[DPAR] = {0}, val[DPAR] = {0};
   bool on = true, dying = false, moving = false; int place = 0; float mix = 0; int quiet = 0;           // mix: how much of it is in. place: where in the chain it belongs
   uint64_t steps = 0;                        // sixteen values from 0 to 15: a drawn curve, or a row of effects
   std::atomic<float> show[DSHOW];            // a few live numbers for its picture
   float glide = .010f;                       // seconds a knob takes to get where you put it
+  Rider ride; float swing[DPAR] = {0}; bool leap = true;        // the lanes and the cables that turn its knobs. leap: as in a head (heads.h), and when it wakes: a lane goes on while there is nothing to hear
   Device *heir = nullptr; float over = 0;    // the same device with other settings, about to take its place, and how far it has
   Device() { for (auto &s : show) s = 0; } virtual ~Device() { delete heir; }
   Device &operator=(const Device &) { return *this; }                         // what it has heard can be handed on; its name, its knobs and its place can't
   virtual void take(const Device &) {}                                        // go on from where that one is
   void setup(int t, const Spec *s, int n, float rate, uint64_t st) { type = t; spec = s; np = n; sr = rate; steps = st; for (int i = 0; i < np; i++) set(i, s[i].def); snap(); init(); }
   void set(int i, float v) { if (i < 0 || i >= np || !std::isfinite(v)) return; want[i] = clampv(v, spec[i].lo, spec[i].hi); if (spec[i].kind == 'f') base[i] = want[i]; }
-  void snap() { for (int i = 0; i < np; i++) { base[i] = want[i]; nrm[i] = normOf(spec[i], want[i]); val[i] = denormOf(spec[i], nrm[i]); } }           // every knob is where it should be, at once
-  void settle(bool edge) { const float k = 1 - std::exp(-CHUNK / (glide * sr)); for (int i = 0; i < np; i++) { const Spec &s = spec[i]; if (s.kind != 'f' && edge) base[i] = want[i]; const float n = normOf(s, base[i]); nrm[i] = s.kind == 'f' ? nrm[i] + (n - nrm[i]) * k : n; val[i] = denormOf(s, nrm[i]); } }
+  void snap() { for (int i = 0; i < np; i++) { base[i] = want[i]; nrm[i] = normOf(spec[i], want[i]); val[i] = denormOf(spec[i], nrm[i]); } ready(); }           // every knob is where it should be, at once. For whoever makes a device, before it is handed over
+  bool settle(bool edge) { const bool now = leap && ride.on; leap = false; const float k = now ? 1 : 1 - std::exp(-CHUNK / (glide * sr)); for (int i = 0; i < np; i++) { const Spec &s = spec[i]; ride.base(i, s, want[i], base[i], edge); const float n = clampv(normOf(s, base[i]) + swing[i], 0.f, 1.f); nrm[i] = s.kind == 'f' ? nrm[i] + (n - nrm[i]) * k : n; val[i] = denormOf(s, nrm[i]); } return now; }          // true: it leapt
   int step(int i) const { return (int)(steps >> ((i & 15) * 4) & 15); }
   void tell(int i, float v) { show[i].store(v, std::memory_order_relaxed); }
-  virtual void init() {} virtual void clear() {}                              // clear: forget everything it has heard
+  virtual void init() {} virtual void ready() {} virtual void clear() {}                              // clear: forget everything it has heard. ready: the knobs are set, and there is time to work something out from them
   virtual void run(float *L, float *R, int n, const Moment &m) = 0;           // at most CHUNK frames, in place
+  virtual int hears() const { return -1; }                                    // the track it listens to besides its own
   virtual int lag() const { return 0; }                                       // how many frames late it lets the sound out
   virtual void nap() { clear(); }                                             // there has been nothing to hear for a while: it goes to sleep
   virtual bool sounds() const { return false; }                               // it makes sound of its own, so silence going in isn't silence coming out
@@ -215,13 +219,14 @@ struct Lung : Device {                       // show: where the curve is, how fa
 enum Shard { SH_CLEAN, SH_STUT, SH_ROLL, SH_REV, SH_STOP, SH_HALF, SH_CRUSH, SH_CHOP, SH_RISE, SH_FALL, SH_CLOSE, SH_RING, SH_METAL, SH_FREEZE, SH_EARLY, SH_MUTE };
 enum { SR_RATE, SR_CHANCE, SR_SEV, SR_SMOOTH, SR_MIX, SR_OUT };
 inline const Spec DS_SHRAPNEL[] = {
-  {"rate", "Step", 'e', R_16, R_4, R_32, "", false, CH_RATES, -1, 0, -1, 0, "How long each of the sixteen steps is"},
+  {"rate", "Step", 'e', R_16, R_1B, R_32, "", false, CH_RATES, -1, 0, -1, 0, "How long each of the sixteen steps is"},
   {"chance", "Chance", 'f', 1, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How often a step does what it says. The same pass of the song always rolls the same"},
   {"severity", "Severity", 'f', .5f, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "Finer cuts, deeper pitches, fewer bits"},
   {"smooth", "Smooth", 'f', .2f, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How softly one step gives way to the next"},
   {"mix", "Mix", 'f', 1, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How much of it you hear"},
   {"out", "Output", 'f', 0, -24, 12, "dB", false, nullptr, -1, 0, -1, 0, "Its level"}};
 struct Shrapnel : Device {                   // show: which step, what it is doing, how much is flying, level
+  bool tidy = false;                        // on a deck: where nothing happens at the seam of two steps, nothing is softened there either. In a track's chain it stays as it always was, so that a song goes on sounding the way it was saved
   void nap() override {}                    // it keeps what it heard: some steps play it again
   Ramp rm, ro;
   static constexpr int N = 1 << 18; std::vector<float> h[2]; int64_t w = 0;                               // the last five seconds
@@ -263,7 +268,7 @@ struct Shrapnel : Device {                   // show: which step, what it is doi
         const int t = does(k, m.lap) ? step(k16) : 0; const bool on = at != INT64_MIN && k == at + 1 && t == cur.type && t != SH_CRUSH; at = k;
         if (!on || k16 == 0) { int c = 1; while (t && c < 16 && ((k16 + c) & 15) && does(k + c, m.lap) && step(k16 + c) == t) c++; was = cur; cur = Run(); cur.type = t; cur.k = (int)k; cur.len = c * len * spb; cur.from = (double)w - (b - k * len) * spb; xf = 0; cut = true; if (t) burst = 1; }
       }
-      float l, r; voice(cur, (double)w, L[i], R[i], l, r, spb); if (xf < 1) { float a, c; voice(was, (double)w, L[i], R[i], a, c, spb); xf = std::min(1.f, xf + xk); l = a + (l - a) * xf; r = c + (r - c) * xf; } if (cut) { gap[0] = last[0] - l; gap[1] = last[1] - r; } l += gap[0]; r += gap[1]; gap[0] *= .988f; gap[1] *= .988f; last[0] = l; last[1] = r;          // what is missing to where the sound just was dies away in a few milliseconds
+      float l, r; voice(cur, (double)w, L[i], R[i], l, r, spb); if (xf < 1) { float a, c; voice(was, (double)w, L[i], R[i], a, c, spb); xf = std::min(1.f, xf + xk); l = a + (l - a) * xf; r = c + (r - c) * xf; } if (cut && (!tidy || cur.type || was.type)) { gap[0] = last[0] - l; gap[1] = last[1] - r; } l += gap[0]; r += gap[1]; gap[0] *= .988f; gap[1] *= .988f; last[0] = l; last[1] = r;          // what is missing to where the sound just was dies away in a few milliseconds
       const float mx = rm(), out = ro(); L[i] = (L[i] + (l - L[i]) * mx) * out; R[i] = (R[i] + (r - R[i]) * mx) * out; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i])));
     }
     burst *= std::exp(-n / (.11f * sr)); lv = std::max(pk, lv * .985f); tell(0, (float)k16); tell(1, (float)cur.type); tell(2, cur.type ? std::max(burst, .18f) : burst); tell(3, lv);
@@ -283,7 +288,7 @@ struct Goat : Device {                       // show: how far it is driven, leve
   Over2 o[2]; DcBlock dc[2]; Delay23 p[2]; Biquad lo[2], hi[2], un[2], to[3]; int go = 0; Follower env; float last = 9, g = 1, lv = 0;
   void init() override { for (auto &d : dc) d.init(sr); env.set(.002f, .18f, sr); } void clear() override { for (int c = 0; c < 2; c++) { o[c] = Over2(); dc[c] = DcBlock(); dc[c].init(sr); p[c] = Delay23(); lo[c].clear(); hi[c].clear(); un[c].clear(); } env.v = 0; g = 1; }
   void run(float *L, float *R, int n, const Moment &) override {
-    const float a = val[GO_FAT], co = val[GO_COLOR]; rm.aim(std::min(1.f, a * 12), n); ro.aim(lin(val[GO_OUT] * std::min(1.f, a * 12)), n); rd.aim(1 + 5 * a + 14 * a * a, n); if (std::fabs(co - last) > .0005f) { const bool first = last > 8; last = co; to[0].set(BQ_LS, 190, sr, .7, -5 * co); to[1].set(BQ_HS, 2600, sr, .7, 7 * co); to[2].set(BQ_HS, 2600, sr, .7, -3 * co); go = n; if (first) for (int c = 0; c < 2; c++) { coef(lo[c], to[0]); coef(hi[c], to[1]); coef(un[c], to[2]); } }
+    const float a = val[GO_FAT], co = val[GO_COLOR]; rm.aim(std::min(1.f, a * 12), n); ro.aim(lin(val[GO_OUT] * std::min(1.f, a * 12)), n); rd.aim(1 + 5 * a + 14 * a * a, n); if (std::fabs(co - last) > .0005f) { const bool first = last > 8 || !n; last = co; to[0].set(BQ_LS, 190, sr, .7, -5 * co); to[1].set(BQ_HS, 2600, sr, .7, 7 * co); to[2].set(BQ_HS, 2600, sr, .7, -3 * co); go = n; if (first) for (int c = 0; c < 2; c++) { coef(lo[c], to[0]); coef(hi[c], to[1]); coef(un[c], to[2]); } }
     float *x[2] = {L, R}, pk = 0, cl = 0, gd = 0;
     for (int i = 0; i < n; i++) {
       const float dB = lin2db(env.tick(std::max(std::fabs(L[i]), std::fabs(R[i]))) + 1e-6f), floor = clampv((dB + 76) / 20, 0.f, 1.f); gd = a * clampv((-9 - dB) * .62f, -8.f, 15.f * floor); g += (lin(gd) - g) * .006f; const float mx = rm(), out = ro(), dr = rd(); if (go > 0) { const float k = 1.f / go--; for (int c = 0; c < 2; c++) { near(lo[c], to[0], k); near(hi[c], to[1], k); near(un[c], to[2], k); } }        // lifts what is quiet, then rounds off what is loud
@@ -324,7 +329,7 @@ struct Vise : Device {                       // show: each band's level in dB; w
 // ================================================================ OUROBOROS: the sound swallows its own tail. Phaser, flanger, chorus
 enum { OU_MODE, OU_RATE, OU_DEPTH, OU_CENTER, OU_BITE, OU_SPREAD, OU_MIX, OU_OUT };
 inline const Spec DS_OUROBOROS[] = {
-  {"mode", "Mode", 'e', 1, 0, 4, "", false, "Phaser 4|Phaser 8|Phaser 12|Flanger|Chorus", -1, 0, -1, 0, "What goes round"},
+  {"mode", "Mode", 'e', 1, 0, 5, "", false, "Phaser 4|Phaser 8|Phaser 12|Flanger|Chorus|Ensemble", -1, 0, -1, 0, "What goes round"},
   {"rate", "Rate", 'e', R_2B, 0, NRATES - 1, "", false, CH_RATES, -1, 0, -1, 0, "How long one turn is, counted from the bar"},
   {"depth", "Depth", 'f', .7f, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How far it travels"},
   {"center", "Center", 'f', 620, 80, 6000, "Hz", true, nullptr, -1, 0, -1, 0, "The middle of its journey"},
@@ -336,8 +341,16 @@ struct Ouroboros : Device {                  // show: how many turns it has made
   Ramp rb, rm, ro;
   void take(const Device &o) override { *this = static_cast<const Ouroboros &>(o); }
   float z[2][12] = {{0}}, fb[2] = {0}, lo[2] = {0}, co[2] = {-9, -9}, lv = 0; DelayLine d[2]; float dl[2] = {-1, -1};          // where the notches are and how far back it reaches: out of range when it has just begun, and then it starts where the beat is
-  void init() override { for (auto &q : d) q.init((int)(.05f * sr)); } void clear() override { for (auto &c : z) for (float &q : c) q = 0; fb[0] = fb[1] = lo[0] = lo[1] = 0; co[0] = co[1] = -9; dl[0] = dl[1] = -1; for (auto &q : d) q.clear(); }
+  void init() override { for (auto &q : d) q.init((int)(.05f * sr)); } void clear() override { for (auto &c : z) for (float &q : c) q = 0; fb[0] = fb[1] = lo[0] = lo[1] = 0; co[0] = co[1] = -9; dl[0] = dl[1] = -1; en[0][0] = en[1][0] = -1; for (auto &q : d) q.clear(); }
+  // Three voices on each side, a third of a turn apart, that lean slowly and tremble a little: the string machines of the seventies. On a way of its own, so the other modes sound to the last bit as they did
+  float en[2][3] = {{-1, -1, -1}, {-1, -1, -1}}; void strings(float *L, float *R, int n, const Moment &m) {
+    const double ph = m.b / beatsOf((int)val[OU_RATE]); const float de = val[OU_DEPTH], k = 1 - std::exp(-1.f / (.008f * sr)), a = 1 - std::exp(-TAU * std::min(18000.f, val[OU_CENTER] * 9) / sr); rb.aim(val[OU_BITE], n); rm.aim(val[OU_MIX], n); ro.aim(lin(val[OU_OUT]) * (1 + .25f * (1 - std::fabs(2 * val[OU_MIX] - 1))), n); float *x[2] = {L, R}, pk = 0, to[2][3];
+    for (int c = 0; c < 2; c++) for (int j = 0; j < 3; j++) { const float s = std::sin((float)(DTAU * std::fmod(ph + j / 3. + c * .5 * val[OU_SPREAD], 1.))), z = std::sin((float)(DTAU * std::fmod(ph * 9 + j / 3. + c * .25, 1.))); if (!c && !j) tell(1, .5f + .5f * s); to[c][j] = (.0085f + .0016f * j + .0042f * de * (1 + s) + .00034f * de * z) * sr; if (en[c][0] < 0 && j == 2) for (int q = 0; q < 3; q++) en[c][q] = to[c][q]; }
+    for (int i = 0; i < n; i++) { const float bi = rb(), mx = rm(), up = ro(); for (int c = 0; c < 2; c++) { const float in = x[c][i]; float y = 0; for (int j = 0; j < 3; j++) { en[c][j] += (to[c][j] - en[c][j]) * k; y += d[c].at(en[c][j]); } fb[c] += (y * .62f - fb[c]) * a; y = fb[c]; d[c].push(in + tanhq(y * bi * .3f)); x[c][i] = (in + (y - in) * mx) * up; pk = std::max(pk, std::fabs(x[c][i])); } }
+    lv = std::max(pk, lv * .985f); tell(0, (float)std::fmod(ph, 4096.)); tell(2, lv);
+  }
   void run(float *L, float *R, int n, const Moment &m) override {
+    if (val[OU_MODE] > 4.5f) { strings(L, R, n, m); return; }
     const int mo = (int)val[OU_MODE], st = mo == 0 ? 4 : mo == 1 ? 8 : 12; const double ph = m.b / beatsOf((int)val[OU_RATE]); const float de = val[OU_DEPTH], k = 1 - std::exp(-1.f / (.006f * sr)); rb.aim(val[OU_BITE], n); rm.aim(val[OU_MIX], n); ro.aim(lin(val[OU_OUT]) * (1 + .32f * (1 - std::fabs(2 * val[OU_MIX] - 1))), n); float *x[2] = {L, R}, pk = 0, to[2];
     for (int c = 0; c < 2; c++) { const float s = .5f - .5f * std::cos((float)(DTAU * (ph - std::floor(ph) + c * .5 * val[OU_SPREAD]))); if (mo <= 2) { const float fc = clampv(val[OU_CENTER] * std::exp2((s * 2 - 1) * 2.4f * de), 45.f, .45f * sr), t = std::tan(PI * fc / sr); to[c] = (t - 1) / (t + 1); } else if (mo == 3) to[c] = (.00025f + .0065f * de * s * std::sqrt(620 / val[OU_CENTER])) * sr; else to[c] = (.009f + .011f * de * s + c * .0021f) * sr; if (c == 0) tell(1, s); if (mo <= 2 ? co[c] < -2 : dl[c] < 0) (mo <= 2 ? co : dl)[c] = to[c]; }
     for (int i = 0; i < n; i++) { const float bi = rb(), mx = rm(), up = ro(); for (int c = 0; c < 2; c++) {
@@ -350,7 +363,7 @@ struct Ouroboros : Device {                  // show: how many turns it has made
 };
 
 // ================================================================ ANVIL: a compressor, with a hammer that comes down when it does
-enum { AN_THRESH, AN_RATIO, AN_ATT, AN_REL, AN_KNEE, AN_MAKE, AN_SOURCE, AN_MIX };
+enum { AN_THRESH, AN_RATIO, AN_ATT, AN_REL, AN_KNEE, AN_MAKE, AN_SOURCE, AN_MIX, AN_KEY };
 inline const Spec DS_ANVIL[] = {
   {"threshold", "Threshold", 'f', -20, -60, 0, "dB", false, nullptr, -1, 0, -1, 0, "Above this, it presses"},
   {"ratio", "Ratio", 'f', 4, 1, 30, "x", true, nullptr, -1, 0, -1, 0, "How hard it presses: 4 lets one in four decibels through"},
@@ -358,21 +371,23 @@ inline const Spec DS_ANVIL[] = {
   {"release", "Release", 'f', .12f, .01f, 1.5f, "s", true, nullptr, -1, 0, -1, 0, "How fast it lets go"},
   {"knee", "Knee", 'f', 6, 0, 24, "dB", false, nullptr, -1, 0, -1, 0, "How gradually it begins"},
   {"makeup", "Makeup", 'f', 7, 0, 24, "dB", false, nullptr, -1, 0, -1, 0, "Louder afterwards"},
-  {"source", "Listens To", 'e', 0, 0, 1, "", false, "This Track|The Kick", -1, 0, -1, 0, "Itself, or the kick drum: then the kick pushes it down, by as much as threshold and ratio say"},
-  {"mix", "Mix", 'f', 1, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "Less than all of it leaves the hits alive"}};
+  {"source", "Listens To", 'e', 0, 0, 2, "", false, "This Track|The Kick|A Track", -1, 0, -1, 0, "Itself, or the kick drum: then the kick pushes it down, by as much as threshold and ratio say"},
+  {"mix", "Mix", 'f', 1, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "Less than all of it leaves the hits alive"},
+  {"key", "Which Track", 'i', -1, -1, USERHEADS - 1, "track", false, nullptr, -1, 0, -1, 0, "The track that pushes it down"}};
 struct Anvil : Device {                      // show: how far it presses in dB, level in, level out, the hammer
   Ramp rm, ro;
   void take(const Device &o) override { *this = static_cast<const Anvil &>(o); }
   Comp c; float hm = 0, li = 0, lo = 0, gk = 0; void clear() override { c.g.v = 0; }
+  int hears() const override { return want[AN_SOURCE] > 1.5f ? (int)want[AN_KEY] : -1; }
   void run(float *L, float *R, int n, const Moment &m) override {
-    c.set(val[AN_THRESH], val[AN_RATIO], val[AN_ATT], val[AN_REL], val[AN_KNEE], 0, sr); const bool kick = val[AN_SOURCE] > .5f && m.duck; rm.aim(val[AN_MIX], n); ro.aim(lin(val[AN_MAKE]), n); const float am = -val[AN_THRESH] * (1 - 1 / val[AN_RATIO]), was = c.gr; float gr = 0, pi = 0, po = 0;
-    for (int i = 0; i < n; i++) { const float p = std::max(std::fabs(L[i]), std::fabs(R[i])); float g; if (kick) { gk += (am * m.duck[i] - gk) * .02f; c.gr = gk; g = lin(-gk); } else g = c.tick(p); gr = std::max(gr, c.gr); g = 1 + (g * ro() - 1) * rm(); L[i] *= g; R[i] *= g; pi = std::max(pi, p); po = std::max(po, std::max(std::fabs(L[i]), std::fabs(R[i]))); }
+    const Heard key = val[AN_SOURCE] > 1.5f ? m.track((int)val[AN_KEY]) : Heard(); c.set(val[AN_THRESH], val[AN_RATIO], val[AN_ATT], val[AN_REL], val[AN_KNEE], 0, sr); const bool kick = val[AN_SOURCE] > .5f && val[AN_SOURCE] < 1.5f && m.duck; rm.aim(val[AN_MIX], n); ro.aim(lin(val[AN_MAKE]), n); const float am = -val[AN_THRESH] * (1 - 1 / val[AN_RATIO]), was = c.gr; float gr = 0, pi = 0, po = 0;
+    for (int i = 0; i < n; i++) { const float p = std::max(std::fabs(L[i]), std::fabs(R[i])); float g; if (kick) { gk += (am * m.duck[i] - gk) * .02f; c.gr = gk; g = lin(-gk); } else g = c.tick(key ? std::max(std::fabs(key.l[i]), std::fabs(key.r[i])) : p); gr = std::max(gr, c.gr); g = 1 + (g * ro() - 1) * rm(); L[i] *= g; R[i] *= g; pi = std::max(pi, p); po = std::max(po, std::max(std::fabs(L[i]), std::fabs(R[i]))); }
     hm = std::max(hm * std::exp(-n / (.10f * sr)), clampv((gr - was) * .9f, 0.f, 1.f)); li = std::max(pi, li * .985f); lo = std::max(po, lo * .985f); tell(0, gr); tell(1, li); tell(2, lo); tell(3, hm);
   }
 };
 
 // ================================================================ SCALPEL: an equalizer
-enum { SC_LC, SC_LF, SC_LG, SC_AF, SC_AG, SC_AQ, SC_BF, SC_BG, SC_BQ, SC_HF, SC_HG, SC_HC, SC_OUT };
+enum { SC_LC, SC_LF, SC_LG, SC_AF, SC_AG, SC_AQ, SC_BF, SC_BG, SC_BQ, SC_HF, SC_HG, SC_HC, SC_OUT, SC_CF, SC_CG, SC_CQ, SC_DF, SC_DG, SC_DQ };
 inline const Spec DS_SCALPEL[] = {
   {"lowcut", "Low Cut", 'f', 20, 20, 1200, "Hz", true, nullptr, -1, 0, -1, 0, "Takes away everything under it. All the way down, it is off"},
   {"lf", "Low", 'f', 110, 30, 600, "Hz", true, nullptr, -1, 0, -1, 0, "Where the low shelf ends"},
@@ -386,13 +401,22 @@ inline const Spec DS_SCALPEL[] = {
   {"hf", "High", 'f', 8000, 1500, 16000, "Hz", true, nullptr, -1, 0, -1, 0, "Where the high shelf begins"},
   {"hg", "High Gain", 'f', 0, -18, 18, "dB", false, nullptr, -1, 0, -1, 0, "Lifts or lowers everything over it"},
   {"highcut", "High Cut", 'f', 20000, 800, 20000, "Hz", true, nullptr, -1, 0, -1, 0, "Takes away everything over it. All the way up, it is off"},
-  {"out", "Output", 'f', 0, -24, 12, "dB", false, nullptr, -1, 0, -1, 0, "Its level"}};
+  {"out", "Output", 'f', 0, -24, 12, "dB", false, nullptr, -1, 0, -1, 0, "Its level"},
+  {"cf", "Mid 3", 'f', 1100, 60, 12000, "Hz", true, nullptr, -1, 0, -1, 0, "Where the third blade cuts"},
+  {"cg", "Mid 3 Gain", 'f', 0, -24, 18, "dB", false, nullptr, -1, 0, -1, 0, "Up or down"},
+  {"cq", "Mid 3 Width", 'f', 1.2f, .3f, 12, "x", true, nullptr, -1, 0, -1, 0, "Higher is narrower"},
+  {"df", "Mid 4", 'f', 5200, 200, 16000, "Hz", true, nullptr, -1, 0, -1, 0, "Where the fourth blade cuts"},
+  {"dg", "Mid 4 Gain", 'f', 0, -24, 18, "dB", false, nullptr, -1, 0, -1, 0, "Up or down"},
+  {"dq", "Mid 4 Width", 'f', 1.2f, .3f, 12, "x", true, nullptr, -1, 0, -1, 0, "Higher is narrower"}};
 struct Scalpel : Device {                    // show: level in, level out
   Ramp ro;
   void take(const Device &o) override { *this = static_cast<const Scalpel &>(o); }
-  Biquad q[2][8], to[8]; int go = 0; float was[13], li = 0, lo = 0, lc = 0, hc = 0; Scalpel() { for (float &w : was) w = -1e9f; glide = .02f; } void clear() override { for (auto &c : q) for (auto &b : c) b.clear(); }
+  Biquad q[2][8], to[8], xq[2][2], xt[2]; int go = 0, xg = 0; bool more = false; float xw[6] = {-1, -1, -1, -1, -1, -1}; float was[13], li = 0, lo = 0, lc = 0, hc = 0; Scalpel() { for (float &w : was) w = -1e9f; glide = .02f; } void clear() override { for (auto &c : q) for (auto &b : c) b.clear(); for (auto &c : xq) for (auto &b : c) b.clear(); }
   void run(float *L, float *R, int n, const Moment &) override {
-    const bool first = was[0] < 0; bool ch = false; for (int i = 0; i < SC_OUT; i++) if (std::fabs(val[i] - was[i]) > std::fabs(was[i]) * 1e-4f + 1e-4f) { was[i] = val[i]; ch = true; }
+    // The third and the fourth blade cut first. As long as neither has been moved up or down they aren't there, so what was made before there were four sounds as it did
+    bool turned = false; for (int i = 0; i < 6; i++) if (std::fabs(val[SC_CF + i] - xw[i]) > std::fabs(xw[i]) * 1e-4f + 1e-4f) { xw[i] = val[SC_CF + i]; turned = true; } if (turned) { const bool was = more; more |= std::fabs(val[SC_CG]) > .001f || std::fabs(val[SC_DG]) > .001f; xg = n; for (int j = 0; j < 2; j++) { const float *v = &val[SC_CF + 3 * j]; xt[j].set(BQ_BELL, v[0], sr, v[2], v[1]); if (!n) for (auto &c : xq) coef(c[j], xt[j]); else if (!was) { Biquad z; z.set(BQ_BELL, v[0], sr, v[2], 0); for (auto &c : xq) coef(c[j], z); } } }
+    if (more) for (int i = 0; i < n; i++) { if (xg > 0) { const float k = 1.f / xg--; for (auto &c : xq) for (int j = 0; j < 2; j++) near(c[j], xt[j], k); } L[i] = xq[0][1].tick(xq[0][0].tick(L[i])); R[i] = xq[1][1].tick(xq[1][0].tick(R[i])); }
+    const bool first = was[0] < 0 || !n; bool ch = false; for (int i = 0; i < SC_OUT; i++) if (std::fabs(val[i] - was[i]) > std::fabs(was[i]) * 1e-4f + 1e-4f) { was[i] = val[i]; ch = true; }
     if (ch) { go = n; const float lcF = std::max(10.f, val[SC_LC]), hcF = std::min(val[SC_HC], .46f * sr); const struct { BiKind k; float f, q, g; } S[8] = {{BQ_HP, lcF, .5412f, 0}, {BQ_HP, lcF, 1.3066f, 0}, {BQ_LS, val[SC_LF], .7071f, val[SC_LG]}, {BQ_BELL, val[SC_AF], val[SC_AQ], val[SC_AG]}, {BQ_BELL, val[SC_BF], val[SC_BQ], val[SC_BG]}, {BQ_HS, val[SC_HF], .7071f, val[SC_HG]}, {BQ_LP, hcF, .5412f, 0}, {BQ_LP, hcF, 1.3066f, 0}}; for (int j = 0; j < 8; j++) { to[j].set(S[j].k, S[j].f, sr, S[j].q, S[j].g); if (first) { coef(q[0][j], to[j]); coef(q[1][j], to[j]); } } }
     ro.aim(lin(val[SC_OUT]), n); const float ck = 1.f / (.006f * sr), tl = val[SC_LC] > 21 ? 1.f : 0.f, th = val[SC_HC] < 19500 ? 1.f : 0.f; float *x[2] = {L, R}, pi = 0, po = 0;
     for (int i = 0; i < n; i++) { lc = lc < tl ? std::min(tl, lc + ck) : std::max(tl, lc - ck); hc = hc < th ? std::min(th, hc + ck) : std::max(th, hc - ck); const float out = ro(); if (go > 0) { const float k = 1.f / go--; for (int j = 0; j < 8; j++) { near(q[0][j], to[j], k); near(q[1][j], to[j], k); } } for (int c = 0; c < 2; c++) { float y = x[c][i]; pi = std::max(pi, std::fabs(y)); const float a = q[c][1].tick(q[c][0].tick(y)); y += (a - y) * lc; for (int j = 2; j < 6; j++) y = q[c][j].tick(y); const float b = q[c][7].tick(q[c][6].tick(y)); y += (b - y) * hc; x[c][i] = y * out; po = std::max(po, std::fabs(x[c][i])); } }
@@ -421,8 +445,8 @@ struct Relic : Device {                      // show: turns made, speed, a scrat
   void init() override { for (auto &q : d) q.init((int)(1.4f * sr)); } void clear() override { for (int c = 0; c < 2; c++) { d[c].clear(); hp[c].clear(); lp[c][0].clear(); lp[c][1].clear(); ns[c].clear(); pf[c].clear(); } run_ = pop = back = 0; spd = live = 1; }
   void run(float *L, float *R, int n, const Moment &m) override {
     static const float LO[4] = {330, 130, 38, 24}, HI[4] = {3600, 6800, 12500, 16500}, MO[4] = {1, 1, .25f, 0}; const int y = (int)val[RE_YEAR]; const float we = val[RE_WEAR], wa = val[RE_WARP]; rm.aim(val[RE_MIX], n); ro.aim(lin(val[RE_OUT]), n); rd[0].aim(1 + 5 * we * we, n); rd[1].aim(evenOut(1 + 5 * we * we, .3f), n); rd[2].aim(.1f * we, n);
-    if (y != yr || std::fabs(we - wr) > .0005f) { const bool first = yr < 0; yr = (float)y; wr = we; const float f = HI[y] * std::pow(.32f, we); to[0].set(BQ_HP, LO[y], sr, .8); to[1].set(BQ_LP, f, sr, .62); to[2].set(BQ_LP, f * 1.15, sr, .9); go = n; if (first) for (int c = 0; c < 2; c++) { coef(hp[c], to[0]); coef(lp[c][0], to[1]); coef(lp[c][1], to[2]); } }
-    const float du = val[RE_DUST] * val[RE_DUST] * .045f, cr = val[RE_CRACK], hu = val[RE_HUM] * val[RE_HUM] * .05f, age = 1.45f - .25f * y, hk = 1 - std::exp(-1.f / (.05f * sr)), bk = 1 - std::exp(-1.f / (.010f * sr)); const bool stop = val[RE_STOP] > .5f; const float brake = 1.f / (float)(.85 / m.bps * sr), push = 1.f / (float)(.6 / m.bps * sr); for (auto &q : ns) q.set(2600, .5f, sr); for (auto &q : pf) q.set(2100, 1.1f, sr); float pk = 0, heard = 0; for (int i = 0; i < n; i++) heard = std::max(heard, std::max(std::fabs(L[i]), std::fabs(R[i]))); idle = heard > 1e-4f ? 0 : idle + n; const bool awake = !m.still && idle * m.bpf < 8;          // when nothing has played for two bars the needle is lifted: no crackle where the track rests
+    if (y != yr || std::fabs(we - wr) > .0005f) { const bool first = yr < 0 || !n; yr = (float)y; wr = we; const float f = HI[y] * std::pow(.32f, we); to[0].set(BQ_HP, LO[y], sr, .8); to[1].set(BQ_LP, f, sr, .62); to[2].set(BQ_LP, f * 1.15, sr, .9); go = n; if (first) for (int c = 0; c < 2; c++) { coef(hp[c], to[0]); coef(lp[c][0], to[1]); coef(lp[c][1], to[2]); } }
+    const float du = val[RE_DUST] * val[RE_DUST] * .045f, cr = val[RE_CRACK], hu = val[RE_HUM] * val[RE_HUM] * .05f, age = 1.45f - .25f * y, hk = 1 - std::exp(-1.f / (.05f * sr)), bk = 1 - std::exp(-1.f / (.010f * sr)); const bool stop = val[RE_STOP] > .5f; if (!n) { spd = live = stop ? 0.f : 1.f; back = 0; } const float brake = 1.f / (float)(.85 / m.bps * sr), push = 1.f / (float)(.6 / m.bps * sr); for (auto &q : ns) q.set(2600, .5f, sr); for (auto &q : pf) q.set(2100, 1.1f, sr); float pk = 0, heard = 0; for (int i = 0; i < n; i++) heard = std::max(heard, std::max(std::fabs(L[i]), std::fabs(R[i]))); idle = heard > 1e-4f ? 0 : idle + n; const bool awake = !m.still && idle * m.bpf < 8;          // when nothing has played for two bars the needle is lifted: no crackle where the track rests
     for (int i = 0; i < n; i++) {
       const double tn = (m.b + i * m.bpf) / 4; const float an = (float)(DTAU * (tn - std::floor(tn))), away = wa * wa * .0062f * sr * (std::sin(an) + .28f * std::sin(2 * an + 1)) * .5f + wa * wa * .0062f * sr; if (bend < 0) bend = away; bend += (away - bend) * bk; mono += (MO[y] - mono) * hk; run_ += ((awake ? 1.f : 0.f) - run_) * hk * .4f;
       d[0].push(L[i]); d[1].push(R[i]); if (stop) { spd = std::max(0.f, spd - brake); live = 0; } else if (live < 1) { if (spd <= 0 && back > 0) back = 0; spd = std::min(1.f, spd + push); if (spd >= 1) live = std::min(1.f, live + 1.f / (.02f * sr)); } if (live < 1) back = std::min(back + 1 - spd, 1.3f * sr); else back = 0;
@@ -456,6 +480,10 @@ struct Wings : Device {                      // show: how wide it sounds, how fa
   }
 };
 
+}  // namespace ch
+#include "gear2.h"
+namespace ch {
+
 // ================================================================ the catalog
 struct DevInfo { int type; const char *name, *title, *what; const Spec *spec; int np; uint64_t steps; };
 inline constexpr uint64_t rowOf(const char *s) { uint64_t v = 0; for (int i = 0; i < 16 && s[i]; i++) { const char c = s[i]; v |= (uint64_t)(c <= '9' ? c - '0' : c - 'a' + 10) << (i * 4); } return v; }          // sixteen hex digits, the first step first
@@ -465,13 +493,15 @@ inline const DevInfo *devInfo(int t) {
       CH_D(DV_HOOF, "hoof", "HOOF", "Crusher: two kinds of dirt, a filter and a squash", DS_HOOF, 0), CH_D(DV_CERBERUS, "cerberus", "CERBERUS", "Three-band distortion", DS_CERBERUS, 0), CH_D(DV_GULLET, "gullet", "GULLET", "Talking filter", DS_GULLET, 0),
       CH_D(DV_LUNG, "lung", "LUNG", "Volume and filter along a curve you draw", DS_LUNG, rowOf("0369cfffffedb975")), CH_D(DV_SHRAPNEL, "shrapnel", "SHRAPNEL", "Step glitcher", DS_SHRAPNEL, rowOf("0000001100003322")), CH_D(DV_GOAT, "goat", "GOAT", "One knob: louder and thicker", DS_GOAT, 0),
       CH_D(DV_VISE, "vise", "VISE", "Three-band squeeze, up and down", DS_VISE, 0), CH_D(DV_OUROBOROS, "ouroboros", "OUROBOROS", "Phaser, flanger, chorus", DS_OUROBOROS, 0), CH_D(DV_ANVIL, "anvil", "ANVIL", "Compressor", DS_ANVIL, 0),
-      CH_D(DV_SCALPEL, "scalpel", "SCALPEL", "Equalizer", DS_SCALPEL, 0), CH_D(DV_RELIC, "relic", "RELIC", "Old record", DS_RELIC, 0), CH_D(DV_WINGS, "wings", "WINGS", "Stereo width", DS_WINGS, 0)};
+      CH_D(DV_SCALPEL, "scalpel", "SCALPEL", "Equalizer", DS_SCALPEL, 0), CH_D(DV_RELIC, "relic", "RELIC", "Old record", DS_RELIC, 0), CH_D(DV_WINGS, "wings", "WINGS", "Stereo width", DS_WINGS, 0),
+      CH_D(DV_SPASM, "spasm", "SPASM", "Beat repeat", DS_SPASM, 0), CH_D(DV_RIBCAGE, "ribcage", "RIBCAGE", "Trance gate, sixteen steps", DS_RIBCAGE, rowOf("f0f0ff0ff0f0ff0f")), CH_D(DV_SPIRE, "spire", "SPIRE", "Reverb that climbs", DS_SPIRE, 0),
+      CH_D(DV_CHOIR, "choir", "CHOIR", "Vocoder in the key of the song", DS_CHOIR, 0), CH_D(DV_TRIPTYCH, "triptych", "TRIPTYCH", "Three-band compressor", DS_TRIPTYCH, 0), CH_D(DV_CATACOMB, "catacomb", "CATACOMB", "Reverb in places that don't exist", DS_CATACOMB, 0)};
 #undef CH_D
   for (auto &i : D) if (i.type == t) return &i; return nullptr;
 }
 inline Device *makeDevice(int type, int id, float sr) {
   const DevInfo *i = devInfo(type); if (!i) return nullptr; Device *d = nullptr;
-  switch (type) { case DV_HOOF: d = new Hoof; break; case DV_CERBERUS: d = new Cerberus; break; case DV_GULLET: d = new Gullet; break; case DV_LUNG: d = new Lung; break; case DV_SHRAPNEL: d = new Shrapnel; break; case DV_GOAT: d = new Goat; break; case DV_VISE: d = new Vise; break; case DV_OUROBOROS: d = new Ouroboros; break; case DV_ANVIL: d = new Anvil; break; case DV_SCALPEL: d = new Scalpel; break; case DV_RELIC: d = new Relic; break; default: d = new Wings; }
+  switch (type) { case DV_HOOF: d = new Hoof; break; case DV_CERBERUS: d = new Cerberus; break; case DV_GULLET: d = new Gullet; break; case DV_LUNG: d = new Lung; break; case DV_SHRAPNEL: d = new Shrapnel; break; case DV_GOAT: d = new Goat; break; case DV_VISE: d = new Vise; break; case DV_OUROBOROS: d = new Ouroboros; break; case DV_ANVIL: d = new Anvil; break; case DV_SCALPEL: d = new Scalpel; break; case DV_RELIC: d = new Relic; break; case DV_SPASM: d = new Spasm; break; case DV_RIBCAGE: d = new Ribcage; break; case DV_SPIRE: d = new Spire; break; case DV_CHOIR: d = new Choir; break; case DV_TRIPTYCH: d = new Triptych; break; case DV_CATACOMB: d = new Catacomb; break; default: d = new Wings; }
   d->id = id; d->setup(type, i->spec, i->np, sr, i->steps); return d;
 }
 
@@ -509,14 +539,14 @@ struct Rack {
   Device *retired() { return nl ? left[--nl] : nullptr; }
   int lag() const { int s = 0; for (int i = 0; i < n; i++) if (d[i]->on && !d[i]->dying) s += d[i]->lag(); return s; }
   bool sounds() const { for (int i = 0; i < n; i++) if (d[i]->on && !d[i]->dying && d[i]->sounds()) return true; return false; }
-  void run(float *L, float *R, int frames, const double *b, const double *org, const bool *edge, const float *duck, double bps, uint32_t lap, bool still) {
+  void run(float *L, float *R, int frames, const double *b, const double *org, const bool *edge, const float *duck, double bps, uint32_t lap, bool still, const Reins &z = {}) {
     float l0[CHUNK], r0[CHUNK]; const int chunks = (frames + CHUNK - 1) / CHUNK;
     for (int c = 0; c < chunks; c++) {
-      const int f = c * CHUNK, m = std::min(CHUNK, frames - f); Moment mo; mo.b = b[c] - org[c]; mo.bpf = (b[c + 1] - b[c]) / m; mo.bps = bps; mo.lap = lap; mo.duck = duck + f; mo.edge = edge[c]; mo.still = still; float *l = L + f, *r = R + f;
+      const int f = c * CHUNK, m = std::min(CHUNK, frames - f); Moment mo; mo.b = b[c] - org[c]; mo.bpf = (b[c + 1] - b[c]) / m; mo.bps = bps; mo.lap = lap; mo.duck = duck + f; mo.edge = edge[c]; mo.still = still; mo.root = z.root; mo.scale = z.scale; mo.key = z.key; mo.f = f; float *l = L + f, *r = R + f; for (int k = 0; k < m; k++) { if (!(std::fabs(l[k]) < 1e6f)) l[k] = 0; if (!(std::fabs(r[k]) < 1e6f)) r[k] = 0; }          // a number that isn't one, or one from an instrument that has blown up: what follows a level would hold on to it for minutes
       for (int i = 0; i < n; i++) {
-        while (d[i]->heir && (d[i]->over >= 1 || d[i]->mix <= 0)) if (!pass(i)) break; Device &x = *d[i]; const float to = x.on && !x.dying && !x.moving ? 1.f : 0.f; if (x.mix <= 0 && to <= 0) continue; float in = 0; for (int k = 0; k < m; k++) in = std::max(in, std::max(std::fabs(l[k]), std::fabs(r[k])));
+        while (d[i]->heir && (d[i]->over >= 1 || d[i]->mix <= 0)) if (!pass(i)) break; Device &x = *d[i]; const float to = x.on && !x.dying && !x.moving ? 1.f : 0.f; if (x.mix <= 0 && to <= 0) continue; float in = 0; for (int k = 0; k < m; k++) in = std::max(in, std::max(std::fabs(l[k]), std::fabs(r[k]))); x.leap |= x.quiet >= ASLEEP;
         if (!x.sounds() && in < 1e-6f && x.quiet > (int)(.7f * x.sr)) { if (x.quiet < ASLEEP || to <= 0) { x.quiet = ASLEEP; for (Device *q = &x; q; q = q->heir) q->nap(); }      /* what it was still doing to the last sound must not meet the next */ x.mix = to; if (x.heir) x.over = 1; continue; }                // nothing in it and nothing coming: it sleeps
-        const bool half = x.mix < 1 || to < 1; x.settle(mo.edge || x.mix <= 0); std::copy(l, l + m, l0); std::copy(r, r + m, r0); play(x, l, r, m, mo); float ou = 0; bool ok = true; for (int k = 0; k < m; k++) { const float p = std::max(std::fabs(l[k]), std::fabs(r[k])); ok &= p < 1e6f; ou = std::max(ou, p); } if (ou > 8) for (int k = 0; k < m; k++) { l[k] = clampv(l[k], -8.f, 8.f); r[k] = clampv(r[k], -8.f, 8.f); }            // 18 dB over the top is as far as it goes
+        const bool half = x.mix < 1 || to < 1; for (Device *q = &x; q; q = q->heir) { q->ride.look(z.ride, x.id, x.np, z.pos ? z.pos[c] : 0); for (int i = 0; i < x.np; i++) q->swing[i] = 0; if (z.cable) for (int i = 0; i < MAXCABLE; i++) if (const Cable &w = z.cable[i]; w.src >= 0 && w.dev == x.id && w.par < x.np) q->swing[w.par] += w.depth * (z.src[c][w.src] - .5f); } if (x.settle(mo.edge || x.mix <= 0)) x.run(l, r, 0, mo); /* a run of no frames at all: what glides inside it is there too */ std::copy(l, l + m, l0); std::copy(r, r + m, r0); play(x, l, r, m, mo); float ou = 0; bool ok = true; for (int k = 0; k < m; k++) { const float p = std::max(std::fabs(l[k]), std::fabs(r[k])); ok &= p < 1e6f && std::fabs(r[k]) < 1e6f; /* p alone never tells that only the right one is none: the greater of a number and none is the number */ ou = std::max(ou, p); } if (ou > 8) for (int k = 0; k < m; k++) { l[k] = clampv(l[k], -8.f, 8.f); r[k] = clampv(r[k], -8.f, 8.f); }            // 18 dB over the top is as far as it goes
         if (!ok) { hush(x); std::copy(l0, l0 + m, l); std::copy(r0, r0 + m, r); continue; }                                            // a number that isn't one: forget it, and let the sound through
         if (half) { const float k1 = 1.f / (.012f * x.sr); for (int k = 0; k < m; k++) { x.mix = x.mix < to ? std::min(to, x.mix + k1) : std::max(to, x.mix - k1); l[k] = l0[k] + (l[k] - l0[k]) * x.mix; r[k] = r0[k] + (r[k] - r0[k]) * x.mix; } if (x.mix <= 0) hush(x); }
         x.quiet = in < 1e-6f && ou < 1e-6f ? x.quiet + m : 0;

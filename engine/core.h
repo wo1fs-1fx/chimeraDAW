@@ -24,12 +24,12 @@ struct Flush { uint64_t was = __builtin_arm_rsr64("fpcr"); Flush() { __builtin_a
 constexpr int CHUNK = 32;                    // control rate: LFOs, macros and smoothing move every 32 frames (0.67 ms)
 constexpr int MAXF = 4096;                   // largest device buffer
 constexpr int MAXCH = MAXF / CHUNK + 2;
-constexpr int MAXHEADS = 36;                 // 0..31 heads you add, 32..35 the fixed ones (echo, space, glitch, out)
+constexpr int MAXHEADS = 38;                 // 0..31 heads you add, 32..35 the fixed ones (echo, space, glitch, out)
 constexpr int USERHEADS = 32;
-constexpr int H_ECHO = 32, H_SPACE = 33, H_GLITCH = 34, H_OUT = 35;
-constexpr int LETTERS = 8, LANES = 8, STEPS = 64;
+constexpr int H_ECHO = 32, H_SPACE = 33, H_GLITCH = 34, H_OUT = 35, H_A = 36, H_B = 37;
+constexpr int LETTERS = 8, LANES = 8, STEPS = 128;
 constexpr int MACROS = 8;
-constexpr int SOURCES = 6;
+constexpr int SOURCES = 8;
 constexpr int MAXPAR = 40;
 constexpr double STEP_BEATS = 0.25;          // a step is a sixteenth
 
@@ -39,6 +39,8 @@ template <class T> inline T clampv(T v, T a, T b) { return v < a ? a : (v > b ? 
 inline float lerpf(float a, float b, float t) { return a + (b - a) * t; }
 inline float db2lin(float d) { return std::pow(10.f, d * 0.05f); }
 inline float lin2db(float x) { return 20.f * std::log10(std::max(x, 1e-9f)); }
+// This number, rounded here and now. The compiler may take the steps of a sum in an order of its own, or two of them as one, and does it another way as soon as the code around it changes. That is a hair, but what feeds back makes another sound of it, and a song that was made with an older version is to stay what it was to the last bit
+inline float pinned(float x) { asm("" : "+w"(x)); return x; }
 // tanh, close enough to be inaudible and cheap enough to oversample (error < 0.0005 up to |x| = 4.97, then 1)
 inline float tanhq(float x) {
   x = clampv(x, -4.97f, 4.97f);
@@ -91,10 +93,11 @@ inline const Scale &scaleOf(int i) {
       {"HARMONIC", 7, {0, 2, 3, 5, 7, 8, 11}},   {"LOCRIAN", 7, {0, 1, 3, 5, 6, 8, 10}},
       {"DORIAN", 7, {0, 2, 3, 5, 7, 9, 10}},     {"HUNGARIAN", 7, {0, 2, 3, 6, 7, 8, 11}},
       {"PENTA", 5, {0, 3, 5, 7, 10}},            {"ONE NOTE", 1, {0}},
+      {"MAJOR", 7, {0, 2, 4, 5, 7, 9, 11}},
   };
-  return S[clampv(i, 0, 7)];
+  return S[clampv(i, 0, 8)];
 }
-constexpr int NSCALES = 8;
+constexpr int NSCALES = 9;
 inline int degToSemis(int scale, int deg) {  // degree (any sign) -> semitones above the root
   // Patterns are written in seven-note degrees. Shorter scales fold them, so a pattern still fits when the scale changes.
   const Scale &s = scaleOf(scale);
@@ -131,7 +134,7 @@ template <class T, int N> struct Spsc {      // N a power of two
 struct Tap {
   static constexpr uint32_t N = 1u << 16;
   std::vector<float> d = std::vector<float>(N * 2, 0.f);
-  std::atomic<uint64_t> w{0};
+  std::atomic<uint64_t> w{0}; std::atomic<int> ahead{0};          // ahead: by so many frames a sound comes by here before it does so in the mix, which has a limiter and devices behind it. Written down only while somebody wants to know where the song was (engine.h: went)
   void push(const float *L, const float *R, int n) {
     uint64_t p = w.load(std::memory_order_relaxed);
     for (int i = 0; i < n; i++) { uint32_t k = (uint32_t)((p + i) & (N - 1)) * 2; d[k] = L[i]; d[k + 1] = R[i]; }

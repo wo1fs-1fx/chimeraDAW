@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Finds the numbers of the ears that tell a kick, a snare and a hat apart, and writes them into engine/siftears.h: for a day when our kits, or the splitter, have changed. Takes half an hour, a python3 that has numpy (PYTHON=… says which: the one inside Blender does), and the fast splitter in models/ (tools/models.sh).
+#   ./tools/siftears.sh [songs]          1152 made-up songs without a number. Then ./tests/run.sh: tests/sift.cpp says whether they are better ones
+set -e; cd "${0:A:h}/.."; N=${1:-1152}; OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT; nice -n 10 clang++ -std=c++20 -O3 -ffast-math -fno-finite-math-only -mcpu=apple-m1 -mmacosx-version-min=13.0 -Wno-unused-variable -Wno-deprecated-declarations -fobjc-arc tools/siftears.mm host/split.mm -framework Accelerate -framework Foundation -framework Metal -framework MetalPerformanceShaders -framework MetalPerformanceShadersGraph -o $OUT/ears
+for ((i = 0; i < N; i += 48)); do nice -n 10 $OUT/ears $i $((i + 48 < N ? i + 48 : N)) $PWD/models/ $OUT/$i.bin; echo "$((i + 48 < N ? i + 48 : N)) of $N songs"; done; nice -n 10 ${PYTHON:-python3} -I tools/siftears.py engine/siftears.h $OUT/*.bin

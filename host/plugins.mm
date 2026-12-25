@@ -14,7 +14,7 @@ static OSStatus cbPlay2(void *u, Boolean *play, Boolean *rec, Boolean *changed, 
 static OSStatus cbInput(void *u, AudioUnitRenderActionFlags *, const AudioTimeStamp *, UInt32 bus, UInt32 n, AudioBufferList *b) {
   auto *a = (AuInst *)u; for (UInt32 i = 0; i < b->mNumberBuffers; i++) { const float *s = bus == 0 ? (i ? a->inR : a->inL) : nullptr; size_t by = std::min<size_t>(b->mBuffers[i].mDataByteSize, n * 4); if (!b->mBuffers[i].mData) continue; if (s) std::memcpy(b->mBuffers[i].mData, s, by); else std::memset(b->mBuffers[i].mData, 0, by); } return noErr;
 }
-static void where(AuInst &a, const Timeline &t) { double org = t.org[0], shift = org - std::floor(org / 4) * 4; a.beat = t.b[0] - shift; a.bps = t.bps; a.down = std::floor(a.beat / 4 + 1e-9) * 4; }
+static void where(AuInst &a, const Timeline &t, int behind = 0) { double org = t.org[0], shift = org - std::floor(org / 4) * 4; a.beat = t.b[0] - shift - behind * t.bps / t.sr; a.bps = t.bps; a.down = std::floor(a.beat / 4 + 1e-9) * 4; }
 static OSStatus pull(AuInst &a, float *l, float *r, int n) {
   struct { AudioBufferList l; AudioBuffer more; } b; b.l.mNumberBuffers = 2; b.l.mBuffers[0] = {1, (UInt32)n * 4, l}; AudioBuffer *q = b.l.mBuffers; q[1] = {1, (UInt32)n * 4, r}; AudioUnitRenderActionFlags f = 0; AudioTimeStamp ts = {}; ts.mFlags = kAudioTimeStampSampleTimeValid; ts.mSampleTime = a.sample;
   OSStatus e = AudioUnitRender(a.au, &f, &ts, 0, (UInt32)n, &b.l); a.sample += n; if (e) { std::memset(l, 0, n * 4); std::memset(r, 0, n * 4); return e; } if (q[0].mData != l) std::memcpy(l, q[0].mData, n * 4); if (q[1].mData != r) std::memcpy(r, q[1].mData, n * 4); return noErr;
@@ -61,20 +61,23 @@ void PluginHead::run(const Timeline &t) {
 }
 
 void AuInsert::process(float *L, float *R, int n, const Timeline &t) {
-  where(*a, t); a->inL = L; a->inR = R; if (pull(*a, oL.data(), oR.data(), n) == noErr) { std::memcpy(L, oL.data(), n * 4); std::memcpy(R, oR.data(), n * 4); }
+  where(*a, t, behind); a->inL = L; a->inR = R; if (pull(*a, oL.data(), oR.data(), n) == noErr) { std::memcpy(L, oL.data(), n * 4); std::memcpy(R, oR.data(), n * 4); }
 }
 
 // ================================================================ loading
-AuInst::~AuInst() { if (listener) AUListenerDispose(listener); if (au) { AudioUnitUninitialize(au); AudioComponentInstanceDispose(au); } }
+static void later(void *u, AudioUnit, AudioUnitPropertyID, AudioUnitScope, AudioUnitElement) { ((AuInst *)u)->stirred = true; }          // on whatever thread the plug-in likes: only a note is made of it (Control::plugTick)
+int AuInst::readLag(double sr) { Float64 s = 0; UInt32 z = 8; if (AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &s, &z)) s = 0; latency = s; lag = (int)std::llround(clampv(s, 0., 2.) * sr); return lag; }
+AuInst::~AuInst() { if (listener) AUListenerDispose(listener); if (au) { AudioUnitRemovePropertyListenerWithUserData(au, kAudioUnitProperty_Latency, later, this); AudioUnitUninitialize(au); AudioComponentInstanceDispose(au); } }
 static std::string str(NSString *s) { return s ? s.UTF8String : ""; }
 static NSString *ns(const std::string &s) { return [NSString stringWithUTF8String:s.c_str()] ?: [[NSString alloc] initWithBytes:s.data() length:s.size() encoding:NSISOLatin1StringEncoding]; }
 static NSDictionary *classInfo(AudioUnit au) { CFPropertyListRef p = nullptr; UInt32 s = sizeof p; return AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, &s) == noErr && p ? (__bridge_transfer NSDictionary *)p : nil; }
 static OSStatus setInfo(AudioUnit au, NSDictionary *d) { CFPropertyListRef p = (__bridge CFPropertyListRef)d; OSStatus e = AudioUnitSetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &p, sizeof p); if (!e) { AudioUnitParameter q = {au, kAUParameterListener_AnyParameter, 0, 0}; AUParameterListenerNotify(nullptr, nullptr, &q); } return e; }
 
+bool PluginHost::allowed(uint32_t man, const std::string &name) const { return only.empty() || (man == fourcc("appl") && std::find(only.begin(), only.end(), name) != only.end()); }
 void PluginHost::scan() {
   entries.clear(); for (uint32_t ty : {(uint32_t)kAudioUnitType_MusicDevice, (uint32_t)kAudioUnitType_MusicEffect, (uint32_t)kAudioUnitType_Effect}) {
     AudioComponentDescription d = {ty, 0, 0, 0, 0}; AudioComponent c = nullptr; while ((c = AudioComponentFindNext(c, &d))) {
-      AudioComponentDescription q; AudioComponentGetDescription(c, &q); CFStringRef nm = nullptr; AudioComponentCopyName(c, &nm); NSString *full = (__bridge_transfer NSString *)nm ?: @"?"; NSRange r = [full rangeOfString:@": "]; Entry e; e.type = q.componentType; e.sub = q.componentSubType; e.man = q.componentManufacturer; e.effect = ty != kAudioUnitType_MusicDevice; e.maker = r.length ? str([full substringToIndex:r.location]) : ""; e.name = r.length ? str([full substringFromIndex:NSMaxRange(r)]) : str(full); entries.push_back(e); } }
+      AudioComponentDescription q; AudioComponentGetDescription(c, &q); CFStringRef nm = nullptr; AudioComponentCopyName(c, &nm); NSString *full = (__bridge_transfer NSString *)nm ?: @"?"; NSRange r = [full rangeOfString:@": "]; if (!allowed(q.componentManufacturer, str(r.length ? [full substringFromIndex:NSMaxRange(r)] : full))) continue; Entry e; e.type = q.componentType; e.sub = q.componentSubType; e.man = q.componentManufacturer; e.effect = ty != kAudioUnitType_MusicDevice; e.maker = r.length ? str([full substringToIndex:r.location]) : ""; e.name = r.length ? str([full substringFromIndex:NSMaxRange(r)]) : str(full); entries.push_back(e); } }
   auto rank = [](const Entry &e) { return e.man == XFER ? (e.sub == SERUM2 ? 0 : e.sub == SERUM1 ? 1 : 2) : e.man == fourcc("appl") ? 9 : 5; }; std::stable_sort(entries.begin(), entries.end(), [&](const Entry &a, const Entry &b) { return rank(a) != rank(b) ? rank(a) < rank(b) : a.name < b.name; });
 }
 
@@ -96,7 +99,7 @@ bool PluginHost::knob(AudioUnit au, uint32_t id, AuParam &p, float &at) {
 }
 
 AuInst *PluginHost::make(const PluginInfo &i, std::string &err) {
-  AudioComponentDescription d = {i.type, i.sub, i.man, 0, 0}; AudioComponent c = AudioComponentFindNext(nullptr, &d); if (!c) { err = i.name + " isn't installed on this Mac"; return nullptr; }
+  if (!allowed(i.man, i.name)) { err = i.name + " isn't one of the plug-ins this copy may open"; return nullptr; } AudioComponentDescription d = {i.type, i.sub, i.man, 0, 0}; AudioComponent c = AudioComponentFindNext(nullptr, &d); if (!c) { err = i.name + " isn't installed on this Mac"; return nullptr; }
   auto a = std::make_unique<AuInst>(); OSStatus e = AudioComponentInstanceNew(c, &a->au); if (e || !a->au) { err = i.name + " wouldn't open (error " + std::to_string((int)e) + ")"; a->au = nullptr; return nullptr; }
   a->effect = i.type != kAudioUnitType_MusicDevice; AudioStreamBasicDescription f = {sr, kAudioFormatLinearPCM, (AudioFormatFlags)kAudioFormatFlagsNativeFloatPacked | (AudioFormatFlags)kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0}; UInt32 mf = MAXF;
   AudioUnitSetProperty(a->au, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &mf, 4); e = AudioUnitSetProperty(a->au, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f); if (e) { err = i.name + " can't do stereo at 48 kHz (error " + std::to_string((int)e) + ")"; return nullptr; }
@@ -105,7 +108,7 @@ AuInst *PluginHost::make(const PluginInfo &i, std::string &err) {
   e = AudioUnitInitialize(a->au); if (e) { err = i.name + " wouldn't start (error " + std::to_string((int)e) + ")"; return nullptr; }
   if (!i.state.empty()) { if (!restore(a.get(), i.state)) err = i.name + " didn't accept its saved sound"; a->presetName = i.presetName; } else if (!i.preset.empty()) loadPreset(a.get(), i.preset, a->presetName, err);
   for (uint32_t id : favourites(a->au, i.sub, i.ids)) { int k = a->n; if (k >= MAXAU) break; if (knob(a->au, id, a->par[k], a->start[k])) { a->sent[k] = a->start[k]; a->n = k + 1; } }
-  Float64 lat = 0; UInt32 s = 8; if (!AudioUnitGetProperty(a->au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &lat, &s)) a->latency = lat;
+  a->readLag(sr); AudioUnitAddPropertyListener(a->au, kAudioUnitProperty_Latency, later, a.get());
   AuInst *raw = a.get(); PluginHost *me = this; AUListenerCreateWithDispatchQueue(&a->listener, .03f, dispatch_get_main_queue(), ^(void *, const AudioUnitParameter *p, AudioUnitParameterValue v) { if (!p || !me->touched) return; auto k = raw->known.find(p->mParameterID); bool same = k != raw->known.end() && k->second == v; raw->known[p->mParameterID] = v; if (!same) me->touched(raw, p->mParameterID, v); });   // macOS also reports every knob once when listening starts: that isn't a move
  hear(raw, false); return a.release();
 }
@@ -157,7 +160,7 @@ const std::vector<PluginHost::Preset> &PluginHost::presets(const PluginInfo &i) 
   auto it = cache.find(i.sub); if (it != cache.end()) return it->second; std::vector<Preset> v; NSFileManager *fm = NSFileManager.defaultManager; NSMutableArray<NSString *> *roots = [NSMutableArray new]; NSSet *ext;
   if (i.man == XFER && i.sub == SERUM1) { ext = [NSSet setWithObject:@"fxp"]; [roots addObjectsFromArray:@[@"/Library/Audio/Presets/Xfer Records/Serum Presets/Presets", [@"~/Library/Audio/Presets/Xfer Records/Serum Presets/Presets" stringByExpandingTildeInPath]]]; }
   else if (i.man == XFER && i.sub == SERUM2) { ext = [NSSet setWithObject:@"serumpreset"]; [roots addObjectsFromArray:@[@"/Library/Audio/Presets/Xfer Records/Serum 2 Presets/Presets", [@"~/Library/Audio/Presets/Xfer Records/Serum 2 Presets/Presets" stringByExpandingTildeInPath]]]; }
-  else { ext = [NSSet setWithObject:@"aupreset"]; for (NSString *b in @[@"/Library/Audio/Presets", [@"~/Library/Audio/Presets" stringByExpandingTildeInPath]]) [roots addObject:[NSString stringWithFormat:@"%@/%@/%@", b, ns(i.maker), ns(i.name)]]; }
+  else { ext = [NSSet setWithObject:@"aupreset"]; for (NSString *b in @[@"/Library/Audio/Presets", [@"~/Library/Audio/Presets" stringByExpandingTildeInPath]]) if (![[NSString stringWithFormat:@"/%@/%@/", ns(i.maker), ns(i.name)] containsString:@"/../"]) [roots addObject:[NSString stringWithFormat:@"%@/%@/%@", b, ns(i.maker), ns(i.name)]]; }          // a song from somebody else says these names: they stay in there
   for (NSString *r in roots) for (NSString *f in [fm enumeratorAtPath:r]) if ([ext containsObject:f.pathExtension.lowercaseString]) { NSString *c = f.stringByDeletingLastPathComponent; if ([c hasPrefix:@"Factory/"]) c = [c substringFromIndex:8]; v.push_back({str(f.lastPathComponent.stringByDeletingPathExtension), c.length ? str(c) : "Presets", str([r stringByAppendingPathComponent:f])}); }
   std::sort(v.begin(), v.end(), [](const Preset &a, const Preset &b) { int c = strcasecmp(a.cat.c_str(), b.cat.c_str()); return c ? c < 0 : strcasecmp(a.name.c_str(), b.name.c_str()) < 0; }); return cache[i.sub] = v;
 }

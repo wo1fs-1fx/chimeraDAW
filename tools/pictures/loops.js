@@ -1,0 +1,4 @@
+// orchard: the small loops of the visuals: two bars of a drop, filmed by the app itself, so that every picture is of its moment however busy the Mac is, and the end goes over into the beginning. LIST comes from tools/pictures.sh: [name of the picture, the visual, and how wide and high the film is, in steps of eight]
+const { on } = await import('/js/net.js'); let end = null; on('filmed', m => { end = m; }); await ready(); go('visuals'); await run(); const at = beat(kinds(2)[1]) + 8, films = [];
+for (const [name, id, w, h] of LIST) { end = null; M.say({ c: 'film', w, h, fps: 60, hevc: 0, mbit: 60, part: 'loop', bars: 2, at, still: 0, sound: 0, as: name, vz: { now: id } }); if (!await until(() => end, 200000) || !end.ok) { E.push(`${name}: ${end?.why ?? 'it never came to an end'}`); continue; } films.push(`FILM ${name} ${end.path}`); }
+return done() + '\n' + films.join('\n');

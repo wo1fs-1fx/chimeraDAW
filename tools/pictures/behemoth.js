@@ -1,0 +1,2 @@
+// orchard red: BEHEMOTH, turned a little to the side
+await ready(); go('tracks'); await run(); await show({ insp: false, dials: false, pane: 'rack', big: true }); const h = sel('BASS'), { RK } = await import('/js/rack.js'); M.say({ c: 'rename', h: h.slot, name: 'BEHEMOTH' }); await wait(500); await drop(8); RK.ty = -.16; RK.tp = .06; RK.x = 48; RK.tx = undefined; await wait(1800); await moment(4, .05, .2); bye(); document.querySelectorAll('.tip').forEach(t => t.remove()); await wait(30); return done(`${RK.ry} ${RK.rp} ${RK.x}`);

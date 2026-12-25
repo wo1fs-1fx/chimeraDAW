@@ -64,6 +64,9 @@ switched off.
 2. Press **Open in Blender**: the song is on the timeline of a starter scene. Or open your own scene and use **Load Song…**
    in the Chimera DAW tab; the arrow next to it lists what the DAW wrote last.
 
+The stems, laid over each other, are the mix. Tracks in a group are as loud in them as in the song. The effects of the group are
+on them, too, if all that is heard of it belongs to one stem: two basses, say.
+
 You get the mix in the sequencer, a marker for every section, the right frame range, and every channel as keys on the same
 empty. What reacts live reacts in the render. The song is fitted to the frame rate of your scene, and no hit is lost between
 two frames. If you change the frame rate later, the tab says so and has a button that fits it again.

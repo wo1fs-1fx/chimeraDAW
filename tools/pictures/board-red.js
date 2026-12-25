@@ -1,0 +1,2 @@
+// own red: the Board in Red Chrome with four nodes, in the drop
+await ready(); go('board'); await run(); await wait(1500); for (const [i, n, dx, dy] of [[1, 'HAMMER', 60, 30], [6, 'BREATH', -40, 60], [2, 'CLAW 2', 30, -20], [9, 'HOLLOW', 90, 40]]) { const t = await reg('nt' + i), r = await reg('f' + head(n).slot); if (t && r) { await drag(...mid(t), mid(r)[0] + dx, mid(r)[1] + dy); await wait(350); } } await key('Escape'); await jump(sec('ROAR'), 13); await wait(3600); await moment(1, .05, .2); bye(); await wait(120); return done(`${M.nodes.length} nodes`);

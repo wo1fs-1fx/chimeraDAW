@@ -18,11 +18,11 @@ constexpr uint32_t XFER = fourcc("XFER"), SERUM1 = fourcc("XfsX"), SERUM2 = four
 
 struct AuParam { uint32_t id = 0; float lo = 0, hi = 1, def = 0; std::string name; };
 struct AuInst {                              // one live copy of a plug-in
-  AudioUnit au = nullptr; AuParam par[MAXAU]; float start[MAXAU] = {0}, sent[MAXAU] = {0}; std::atomic<int> n{0}; double latency = 0; bool effect = false; AUParameterListenerRef listener = nullptr; std::vector<uint32_t> heard; std::map<uint32_t, float> known;   // known: where each knob stood when it was last heard
+  AudioUnit au = nullptr; AuParam par[MAXAU]; float start[MAXAU] = {0}, sent[MAXAU] = {0}; std::atomic<int> n{0}; double latency = 0; std::atomic<int> lag{0}; std::atomic<bool> stirred{false}; bool effect = false; AUParameterListenerRef listener = nullptr; std::vector<uint32_t> heard; std::map<uint32_t, float> known;   // known: where each knob stood when it was last heard
   std::string presetName;
   // audio thread only
   struct Off { double beat; int key; bool live; } off[96]; int noff = 0; double sample = 0, beat = 0, bps = 2.9, down = 0; bool playing = true; const float *inL = nullptr, *inR = nullptr;
-  ~AuInst();
+  ~AuInst(); int readLag(double sr);          // lag: how many frames later than it was given the sound it hands it back. stirred: it says that has changed
 };
 
 enum { U_OCT = P_OWN, U_HOLD, U_PAR };       // after these come the plug-in's own knobs
@@ -33,7 +33,7 @@ struct PluginHead : Head {
   ~PluginHead() override;
   void describe(const AuInst &a, int octave);
   Spec face(const AuParam &p); void rename(const AuInst &a);
-  void run(const Timeline &t) override;
+  void run(const Timeline &t) override; int slow() const override { return now ? now->lag.load(std::memory_order_relaxed) : 0; }
   void adopt(int i, float v) override { set(i, v); if (i >= 0 && i < np) { nrm[i] = normOf(spec[i], v); val[i] = v; if (now && i >= U_PAR && i - U_PAR < now->n) now->sent[i - U_PAR] = v; } }
   void grow(int n) override { if (n <= MAXPAR && n > np) { for (int i = np; i < n; i++) { float v = now->start[i - U_PAR]; base[i] = want[i] = nrm[i] = val[i] = v; now->sent[i - U_PAR] = v; } np = n; now->n = n - U_PAR; } }
  private:
@@ -48,7 +48,8 @@ struct AuInsert : Insert {                   // an Audio Unit effect on a head (
 
 struct PluginHost {
   struct Entry { std::string name, maker; uint32_t type, sub, man; bool effect; };
-  std::vector<Entry> entries; double sr = 48000;
+  std::vector<Entry> entries; double sr = 48000; std::vector<std::string> only;          // only: for tests. If there is anything in it, no other plug-in than Apple's own with these names is ever opened or even listed
+  bool allowed(uint32_t man, const std::string &name) const;
   std::function<void(AuInst *, uint32_t id, float value)> touched;                                   // a knob moved in the plug-in's own window
   void scan();
   AuInst *make(const PluginInfo &i, std::string &err);                                                // loads the plug-in and its sound (main thread)

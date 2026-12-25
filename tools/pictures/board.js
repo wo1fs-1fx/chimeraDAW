@@ -1,0 +1,2 @@
+// own clean: the Board with two nodes over its modules
+await ready(); go('board'); await run(); await wait(300); await jump(sec('STIR')); for (const [kind, x, y, r] of [[0, 150, 323, 130], [6, 657, 198, 150]]) { M.say({ c: 'node', do: 'add', kind, x, y, r }); await wait(350); } for (const n of M.nodes) M.say({ c: 'node', do: 'set', id: n.id, move: n.kind === 6 ? 2 : 0, amt: .8 }); (await import('/js/nodes.js')).ND.sel = null; await wait(3300); bye(); await wait(900); return done(`${M.nodes.length} nodes`);

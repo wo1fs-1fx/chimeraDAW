@@ -1,0 +1,5 @@
+// orchard clean: the loudness, the inspector and two strips; six tracks from DRUMS to ANSWER with regions and lines over them; the piano roll of the sub; the samples
+await ready(); go('tracks'); await run(); await show({ loops: true, pane: 'editor', dvH: 392, paneH: 392 }); act('lanes'); await wait(300); const [d] = kinds(2), id = i => M.sec[d + i].id, dr = level('DRUMS', 'level', -4.5), sb = level('SUB', 'level', -3);
+ride('DRUMS', '', 'level', [id(-1), 0, level('DRUMS', 'level', -17), .45, id(-1), 31.5, dr, 0, id(0), 0, dr, 0]); ride('BREAK', '', 'echo', [id(-1), 0, .06, 0, id(0), 16, .06, 2, id(0), 28, .62, 0, id(1), 0, .06, 0]); ride('SUB', '', 'level', [id(0), 0, sb, 0]);
+ride('BASS', '', 'cutoff', [id(-1), 0, .22, 0, id(0), 0, .22, -.5, id(0), 8, .62, .4, id(0), 16, .30, -.4, id(0), 24, .78, .5, id(1), 0, .26, -.4, id(1), 12, .55, .5, id(1), 16, .22, 0, id(1), 24, .85, .6, id(2), 0, .3, -.5, id(2), 16, .7, 0, id(3), 0, .3, 0]);
+await wait(900); sel('SUB'); await jump(d, 18); await view(beat(d) - 34, 6.2); await wait(700); await moment(4, 2.02, 2.2); bye(); await wait(60); return done();

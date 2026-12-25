@@ -1,0 +1,2 @@
+// market clean: the stem pads, three of them lit
+await ready(); go('remix'); await run(); act('rxorig'); await mixed(); act('pads'); await wait(1200); const rows = ids().match(/sp0\.(\d+)/g).length, d = kinds(2); await tap(`sp0.${d[1]}`); await wait(300); await tap(`sp1.${d[0]}`); await wait(300); await tap('sp2.1'); await wait(5200); bye(); await wait(900); return done(`${rows} rows, drops ${d.join()}`);
