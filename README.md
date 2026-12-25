@@ -73,9 +73,13 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
   the way broadcasters measure it, a fader each for drums, bass, music, vocals and FX, a finished song that plays beside
   yours to compare with, and six ways to round it off. **Check the Mix…** says what could be better and has a button for it. A
   frozen track costs next to nothing.
-- **Devices**: eighteen effects and three big synths in the spirit of the dubstep years. A filter that talks, a glitch box, a
+- **LEVIATHAN**, a wavetable synth: two waves that change their shape while a note sounds, two filters, five effects, and curves
+  you draw that can move almost any knob. It comes with thirty-two sounds, most of them basses for fast and heavy music.
+- **Live Drums**: four kits without a recording in them. Every stroke is worked out as it plays, so anything about a drum can be
+  turned in the middle of a beat.
+- **Devices**: eighteen effects and three more synths in the spirit of the dubstep years. A filter that talks, a glitch box, a
   reverb that climbs. Each comes with sounds to choose from, and a dice puts whole chains together. **Patches** are whole
-  instruments with their devices, thirty of ours and as many of yours as you like.
+  instruments with their devices, more than sixty of ours and as many of yours as you like.
 - **Serum, Serum 2** and your other Audio Units. A new preset takes over on the bar line, without a gap.
 - **The Board**: the same song as modules and cables, to perform on. Lay one of sixteen **nodes** on it, from Frost and Heat to
   Tape and Screw, and whatever its ring touches goes through it. They can travel, in time.
@@ -103,7 +107,7 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
 **What it doesn't do.** A bar has four beats, always. It doesn't open the songs of other programs, only their sound and their
 MIDI files. And it writes no MP3, because macOS has no encoder for one.
 
-**What nobody has tried yet.** The tests make no sound and never open a microphone, so some of what is new in 0.14 has only met
+**What nobody has tried yet.** The tests make no sound and never open a microphone, so some of what came with 0.14 has only met
 stand-ins: a real singer at a real microphone, a controller you can hold, a drum machine that follows the clock, Stage View on a
 second screen, and Audio Unit effects other than Apple's. If one of them doesn't do what it should, please open an issue.
 
@@ -177,8 +181,13 @@ you choose.
   </tr>
 </table>
 
-**BEHEMOTH**, one of the three synths, with a wobble you can draw. In Red Chrome the devices are steel boxes, and you can turn
-them round. In the clean look they lie flat and have the same knobs.
+**LEVIATHAN**, the largest of the four synths. The jaws of its sea dragon open with the wobble, and every note is a light in the
+water. Each of the eleven instruments has a creature like it that hears what is played. In Red Chrome they are sculptures on boxes
+of steel, and you can turn them round. In the clean look they are drawn in lines, and the knobs are the same.
+
+![LEVIATHAN in Red Chrome: a box of scratched black steel with the skeleton of a sea dragon rising out of a tank of black water, beside it a red display with the wave that is heard, and ten chrome knobs in rings of light](docs/images/leviathan-red.webp)
+
+**BEHEMOTH**, another of them, with a wobble you can draw.
 
 ![BEHEMOTH in Red Chrome, turned a little to the side: a box of scratched black steel with the skull of a horned boar in the middle, red displays with its two waves, its filters and the curve of its wobble, and rows of chrome knobs in rings of light](docs/images/behemoth.webp)
 
@@ -326,13 +335,13 @@ None of it makes a sound, and none of it opens a microphone.
 
 | Folder | What is in it |
 |---|---|
-| `engine/` | The clock and everything that sounds. C++, no dependencies: the instruments (`heads.h`, `beasts.h`), the devices (`gear.h`, `gear2.h`), clips, pads and nodes, the song (`seq.h`, `song.h`), regions of notes (`lays.h`), knobs that move by themselves (`ride.h`), keys you play (`played.h`, `fingers.h`), the desk where two songs meet (`desk.h`) and the build you hold (`rise.h`). `bow.h` has the shapes of fades. `late.h` is the mixer for plug-ins that need time, `rest.h` has the tracks that sleep, `ice.h` and `chill.h` the frozen ones, `loud.h` and `balance.h` measure a mix. `sift.h` takes drums apart, `scribe.h` hears the notes in a sound, `smf.h` reads and writes MIDI files. `forge/` has the recipes of the app's own sounds, `shots.h` in it the siren and the horn |
+| `engine/` | The clock and everything that sounds. C++, no dependencies: the instruments (`heads.h`, `beasts.h`), the wavetable synth (`leviathan.h` and what it is made of: `levi.h`, `tables.h`, `warps.h`, `filters2.h`, `drive2.h`, `curves.h`, `smalls.h`), the calculated drums (`brontes.h`), the line of text both are kept in (`deep.h`), the devices (`gear.h`, `gear2.h`), clips, pads and nodes, the song (`seq.h`, `song.h`), regions of notes (`lays.h`), knobs that move by themselves (`ride.h`), keys you play (`played.h`, `fingers.h`), the desk where two songs meet (`desk.h`) and the build you hold (`rise.h`). `bow.h` has the shapes of fades. `late.h` is the mixer for plug-ins that need time, `rest.h` has the tracks that sleep, `ice.h` and `chill.h` the frozen ones, `loud.h` and `balance.h` measure a mix. `sift.h` takes drums apart, `scribe.h` hears the notes in a sound, `smf.h` reads and writes MIDI files. `forge/` has the recipes of the app's own sounds, `shots.h` in it the siren and the horn |
 | `host/` | The Mac app: speakers, Audio Units, samples, saving and the live link. `split.mm` takes a song apart on the graphics chip and `stems.mm` lays it out, `ride.mm` keeps automation, groups and sends, `takes.mm` what you play, `layers.mm` what a song looks like. `ears.mm` records sound, `comp.mm` puts takes together, `memory.mm` remembers the last two minutes. `cross.h` has regions that cross over and hits that are pinned to the beat. `ghost.mm` goes from one song to the next while both play, `crate.mm`, `decks.mm`, `cues.mm` and `booth.mm` are the crate and what two hands do with it, `endless.mm` and `evening.h` decide who comes next, and `way.mm` what follows a section. `bounce.mm`, `formats.mm` and `film.mm` write files, `midi.mm`, `controllers.mm` and `pulse.mm` are for MIDI files, controllers and the clock. `home.mm` keeps the settings, `history.mm` and `versions.mm` the way back, and `newer.mm` what a later version wrote into a song. `icon.icns` and `red.icns` are the two icons |
 | `web/` | The interface, one page: `index.html`. `film.html` is a second one that nobody sees. It draws the films. The table below is about `web/js/` |
-| `art/` | The Blender scripts that make the parts of Red Chrome (`iron.py`, `works.py` and `irons.py`, out of `rust.py` and `gothic.py`), the mouth, the jars and what is in them (`flesh.py`), the record player (`deck.py`), the keys (`bank.py`), the sculptures of the devices (`beasts.py`, `beasts2.py`) and the typefaces. `heads/` has the twenty-one heads and the chrome of the DJ page. `icon.py` makes the clean icon. `./art/make.sh` makes the parts again, `./art/stills.sh` the small pictures of the visuals |
+| `art/` | The Blender scripts that make the parts of Red Chrome (`iron.py`, `works.py` and `irons.py`, out of `rust.py` and `gothic.py`), the mouth, the jars and what is in them (`flesh.py`), the record player (`deck.py`), the keys (`bank.py`), the sculptures of the devices and the instruments (`beasts.py`, `beasts2.py`, `beasts3.py`) and the typefaces. `heads/` has the twenty-one heads and the chrome of the DJ page. `icon.py` makes the clean icon. `./art/make.sh` makes the parts again, `./art/stills.sh` the small pictures of the visuals |
 | `blender/` | The add-on for ChimeraMX and Blender |
 | `tests/` | `./tests/run.sh` checks everything that needs no window, `./tests/window.sh` uses the real one, at every size and in both looks. `./tests/memory.sh` weighs the page's memory over three and a half minutes on the Board. `node tests/manual.mjs` looks up in the source every key and every button that the manual names. They need Node 22 or newer |
-| `tools/` | `models.sh` fetches the nets that take songs apart. `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are, `ours.mjs` measures the app's own sounds and synths so that Auto Song can balance them. `pictures.sh` takes every picture of the manual and of this page anew, from made-up songs |
+| `tools/` | `models.sh` fetches the nets that take songs apart. `auto.mjs` writes Auto Songs to files, to measure many of them with `tests/song.mm`. `levels.mjs` evens out how loud the sounds of the devices are, `ours.mjs` measures the app's own sounds and synths so that Auto Song can balance them, `levibook.mjs` does it for LEVIATHAN's sounds. `pictures.sh` takes every picture of the manual and of this page anew, from made-up songs |
 | `docs/` | The [manual](docs/MANUAL.md), and the pictures |
 
 | `web/js/` | What is in it |
@@ -351,7 +360,8 @@ None of it makes a sound, and none of it opens a microphone.
 | Remix | `remix.js` composes the remixes, `newblood.js` has the band of the five newest, `remixer.js` knows all that the page can do and `lab.js` draws it, `jars.js` and `stempads.js` what else a stem can do, `sift.js`, `second.js` and `duet.js` the drums in pieces, two recipes in one song and two throats, `places.js` remembers which bars were used, `blend.js` shows how far one song has turned into the next |
 | DJ | `dj.js`, with `djpads.js`, `djmid.js`, `djmarks.js` and `djshots.js`. `faces.js` has the heads as pictures, `busts.js` alive |
 | Visuals and Film | `visuals.js`, `weird.js`, `five.js`, `lines.js`, `legion.js` and `deck.js` draw them. `vpage.js` is the page round them, `show.js`, `vfx.js`, `vhold.js` and `layer.js` have what goes over them, `vset.js` keeps it with the song, `tint.js` has the colors, `stills.js` the small pictures, and `even.js` holds back what flashes too often. `filming.js`, `film.js` and `cold.js` make a film |
-| Devices | `rack.js` and `gear3d.js`, with `figures.js` for the six newest |
+| Devices | `rack.js` and `gear3d.js`, with `figures.js` for the six newest devices. `poses3.js` moves the creatures of the instruments, `figs.js` draws them in lines, and `beasts.js` tells both what is played |
+| LEVIATHAN and the live drums | `levi.js` is the page, `levimod.js` its knobs and what moves them, `levicurve.js` the curves, `levitext.js` reads and writes the line of text a sound is kept in, `levidoor.js` joins it to the rest, `levibook.js` has the sounds. `brontes.js` is the page of a drum, `levikits.js` the drums and the kits |
 
 ## License
 
@@ -371,7 +381,7 @@ both stay their owner's. Bundled third-party pieces keep their own licenses: see
   ported from OOD Labs' public workspace (MIT).
 - **Logic Pro**: where things are, and the keys, from the tables in Apple's user guide. No code or artwork of Apple's is in
   here.
-- **The plug-ins of around 2008** are what the devices and the three synths look back to. They are our own work: no code,
+- **The plug-ins of around 2008** are what the devices and three of the synths look back to. They are our own work: no code,
   sounds or pictures of those are in here.
 - Modelled and rendered with [Blender](https://www.blender.org). The typefaces on the machines are the app's own; the rest is
   [Archivo](https://github.com/Omnibus-Type/Archivo), as in the rest of the Chimera family, and

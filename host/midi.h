@@ -15,7 +15,7 @@ inline std::string tempoWord(double v, int digits = 2) { char s[32]; std::snprin
 
 // ================================================================ out of the app
 // Tracks that play notes, or drums and pads. Regions of sound, loops and risers are no notes, and are in no MIDI file
-inline bool writesNotes(int type) { return type == T_HAMMER || type == T_MAW || type == T_PLUGIN || type == T_SERPENT || type == T_CLAW || type == T_HOLLOW || type == T_BREATH || type == T_BEHEMOTH || type == T_BASILISK || type == T_HARPY; }
+inline bool writesNotes(int type) { return type == T_HAMMER || type == T_MAW || type == T_PLUGIN || type == T_SERPENT || type == T_CLAW || type == T_HOLLOW || type == T_BREATH || type == T_BEHEMOTH || type == T_BASILISK || type == T_HARPY || type == T_LEVIATHAN; }
 // Is this track heard? A muted one isn't, nor one in a muted group; and with a solo somewhere only what is on solo (engine.h: process)
 inline bool isHeard(const Project &p, int s, const Crewed &five) {
   auto i = p.heads.find(s); if (i == p.heads.end()) return false; auto g = i->second.out >= 0 ? p.heads.find(i->second.out) : p.heads.end(); if (i->second.mute || i->second.off || five.hushed >> s & 1 || (g != p.heads.end() && (g->second.mute || g->second.off))) return false;
@@ -46,7 +46,7 @@ inline HeadM instrumentFor(const MidiPart &p, int root) {
   HeadM m = newHead(p.by ? p.by : p.drums() ? T_HAMMER : bass && many < 2 ? T_SERPENT : pad ? T_HOLLOW : T_CLAW); for (auto &t : m.letters) { t = Letter(); for (auto &l : t.lane) l.len = 16; } if (!p.name.empty()) m.name = nameTo(p.name, 40);
   const Reads r = readsOf(m); if (r.oct >= 0) { const Spec &s = typeInfo(m.type)->spec[r.oct]; m.par[(size_t)r.oct] = (float)octaveFor(p.n, root, (int)s.lo, (int)s.hi); } return m;
 }
-inline Into intoOf(const Project &p, const HeadM &m, const Section &z, int (*pad)(int, int)) { Into w; w.scale = z.scale; w.root = z.root; w.swing = p.swing; const Reads r = readsOf(m); w.oct = r.oct >= 0 && r.oct < (int)m.par.size() ? (int)m.par[(size_t)r.oct] : 4; w.one = m.type == T_SERPENT || m.type == T_BREATH || m.type == T_BEHEMOTH || m.type == T_BASILISK; if (hasPads(m.type)) w.lane = [t = m.type, pad](int k) { return pad(t, k); }; return w; }
+inline Into intoOf(const Project &p, const HeadM &m, const Section &z, int (*pad)(int, int)) { Into w; w.scale = z.scale; w.root = z.root; w.swing = p.swing; const Reads r = readsOf(m); w.oct = r.oct >= 0 && r.oct < (int)m.par.size() ? (int)m.par[(size_t)r.oct] : 4; w.one = oneVoice(m); if (hasPads(m.type)) w.lane = [t = m.type, pad](int k) { return pad(t, k); }; return w; }
 // Which of its eight patterns this one can go into: one that says the same, or one with nothing in it that no section plays. -1: they are all in use
 inline int letterRoom(const Project &p, int slot, HeadM &m, const Letter &t) {
   for (int l = 0; l < LETTERS; l++) if (!std::memcmp((const void *)&std::as_const(m.letters)[(size_t)l], (const void *)&t, sizeof(Letter))) return l;

@@ -1,0 +1,2 @@
+// orchard clean: the page of LEVIATHAN: four knobs, twelve small fields and the sea dragon on the left, two waves as rows of lines in the middle, sub, noise, two filters and the drive on the right
+await ready(); go('tracks'); await run(); await show({ loops: false, paneH: 500, pane: 'editor' }); window.__born('Gulper'); const h = await until(() => [...M.heads.values()].find(h => h.sound === 'Gulper')); M.sel = h.slot; S.sub[16] = 'sound'; await wait(300); await drop(8); M.sel = h.slot; await wait(1800); bye(); await wait(300); return done(h.name);

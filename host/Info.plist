@@ -4,8 +4,8 @@
   <key>CFBundleName</key><string>Chimera DAW</string>
   <key>CFBundleDisplayName</key><string>Chimera DAW</string>
   <key>CFBundleIdentifier</key><string>local.chimera.daw</string>
-  <key>CFBundleVersion</key><string>17</string>
-  <key>CFBundleShortVersionString</key><string>0.14.0</string>
+  <key>CFBundleVersion</key><string>18</string>
+  <key>CFBundleShortVersionString</key><string>0.15.0</string>
   <key>CFBundleExecutable</key><string>Chimera DAW</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>

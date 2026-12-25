@@ -1,0 +1,2 @@
+// own clean: the page of a calculated drum: its name and the one-eyed skull on the left, twenty-four knobs, the picture of the stroke, and the eight drums of the kit
+await ready(); go('tracks'); await run(); await show({ loops: false, paneH: 500, pane: 'editor' }); window.__born('First Thunder'); const h = await until(() => [...M.heads.values()].find(h => h.name === 'First Thunder')); M.sel = h.slot; S.sub[1] = 'sound'; await wait(300); await jump(sec('ROAR')); M.sel = h.slot; await wait(2200); bye(); await wait(400); return done(h.name);

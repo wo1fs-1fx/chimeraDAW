@@ -15,6 +15,7 @@ void Control::ridesTo(NSMutableDictionary *d, const HeadM &m) {
 // In the file a device is known by its place in the chain, 1 for the first: name tags are given out anew each time a song is opened (nameDevs). And a knob that came with a later version is only written once it has been turned
 static NSArray *then(NSArray *par, const Spec *s, int np, int was) { int n = (int)par.count; while (n > was && n <= np && std::fabs([par[(NSUInteger)n - 1] floatValue] - s[n - 1].def) < 1e-6) n--; return n == (int)par.count ? par : [par subarrayWithRange:NSMakeRange(0, (NSUInteger)n)]; }
 void Control::forFile(NSMutableDictionary *d, const HeadM &m) {
+  deepOut(d, m);
   auto place = [&](int dev) { for (size_t i = 0; i < m.rack.size(); i++) if (m.rack[i].id == dev) return (int)i + 1; return 0; }; if (const TypeInfo *t = typeInfo(m.type); t && m.type == T_NERVE) d[@"par"] = then(d[@"par"], t->spec, t->np, 13);
   if (NSArray *r = A(d[@"rack"]); r.count) { NSMutableArray *a = [NSMutableArray new]; for (NSDictionary *x in r) { const int ty = I(x[@"type"]), was = ty == DV_ANVIL ? 8 : ty == DV_SCALPEL ? 13 : 0; if (!was) { [a addObject:x]; continue; } NSMutableDictionary *y = [x mutableCopy]; y[@"par"] = then(x[@"par"], devInfo(ty)->spec, devInfo(ty)->np, was); [a addObject:y]; } d[@"rack"] = a; }
   if (NSArray *r = A(d[@"rides"]); r.count) { NSMutableArray *a = [NSMutableArray new]; for (NSArray *x in r) { const int dev = I(x[0]), at = dev ? place(dev) : 0; if (dev && !at) continue; [a addObject:@[@(at), x[1], x[2], x[3]]]; } d[@"rides"] = a; }

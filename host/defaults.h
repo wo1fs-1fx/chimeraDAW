@@ -2,6 +2,7 @@
 // head you add has something to play the moment it lands.
 #pragma once
 #include "model.h"
+#include "deep.h"
 #include "lays.h"
 
 namespace ch {
@@ -81,7 +82,11 @@ inline void stabs(HeadM &h) {                // a swarm of saws: stabs, a riff, 
   chord(4, "0/6! . . . . . . . . . . . 0/2 . . . | 1/6! . . . . . . . . . . . -2/2 . . .", {0, 4, 7}); chord(5, ". . 0/1 . . . 0/1 . . . 0/1 . . . 0/1 .", {0, 2, 4, 6});
   chord(6, "0/1! 0/1- 0/1 . 0/1! 0/1- 0/1 . 1/1! 1/1- 1/1 . 3/1! 2/1- 1/1 .", {0, 2, 4}); chord(7, "0/16! . . . . . . . . . . . . . . .", {0, 4, 7});
 }
-inline HeadM newHead(int type, int style = 0) { HeadM h = freshHead(type); patternsFor(h, style); if (type == T_BEHEMOTH || type == T_BASILISK) wobbles(h); if (type == T_HARPY) stabs(h); return h; }
+inline HeadM newHead(int type, int style = 0) {
+  const bool levi = type == T_LEVIATHAN; HeadM h = freshHead(type); patternsFor(h, levi ? 0 : style); if (type == T_BEHEMOTH || type == T_BASILISK || (levi && style != 1)) wobbles(h); if (type == T_HARPY || (levi && style == 1)) stabs(h);          // LEVIATHAN: lines for a sound with one voice, chords (style 1) for one with many, and for a horn that is two notes side by side, both of them (style 2)
+  if (levi && style == 2) for (auto &l : h.letters) { l.lane[1] = l.lane[0]; for (Step &q : l.lane[1].s) if (q.on) q.deg = (int8_t)(q.deg + 1); }
+  if (levi) for (auto &l : h.letters) for (auto &n : l.lane) for (Step &q : n.s) q.flags &= ~(15 << 2);          // its sounds move as fast as they were made to: a note has a speed of its own only once somebody gives it one
+  return h; }
 
 inline Section makeSection(const char *name, int bars, Kind k, const char *letters, std::array<float, 8> a, std::array<float, 8> b, int omen, Hand hand, int fill = -1) {
   Section s; std::snprintf(s.name, sizeof s.name, "%s", name); s.bars = (int16_t)bars; s.kind = (uint8_t)k; for (int i = 0; letters[i] && i < USERHEADS; i++) s.letter[i] = letters[i] == '-' ? -1 : (int8_t)(letters[i] - 'A'); for (int i = 0; i < MACROS; i++) { s.mac[i] = a[i]; s.end[i] = b[i]; }
@@ -123,7 +128,7 @@ inline HeadM pluginPart(const std::string &name, const std::string &maker, uint3
 }
 
 // The devices of a track, made and put on its head before anybody hears it
-inline void rackOn(Head &h, const HeadM &m, double sr) { h.curve = m.curve; int at = 0; for (auto &x : m.rack) if (Device *d = makeDevice(x.type, x.id, (float)sr)) { d->place = at++; for (int i = 0; i < d->np && i < (int)x.par.size(); i++) d->set(i, x.par[(size_t)i]); d->snap(); d->steps = x.steps; d->on = x.on; d->mix = x.on ? 1.f : 0.f; if (!h.rack.add(d)) delete d; } }
+inline void rackOn(Head &h, const HeadM &m, double sr) { h.curve = m.curve; if (Thing *d = deepFor(m, true)) delete h.wear(d); int at = 0; for (auto &x : m.rack) if (Device *d = makeDevice(x.type, x.id, (float)sr)) { d->place = at++; for (int i = 0; i < d->np && i < (int)x.par.size(); i++) d->set(i, x.par[(size_t)i]); d->snap(); d->steps = x.steps; d->on = x.on; d->mix = x.on ? 1.f : 0.f; if (!h.rack.add(d)) delete d; } }
 // Hand a whole project to a running engine. Nothing stops: heads come in on the next bar.
 inline void pushHead(Engine &e, int slot, const HeadM &m, Head *h, const Project *p = nullptr, const GetSample &get = {}) {
   h->slot = slot; int np = std::min(h->np, (int)m.par.size()); for (int i = 0; i < np; i++) { h->set(i, m.par[i]); h->base[i] = h->want[i]; h->nrm[i] = normOf(h->spec[i], h->base[i]); h->val[i] = h->base[i]; }

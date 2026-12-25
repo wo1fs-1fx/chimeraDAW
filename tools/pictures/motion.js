@@ -1,0 +1,2 @@
+// orchard clean: the page Motion of LEVIATHAN: the envelope of a note, the curve of its first LFO, and under it the notes of the bar and how fast each of them moves
+await ready(); go('tracks'); await run(); await show({ loops: false, paneH: 500, pane: 'editor' }); window.__born('Kraken Pipe'); const h = await until(() => [...M.heads.values()].find(h => h.sound === 'Kraken Pipe')); M.sel = h.slot; S.sub[16] = 'motion'; await wait(300); await drop(8); M.sel = h.slot; await wait(1800); bye(); await wait(300); return done(h.name);

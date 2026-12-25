@@ -1,6 +1,6 @@
 // What each device looks like: where its knobs are, what is printed on it, what its display shows, and what its sculpture does when the
 // music goes through it. gear3d.js draws all of it, rack.js lets you use it. The sounds that come with each one are in sounds.js.
-import { M, spec } from './net.js'; import { C, clamp, mix, spell, SK } from './kit.js'; import { G3, posed, along, stretch } from './gear3d.js'; import { T, MAIN, beatsOf, stepsOf, hexOf, drawnAt, wob } from './viz.js'; export { beatsOf, stepsOf, hexOf, drawnAt } from './viz.js'; import { figure } from './figures.js'; export const SPINE = .44; /* how far down RIBCAGE's display its spine lies: rack.js draws ribs with the same number */
+import { PLACE, SIZE } from './poses3.js'; import { M, spec } from './net.js'; import { C, clamp, mix, spell, SK } from './kit.js'; import { G3, posed, along, stretch } from './gear3d.js'; import { T, MAIN, beatsOf, stepsOf, hexOf, drawnAt, wob } from './viz.js'; export { beatsOf, stepsOf, hexOf, drawnAt } from './viz.js'; import { figure } from './figures.js'; export const SPINE = .44; /* how far down RIBCAGE's display its spine lies: rack.js draws ribs with the same number */
 export const DV = { HOOF: 1, CERBERUS: 2, GULLET: 3, LUNG: 4, SHRAPNEL: 5, GOAT: 6, VISE: 7, OUROBOROS: 8, ANVIL: 9, SCALPEL: 10, RELIC: 11, WINGS: 12, SPASM: 13, RIBCAGE: 14, SPIRE: 15, CHOIR: 16, TRIPTYCH: 17, CATACOMB: 18 };
 export const SHARDS = ['Clean', 'Stutter', 'Roll', 'Reverse', 'Tape Stop', 'Half Speed', 'Crush', 'Chop', 'Rise', 'Fall', 'Close', 'Ring', 'Metal', 'Freeze', 'Earlier', 'Silence'], TEETH = ['Tube', 'Clip', 'Fuzz', 'Fold', 'Rectify', 'Tape', 'Crush', 'Shred'];
 
@@ -36,11 +36,15 @@ export const LAYOUT = {
   head: { w: 330, h: 320, name: [22, 38, 22], lcds: [[22, 54, 286, 124]], knobs: [], trim: [[96, 296, 138, 12, 'fins']] },
   plug: { w: 250, h: 320, name: [22, 38, 18], lcds: [[22, 54, 206, 92]], knobs: [], btns: [['open', 125, 214, 'OPEN']], trim: [[56, 280, 138, 16, 'fins']] },
 };
+// An instrument that has a creature (poses3.js) shows it beside its display: the box without one, and room for the creature at its left. at: how far to the right the display and the knobs stand
+const beside = (k, w, at, knobs = []) => { const [x, y, rx, ry] = PLACE[k]; return { w, h: 320, at, name: [at + 22, 38, 22], lcds: [[at + 22, 54, 286, 124]], knobs, trim: [[at + 96, 296, 138, 12, 'fins']], art: { mesh: k, x, y, rx, ry, k: SIZE[k] } }; };
+for (const k of ['hammer', 'brontes', 'serpent', 'claw', 'hollow', 'breath', 'omen', 'maw']) LAYOUT['by ' + k] = beside(k, 540, 210); LAYOUT['by leviathan'] = beside('leviathan', 740, 410, row(['warpa', 'reso', 'sub', 'width', 'room'], 88, 66, 250)); for (const k of ['basilisk', 'harpy']) LAYOUT[k].art.k = SIZE[k];
+const BY = { [T.SERPENT]: 'by serpent', [T.CLAW]: 'by claw', [T.HOLLOW]: 'by hollow', [T.BREATH]: 'by breath', [T.OMEN]: 'by omen', [T.MAW]: 'by maw', [T.LEVIATHAN]: 'by leviathan', [T.BEHEMOTH]: 'behemoth', [T.BASILISK]: 'basilisk', [T.HARPY]: 'harpy' }; export const plainBox = key => key === 'head' || key.startsWith('by ');          // its display shows what the track plays, and its knobs are the five that matter most
 const MESH = { knob: ['knob', 20, 25], big: ['knob_big', 38, 46], small: ['knob_small', 12, 15], sel: ['selector', 17, 22], btn: ['button', 18, 18] };
 export const seatOf = (r, kind) => r * MESH[kind][2] / MESH[kind][1]; export const meshOf = kind => MESH[kind][0]; export const sizeOf = (r, kind) => r / MESH[kind][1];
 // which layout a track's instrument has, and which of its knobs are on it
-export const keyOfHead = h => ({ [T.BEHEMOTH]: 'behemoth', [T.BASILISK]: 'basilisk', [T.HARPY]: 'harpy' })[h.type] ?? 'head';
-export const headKnobs = h => { const s = spec(h), keys = h.type === T.PLUGIN ? [8, 9, 10, 11, 12].filter(i => i < s.length) : (MAIN[h.type] ?? []).map(k => s.findIndex(q => q.key === k)).filter(i => i >= 0); return keys.map((p, i) => [p, 49 + i * 58, 236, 15, s[p].kind === 'f' || s[p].kind === 'i' ? 'knob' : 'sel']); };
+export const keyOfHead = h => h.type === T.HAMMER ? h.deep ? 'by brontes' : 'by hammer' : BY[h.type] ?? 'head';
+export const headKnobs = h => { const s = spec(h), keys = h.type === T.PLUGIN ? [8, 9, 10, 11, 12].filter(i => i < s.length) : (MAIN[h.type] ?? []).map(k => s.findIndex(q => q.key === k)).filter(i => i >= 0); const L = LAYOUT[keyOfHead(h)], at = L.at ?? 0; return [...L.knobs, ...keys.map((p, i) => [p, at + 49 + i * 58, 236, 15, s[p].kind === 'f' || s[p].kind === 'i' ? 'knob' : 'sel'])]; };
 
 // ---------------------------------------------------------------- what is printed on a face: once for every kind, then it is a picture
 const INK = '#c3bcb8', FAINT = '#8b817c', PX = 2.5;

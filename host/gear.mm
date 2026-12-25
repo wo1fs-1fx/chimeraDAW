@@ -29,7 +29,7 @@ void Control::shed(Head *h) { auto off = [&](Device *x) { if (auto g = gear.find
 
 // From one chain to another, while it plays: only what differs is said. A head that is still waiting for its place gets its chain with it
 void Control::rackTo(int s, const HeadM &was, const HeadM &now) {
-  if (waiting.count(s) || (s < USERHEADS && !placed.count(s))) return; if (was.curve != now.curve) { Cmd k = cmd(C_CURVE, s); k.u = now.curve; send(k); }
+  if (waiting.count(s) || (s < USERHEADS && !placed.count(s))) return; if (was.curve != now.curve) { Cmd k = cmd(C_CURVE, s); k.u = now.curve; send(k); } if (was.deep != now.deep) sendDeep(s, true);
   auto find = [](const std::vector<DevM> &v, const DevM &x) -> const DevM * { for (auto &y : v) if (y.id == x.id && y.type == x.type) return &y; return nullptr; };
   for (auto &x : was.rack) if (!find(now.rack, x)) { send(cmd(C_DEV, s, DD_REMOVE, x.id)); gear.erase(x.id); }
   for (size_t i = 0; i < now.rack.size(); i++) if (const DevM *w = find(was.rack, now.rack[i]); w && (size_t)(w - was.rack.data()) != i) send(cmd(C_DEV, s, DD_MOVE, now.rack[i].id, (float)i));

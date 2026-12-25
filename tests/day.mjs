@@ -11,7 +11,7 @@ export const odd = (a, b, skip = () => false, at = '', out = []) => {
 };
 export const say = (l, n = 4) => l.slice(0, n).map(([w, a, b]) => `${w}: ${short(a)} / ${short(b)}`).join('  |  ') + (l.length > n ? `  (${l.length} places)` : ''), short = v => v === undefined ? 'nothing' : (JSON.stringify(v) ?? String(v)).slice(0, 90);
 // What is no step of Undo, and stays as it is now: the name of the song and what goes with its file, what is muted, soloed and switched off, where things lie on the Board, the cycle, how Launch waits, how the window is laid out, the remixes there have been
-export const STAYS = /^(title|named|quant|follow|cyc|c0|c1|ui|vis|takes|life|path|unsaved|record|laid|thrown|truly|parts\.m)$|^heads\[\d+\]\.(mute|solo|off|x|y)$/;
+export const STAYS = /^(title|as|named|quant|follow|cyc|c0|c1|ui|vis|takes|life|path|unsaved|record|laid|thrown|truly|parts\.m)$|^heads\[\d+\]\.(mute|solo|off|x|y)$/;
 
 // A second window: the page's own copy of the song (web/js/net.js), kept up to date by nothing but what the app says on the way. Another one is made from the whole song at the end, and the two have to be the same
 const page = async (port, n) => {

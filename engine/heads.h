@@ -31,7 +31,7 @@ constexpr int P_BUS = 60;                     // what a head sends to A and to B
   {"duck", "Duck", 'f', duck, 0, 1, "%", false, nullptr, -1, 0, -1, 0, "How far it dips under each kick, or under a track it listens to"}, \
   {"lowcut", "Low Cut", 'f', lowcut, 20, 2000, "Hz", true, nullptr, -1, 0, -1, 0, "Makes room underneath for the bass and the kick"}
 
-enum HeadType { T_NONE, T_HAMMER, T_SERPENT, T_CLAW, T_HOLLOW, T_BREATH, T_OMEN, T_LOOP, T_PLUGIN, T_NERVE, T_TRACK, T_MAW, T_BEHEMOTH, T_BASILISK, T_HARPY, T_GROUP, T_ECHO = 20, T_SPACE, T_GLITCH, T_OUT, T_A, T_B };
+enum HeadType { T_NONE, T_HAMMER, T_SERPENT, T_CLAW, T_HOLLOW, T_BREATH, T_OMEN, T_LOOP, T_PLUGIN, T_NERVE, T_TRACK, T_MAW, T_BEHEMOTH, T_BASILISK, T_HARPY, T_GROUP, T_LEVIATHAN, T_ECHO = 20, T_SPACE, T_GLITCH, T_OUT, T_A, T_B };
 
 // ---------------------------------------------------------------- what the clock hands every head for one buffer
 struct Timeline {
@@ -80,8 +80,8 @@ struct Head {
 
   float com[MAXCH][P_OWN] = {};              // the six every head has, in every chunk of this buffer
   Play play;                                 // what is done with its notes before it hears them
-  bool tunes() const { return type == T_SERPENT || type == T_CLAW || type == T_HOLLOW || type == T_BREATH || type == T_PLUGIN || type == T_BEHEMOTH || type == T_BASILISK || type == T_HARPY; }          // it plays notes, so chords and arpeggios mean something to it
-  bool alone() const { return type == T_SERPENT || type == T_BREATH || type == T_BEHEMOTH || type == T_BASILISK; }          // and it has one voice
+  bool tunes() const { return type == T_SERPENT || type == T_CLAW || type == T_HOLLOW || type == T_BREATH || type == T_PLUGIN || type == T_BEHEMOTH || type == T_BASILISK || type == T_HARPY || type == T_LEVIATHAN; }          // it plays notes, so chords and arpeggios mean something to it
+  bool alone() const { return type == T_SERPENT || type == T_BREATH || type == T_BEHEMOTH || type == T_BASILISK || (type == T_LEVIATHAN && single()); }          // and it has one voice
   Play way() const { Play p = play; if (!p.arp && alone()) p.chord = p.strum = 0; return p; }          // how its notes are played: of a chord struck at one go an instrument with one voice would be left with the highest note, so it keeps the one you wrote. One after the other it plays them all
   RideSet *ride = nullptr; Rider rider; bool leap = true, leapt = false;       // the lanes that turn its knobs and those of its devices. leap: the song starts, or this is new, so whatever has a lane is where the lane says at once, and the first hit isn't heard through a fader that is still on its way. leapt: that is so in this buffer
   float bus[2] = {0, 0}, lastBus[2] = {0, 0}; int out = -1, to = -1; float loud = 0; uint64_t took = 0; std::vector<float> K = std::vector<float>(2 * MAXF);          // how much goes to A and to B. out: the group it plays into, -1 the mix; to: where it is about to go. K: its bare sound, if a device on another track listens to it
@@ -107,6 +107,7 @@ struct Head {
   virtual void release(int midi) {}          // let go of one key (live playing)
   virtual void kill(int midi) { release(midi); }                             // stop it, whatever it is in the middle of
   virtual Thing *take(Thing *n, double p, double bpf, double moved) { return n; }                       // new clips or pads, p beats into the song. Hands back what it can't use
+  virtual Thing *wear(Thing *n) { return n; } virtual bool single() const { return false; } virtual void turned(int) {}          // wear: a deep sound, or a kit of calculated drums. Hands back what nobody reads any more. single: it is switched to one voice. turned: a hand has moved this knob
   virtual Thing *retired() { return nullptr; }                                                          // clips or pads nothing is reading any more
   virtual int group(int lane) const { return 0; }                                                       // pads that cut each other off share one
   virtual uint8_t twice() const { return 0; } virtual uint8_t plain() const { return 0; }              // lanes that may double up when the song gets denser; lanes that play exactly what you wrote
@@ -654,6 +655,8 @@ struct Nerve : Head { void run(const Timeline &t) override { for (int c = 0; c <
 
 }  // namespace ch
 #include "beasts.h"
+#include "leviathan.h"
+#include "brontes_head.h"
 namespace ch {
 
 // ================================================================ the fixed heads: echo, space, glitch, out
@@ -716,7 +719,7 @@ struct TypeInfo { int type; const char *name, *title, *what; const Spec *spec; i
 inline const TypeInfo *typeInfo(int t) {
 #define CH_T(id, nm, ti, wh, sp, gr) {id, nm, ti, wh, sp, (int)(sizeof(sp) / sizeof(Spec)), gr}
   static const TypeInfo T[] = {
-      CH_T(T_HAMMER, "hammer", "HAMMER", "Drums", SP_HAMMER, 0), CH_T(T_SERPENT, "serpent", "SERPENT", "Bass", SP_SERPENT, 1), CH_T(T_CLAW, "claw", "CLAW", "Lead and arps", SP_CLAW, 2),
+      CH_T(T_HAMMER, "hammer", "HAMMER", "Drums", SP_HAMMER, 0), {T_LEVIATHAN, "leviathan", "LEVIATHAN", "Wavetable synth", leviSpec().data(), (int)leviSpec().size(), 1}, CH_T(T_SERPENT, "serpent", "SERPENT", "Bass", SP_SERPENT, 1), CH_T(T_CLAW, "claw", "CLAW", "Lead and arps", SP_CLAW, 2),
       CH_T(T_HOLLOW, "hollow", "HOLLOW", "Pads and chords", SP_HOLLOW, 2), CH_T(T_BREATH, "breath", "BREATH", "Air and noise", SP_BREATH, 3), CH_T(T_OMEN, "omen", "OMEN", "Risers and impacts", SP_OMEN, 3),
       CH_T(T_LOOP, "loop", "LOOP", "One loop, cut by steps", SP_LOOP, 2), CH_T(T_TRACK, "track", "AUDIO", "Clips on the timeline", SP_TRACK, 2), CH_T(T_MAW, "maw", "MAW", "Sampler, eight pads", SP_MAW, 2), CH_T(T_NERVE, "nerve", "NERVE", "Moves other knobs", SP_NERVE, 3),
       CH_T(T_BEHEMOTH, "behemoth", "BEHEMOTH", "Wavetable wobble bass", SP_BEHEMOTH, 1), CH_T(T_BASILISK, "basilisk", "BASILISK", "FM growls and talking basses", SP_BASILISK, 1), CH_T(T_HARPY, "harpy", "HARPY", "Supersaws and hoovers", SP_HARPY, 2), CH_T(T_ECHO, "echo", "ECHO", "Tape and stereo delay", SP_ECHO, 3),
@@ -727,7 +730,7 @@ inline const TypeInfo *typeInfo(int t) {
 }
 inline Head *makeHead(int type, float sr) {
   const TypeInfo *i = typeInfo(type); if (!i) return nullptr; Head *h = nullptr;
-  switch (type) { case T_HAMMER: h = new Hammer; break; case T_SERPENT: h = new Serpent; break; case T_CLAW: h = new Claw; break; case T_HOLLOW: h = new Hollow; break; case T_BREATH: h = new Breath; break; case T_OMEN: h = new Omen; break; case T_LOOP: h = new Loop; break; case T_TRACK: h = new Track; break; case T_MAW: h = new Maw; break; case T_NERVE: h = new Nerve; break; case T_BEHEMOTH: h = new Behemoth; break; case T_BASILISK: h = new Basilisk; break; case T_HARPY: h = new Harpy; break; default: h = new Fixed; }
+  switch (type) { case T_HAMMER: h = new Brontes; break; case T_LEVIATHAN: h = new Leviathan; break; case T_SERPENT: h = new Serpent; break; case T_CLAW: h = new Claw; break; case T_HOLLOW: h = new Hollow; break; case T_BREATH: h = new Breath; break; case T_OMEN: h = new Omen; break; case T_LOOP: h = new Loop; break; case T_TRACK: h = new Track; break; case T_MAW: h = new Maw; break; case T_NERVE: h = new Nerve; break; case T_BEHEMOTH: h = new Behemoth; break; case T_BASILISK: h = new Basilisk; break; case T_HARPY: h = new Harpy; break; default: h = new Fixed; }
   h->setup(type, i->spec, i->np, sr); return h;
 }
 

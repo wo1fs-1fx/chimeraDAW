@@ -1,6 +1,6 @@
 # The ChimeraDAW manual
 
-For version 0.14.0. [Back to the front page](../README.md).
+For version 0.15.0. [Back to the front page](../README.md).
 
 Open the app for the first time and it plays. The song is called "Three Heads" and is there to be taken apart. Over it lies a sheet that asks what you would like to do. Nothing can go wrong here: Space stops the music and starts it again, Command Z takes back what you did last, and when you rest the pointer on something, a note says what it does.
 
@@ -970,7 +970,7 @@ Choose a track that plays notes, and the pattern it plays is underneath, beside 
 
 | Do this | And this happens |
 |---|---|
-| **Kit** | Another kit plays the same pattern: one of ours, or the drums the app calculates as it goes |
+| **Kit** | Another kit plays the same pattern: one of ours, or one that is [calculated as it plays](#drums-that-are-calculated) |
 | **Grooves**, **Fill**, **Humanize** | A whole beat to start from, a fill for the end, or a looser hand |
 | Click the name of a drum | You hear it, and the lane at the bottom is about it: **Velocity**, **Chance**, **Note Repeat**, **Start Offset**, and for a drum with a sample of its own also **Note** and **Gate** |
 | **−** and **+** over that lane | So many hits of this drum, spread evenly over its row |
@@ -980,7 +980,27 @@ Choose a track that plays notes, and the pattern it plays is underneath, beside 
 | Below the steps, or under the tab **Drum** | What the chosen drum is made of: **Drum**, the sound that is built in, a **Sample** of yours, or **Both** |
 | Drop a drum loop on the track | It asks: the loop takes the place of one drum, or the app finds the kick, the snare and the hats in it and writes down what they play |
 
-**The sampler.** It has eight pads. Drop a loop on it and choose **Slice it across the pads**: it is cut at its hits, at equal lengths or at each beat, and pattern A plays it as it was. B to H put it back together differently. Or put a different sound on each pad. A pad can play once, for as long as the note, or round and round. It can keep its pitch when the tempo changes, go backwards, cut off the pads of its group, and duck the other tracks. Move a cut or slice it again, and the patterns you changed stay as you left them. If the other pads have sounds of their own, it asks first. **Sample What You Just Heard…** in the menu of a pad [cuts a sound out of the last two minutes](#sample-that) and puts it there.
+### Drums that are calculated
+
+![The page of a calculated drum: on the left its name and a one-eyed skull with lightning between its teeth, in the middle twenty-four knobs, on the right a picture of the stroke, and below it the eight drums of the kit](images/thunder.webp)
+
+There is no recording in these. Every stroke is worked out while it plays, so you can turn anything about a drum in the middle of a beat, and a soft stroke is really a softer one. Choose **Live Drums** under **New Track…** to begin with one, or change a drum track you have with **Kit**.
+
+| Do this | And this happens |
+|---|---|
+| **Kit**, under **Calculated Live** | **First Thunder** is tight and dry, for two-step. **Far Thunder** has a long kick and a wide, thin snare, for half-time. **Dry Thunder** is for rollers, **Second Thunder** for broken beats. Your pattern stays |
+| The name of the drum, or **‹** and **›** beside it | Another drum in this place, out of forty-two |
+| **Tune**, **Dive** and **Fall** | How low the stroke ends, how far it falls on the way there, and how fast |
+| **Knock** and **Snap** | How hard it begins |
+| **Noise**, **Color** and **Tail** | The hiss in it: how much, how bright, how long |
+| **And the rest** | Twelve more knobs. In a low window they are behind **More…** |
+| **Drive**, **Crush** and **Room** | These three are for the whole kit |
+
+The picture shows the stroke as it is: the line is the pitch as it falls, the pale shape the body, the colored one the noise.
+
+### The sampler
+
+It has eight pads. Drop a loop on it and choose **Slice it across the pads**: it is cut at its hits, at equal lengths or at each beat, and pattern A plays it as it was. B to H put it back together differently. Or put a different sound on each pad. A pad can play once, for as long as the note, or round and round. It can keep its pitch when the tempo changes, go backwards, cut off the pads of its group, and duck the other tracks. Move a cut or slice it again, and the patterns you changed stay as you left them. If the other pads have sounds of their own, it asks first. **Sample What You Just Heard…** in the menu of a pad [cuts a sound out of the last two minutes](#sample-that) and puts it there.
 
 ## Recording
 
@@ -1328,13 +1348,41 @@ They are our own, in the spirit of what is on the right. None of its code, sound
 
 ## Synths and plug-ins
 
-**New Track…** in the menu **Track** has them all, and so has **New Track** on the Board. Three synths of ours are in the spirit of those years, too:
+**New Track…** in the menu **Track** has them all, and so has **New Track** on the Board. Four synths are ours, three of them in the spirit of those years:
+
+- **LEVIATHAN**, the largest: waves that change their shape while a note sounds, and nearly every knob can be moved by something else. [More about it below](#leviathan).
 
 - **BEHEMOTH**, for wobble basses: two waves that change shape, two filters, and a wobble you can draw. If you remember Massive, you know where to start.
 - **BASILISK**, for growls and talking basses: four sines that twist each other, as in FM8.
 - **HARPY**, for stacks of saws, hoovers and trance gates.
 
 **Every note can wobble at its own speed.** Right-click a note in the piano roll, or choose **Wobble** under it and draw.
+
+### LEVIATHAN
+
+![The page of LEVIATHAN: on the left four knobs, twelve small fields to drag from and a sea dragon, in the middle two waves as rows of lines, on the right the sub, the noise, two filters and the drive between them](images/leviathan.webp)
+
+A new one begins with the sound **Gulper** and plays at once. **‹** and **›** go to the next of its thirty-two sounds, and a click on the name lists them all. Most are basses. They are about equally loud, so you can choose with your ears.
+
+Its two waves, **A** and **B**, are read from tables: sixteen waves, one behind the other. The bright line is the one you hear, and **Position** moves through them. There are thirty-six tables. After that come a sub that stays clean, a noise, two filters with a drive between them, and five effects.
+
+| Do this | And this happens |
+|---|---|
+| Turn the four knobs at the top left | The sound changes in the ways that matter most: **Open**, **Dirt**, **Wide**, and one that is different for each |
+| Drag **LFO 1**, or another of the small fields below them, onto a knob | From now on it moves that knob. The dot at the edge says how far: drag it for more or less, double-click it to end it |
+| Drag the point in a filter | Sideways the cutoff, up and down the resonance |
+| Click the letter of a wave, or the name over a block | That part in full. Escape goes back |
+| **A** and **B** beside **Save** | Two versions of the sound, to compare |
+| The dice | A little different, by chance |
+| **Save** | It joins [your patches](#patches) |
+
+**Motion** has the envelopes and the LFOs as curves:
+
+![The page Motion: on the left the envelope of a note, on the right a curve that moves the sound in quarters, and under it a strip with the notes of the bar and how fast each of them moves](images/motion.webp)
+
+Click to set a point, drag it, double-click to take it away. Drag the small dot between two points to bend the way. The strip under the curve is the bar that plays, note by note: drag a note up, and it moves faster, drag on sideways, and the next ones do the same.
+
+**Effects** belong to the sound: Tone, Bite, Squeeze, Chorus and Room. The [devices](#devices) of the track come after them. **Matrix** lists what moves what, and **Notes** is the [piano roll](#piano-roll).
 
 **Serum, Serum 2, and any other Audio Unit.** What is on this Mac works in here as well:
 
@@ -1357,7 +1405,7 @@ Every strip of [the mixer](#the-mixer) takes up to four Audio Unit effects: the 
 
 ### Patches
 
-A patch is an instrument with everything that makes its sound: its knobs, its devices, what NERVE turns on it, its arpeggio, its fader, pan and sends. **Patches…** in the menu **Track** (**Y**) opens them beside the chosen track. There are thirty of ours in **Drums**, **Bass**, **Leads**, **Keys**, **Pads** and **Effects**, everything Auto Song plays, and yours. A click puts one on the track and the song plays on, so the next click tries the next one. The arrow keys do the same. When the song stands still, you hear one note of it.
+A patch is an instrument with everything that makes its sound: its knobs, its devices, what NERVE turns on it, its arpeggio, its fader, pan and sends. **Patches…** in the menu **Track** (**Y**) opens them beside the chosen track. There are more than sixty of ours in **Drums**, **Bass**, **Leads**, **Keys**, **Pads** and **Effects**, everything Auto Song plays, and yours. A click puts one on the track and the song plays on, so the next click tries the next one. The arrow keys do the same. When the song stands still, you hear one note of it.
 
 - **What the track plays stays:** its notes, its regions, its color, its group and the automation of its fader, pan and sends. The automation of a knob the new instrument doesn't have goes, and the app says so.
 - **The ones under Effects:** they have no instrument, only devices and a mix. Put them on a track with recordings, on a group, or on any other track.
@@ -1384,7 +1432,7 @@ Command 2 shows the same song as a patch. Every track is a module, the sound run
 
 ### Modules
 
-Ours are HAMMER (drums), SERPENT (bass), CLAW (leads and arps), HOLLOW (pads and chords), BREATH (air and noise), OMEN (risers and impacts), MAW (the sampler), LOOP (cuts up a loop), the [three wobbling synths](#synths-and-plug-ins), and **NERVE**, which makes no sound. It moves the knobs of the others. Drag one of its jacks onto a knob: three LFOs, a climb, random steps, a slow drift, the kick, or a follower of what sounds. For a knob of a device, right-click the knob and choose **Moved by NERVE…**.
+Ours are HAMMER (drums), SERPENT (bass), CLAW (leads and arps), HOLLOW (pads and chords), BREATH (air and noise), OMEN (risers and impacts), MAW (the sampler), LOOP (cuts up a loop), our [four synths](#synths-and-plug-ins), and **NERVE**, which makes no sound. It moves the knobs of the others. Drag one of its jacks onto a knob: three LFOs, a climb, random steps, a slow drift, the kick, or a follower of what sounds. For a knob of a device, right-click the knob and choose **Moved by NERVE…**.
 
 ECHO, SPACE, GLITCH and OUT stand on the right in every song: the two effects all tracks can send to, the fills at the end of a section, and the way out.
 
@@ -1581,7 +1629,7 @@ Choose one, and change what you like about it: the visual, the shape, the length
 
 ## Saving
 
-The song saves itself every twenty seconds while you work, and Command S keeps it in a file of its own. When a new song takes the place of one you haven't saved, a copy goes to `Music/Chimera DAW/Kept songs`.
+The song saves itself every twenty seconds while you work, and Command S keeps it in a file of its own. A song is called what its file is called. If you type another name at the top, it keeps that one, until you give the file a new name. When a new song takes the place of one you haven't saved, a copy goes to `Music/Chimera DAW/Kept songs`.
 
 If the last song can't be read when the app starts, it opens as it was the time before, and the damaged file is kept.
 
@@ -1590,7 +1638,7 @@ A song file holds everything but the sounds themselves: it knows which of your s
 How a song looks is in its file. A picture or a film of your own isn't: the song only knows which one it was, and the copy stays on this Mac.
 
 - **From a newer version:** the song opens here, too. What this version doesn't know stays in it, and is there again when you go back to the newer one. A track of a new kind has its row and is silent. You can move, rename, copy and delete it.
-- **To an older version:** 0.13 opens a song of 0.14 and plays it. But once it is saved there, its markers, takes, regions of notes, patches, colors and frozen tracks are gone, and all plug-ins behind the first. So save it there under another name.
+- **To an older version:** 0.14 opens a song of 0.15 and plays it, with **BEHEMOTH** in the place of **LEVIATHAN**, and the drums that are built in instead of the live ones. When the song comes back here, both are as they were. 0.13 opens it, too. But once it is saved there, its markers, takes, regions of notes, patches, colors and frozen tracks are gone, and all plug-ins behind the first. So save it there under another name.
 
 ### Earlier versions
 

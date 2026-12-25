@@ -4,6 +4,7 @@
 // Known are the keys in KNOWN below, and all that this version writes for the same thing, whether they are in the list or not (Learning). So a key somebody forgets to add there does no harm.
 // Keys that begin with the letter 1 (U+0001) are our own. They hold entries of a list that can't be read, with their places: \1rack, devices nobody knows, and \1rides and \1cables, what turns their knobs; \1nodes; \1sec and \1heads, sections and tracks there is no room for.
 #import "control.h"
+#import "deep.h"
 #import "util.h"
 
 namespace ch {
@@ -15,9 +16,9 @@ static bool learning = false; Learning::Learning() { learning = true; } Learning
 static NSSet<NSString *> *known(Whose w) {
   static NSArray<NSSet *> *all; static dispatch_once_t once; dispatch_once(&once, ^{
     NSArray *KNOWN = @[
-      @"chimera title named bpm swing quant follow cyc c0 c1 nodes nodesOn heads sec ui fresh maker body remix takes form path unsaved record laid thrown truly bare life markers vis parts way",          // the song
+      @"chimera title named bpm swing quant follow cyc c0 c1 nodes nodesOn heads sec ui fresh maker body remix takes form path unsaved record laid thrown truly bare life markers vis parts way as",          // the song
       @"id name bars kind hand omen scale root fill letter mac end tempo next",          // a section
-      @"slot type name par letters cables mute solo x y ord rack sound curve crew part made patch dress wear gave au spec learn lost clips fresh in pads regs insert insertOff fx plugs off ice sample rides bus out heed ink sign hide worn feel",          // a track
+      @"slot type name par letters cables mute solo x y ord rack sound curve deep levi crew part made patch dress wear gave au spec learn lost clips fresh in pads regs insert insertOff fx plugs off ice sample rides bus out heed ink sign hide worn feel",          // a track
       @"id s at len f n off bpm g p fi fo lp rv mu sy l lk ci co xf pins file tk ~",          // a region. ~: its ticket, which is only for a window
       @"i f n a b bpm g pan p at de to mo ch fr sy rv mu pu k file fresh ~",          // a pad
       @"id type on par st pre", @"id kind move on x y r amt tone size ang beats pulse path", @"id s at name ~",          // a device, a node, a marker
@@ -48,21 +49,23 @@ static id inside(NSDictionary *d, NSString *k, Whose w) {
   if (w == W_TRACK && [k isEqual:@"letters"]) { NSMutableDictionary *o = nil; int l = 0; for (id x in A(v)) { int n = 0; for (id y in A(x)) { if (l < ALL_LETTERS && n < LANES) if (NSDictionary *z = leftOver(O(y), W_LANE)) { if (!o) o = [NSMutableDictionary new]; o[[NSString stringWithFormat:@"%d %d", l, n]] = z; } n++; } l++; } return o; }
   const Whose in = w == W_SONG && [k isEqual:@"fresh"] ? W_FRESH : w == W_SONG && [k isEqual:@"parts"] ? W_PARTS : w == W_TRACK && [k isEqual:@"sample"] ? W_SAMPLE : w == W_CLIP && [k isEqual:@"tk"] ? W_TAKES : NWHOSE; return in == NWHOSE || ![v isKindOfClass:NSDictionary.class] ? nil : leftOver(v, in);
 }
+// Only LEVIATHAN and HAMMER have a line for the deep part of their sound. On another track it is from a version where that one has got one, too
+static bool knows(NSSet *is, id k, NSDictionary *d, Whose w) { return [is containsObject:k] && (w != W_TRACK || ![k isEqual:@"deep"] || hasDeep(I(d[@"type"]))); }
 static bool ours(NSString *k) { return k.length && [k characterAtIndex:0] == 1; }
-static NSDictionary *leftOver(NSDictionary *d, Whose w) { NSMutableDictionary *o = nil; NSSet *is = known(w); for (id k in d) { id v = d[k]; if ([is containsObject:k] ? !(v = inside(d, k, w)) : w != W_TRACK && ours(k)) continue; if (!o) o = [NSMutableDictionary new]; o[k] = v; } return o; }          // a file that has one of our own keys has it from somebody who means no good. In a track they are taken out before (cleared)
+static NSDictionary *leftOver(NSDictionary *d, Whose w) { NSMutableDictionary *o = nil; NSSet *is = known(w); for (id k in d) { id v = d[k]; if (knows(is, k, d, w) ? !(v = inside(d, k, w)) : w != W_TRACK && ours(k)) continue; if (!o) o = [NSMutableDictionary new]; o[k] = v; } return o; }          // a file that has one of our own keys has it from somebody who means no good. In a track they are taken out before (cleared)
 Newer newerOf(NSDictionary *d, Whose w) {
   if (Reading *r = there) return keep(leftOver(d, w), *r); if (NSString *n = d[@"~"]; [n isKindOfClass:NSString.class]) if (auto i = tickets().find(unhex(n)); i != tickets().end()) if (auto t = i->second.lock()) return {t}; return {};
 }
 // And back again. What we write ourselves counts: only what isn't there is put there
 static NSArray *longer(NSDictionary *q, NSArray *more, Whose w) { NSArray *a = A(q[@"par"]); const int n = knobsOf(q, w); if (n > MAXPAR || (int)a.count > n) return a; NSMutableArray *o = [a mutableCopy]; for (int i = (int)a.count; i < n; i++) [o addObject:@(specOf(q, w)[i].def)]; [o addObjectsFromArray:more]; return o; }
 static NSDictionary *merged(NSDictionary *o, NSDictionary *more, Whose w) {
-  NSMutableDictionary *q = [o mutableCopy]; NSSet *is = known(w); for (NSString *k in more) { id v = more[k]; if (ours(k)) continue; if (![is containsObject:k]) { if (!q[k]) q[k] = v; }
+  NSMutableDictionary *q = [o mutableCopy]; NSSet *is = known(w); for (NSString *k in more) { id v = more[k]; if (ours(k)) continue; if (!knows(is, k, o, w)) { if (!q[k]) q[k] = v; }
     else if ([k isEqual:@"par"]) q[k] = longer(q, A(v), w); else if (w == W_TRACK && [k isEqual:@"letters"]) { NSMutableArray *l = [A(q[k]) mutableCopy]; for (NSString *at in O(v)) { NSArray *p = [at componentsSeparatedByString:@" "]; if (p.count != 2) continue; const NSUInteger i = (NSUInteger)std::max(0, [p[0] intValue]), n = (NSUInteger)std::max(0, [p[1] intValue]); if (i >= l.count || n >= A(l[i]).count) continue; NSMutableArray *y = [A(l[i]) mutableCopy]; y[n] = merged(O(y[n]), O(v[at]), W_LANE); l[i] = y; } q[k] = l; }
     else if ([q[k] isKindOfClass:NSDictionary.class] && [v isKindOfClass:NSDictionary.class]) { NSMutableDictionary *y = [q[k] mutableCopy]; for (id z in v) if (!y[z]) y[z] = v[z]; q[k] = y; } else if (w == W_SONG && !q[k]) q[k] = v;          /* at its defaults it isn't written, but for this */ } return q;
 }
 static void forget(const Newer &n, NSDictionary *ours, Whose w) {
   NSMutableDictionary *q = [saysOf(n) mutableCopy]; NSSet *is = known(w); bool any = false; const auto less = [&](NSDictionary *d, NSDictionary *by) { NSMutableDictionary *o = [d mutableCopy]; for (id k in by) if (o[k]) { [o removeObjectForKey:k]; any = true; } return o; };
-  for (id k in ours) { id v = q[k]; if (!v) continue; if (![is containsObject:k]) { [q removeObjectForKey:k]; any = true; continue; } if (![v isKindOfClass:NSDictionary.class]) continue; NSMutableDictionary *o = [v mutableCopy];          /* and what lies in what is known */
+  for (id k in ours) { id v = q[k]; if (!v) continue; if (!knows(is, k, ours, w)) { [q removeObjectForKey:k]; any = true; continue; } if (![v isKindOfClass:NSDictionary.class]) continue; NSMutableDictionary *o = [v mutableCopy];          /* and what lies in what is known */
     if (w == W_TRACK && [k isEqual:@"letters"]) for (NSString *at in v) { NSArray *p = [at componentsSeparatedByString:@" "], *l = A(ours[k]); const NSUInteger i = (NSUInteger)std::max(0, [p[0] intValue]), j = (NSUInteger)std::max(0, [p.lastObject intValue]); if (i >= l.count || j >= A(l[i]).count) continue; NSDictionary *z = less(O(v[at]), O(l[i][j])); o[at] = z.count ? z : nil; } else o = less(v, O(ours[k])); q[k] = o.count ? o : nil; }
   if (any) const_cast<Newer &>(n) = q.count ? made(json(q)) : Newer();
 }

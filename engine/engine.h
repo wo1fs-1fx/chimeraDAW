@@ -21,6 +21,7 @@ enum CmdType : uint8_t { C_PARAM, C_STEP, C_LANE, C_LETTERS, C_LETTER, C_MUTE, C
   C_LAYS, C_MORE,
   C_ONWARD,                                  // the section that plays now is the last time round, and then the way goes on. b: 0 takes that back
   C_SHUT,                                    // a mute that waits for its line. b: 1 it is muted from there on, 0 it is heard again, -1 it stays as it is. q: which line. u: a number that whoever asks knows it by
+  C_DEEP,                                    // p: the deep part of a sound (LEVIATHAN), or a kit of calculated drums (HAMMER); a: the slot it was made for, b: the type. None takes it off again
 };
 enum PlugDo { PG_ON, PG_LATE, PG_ORDER, PG_OUT };                               // what C_PLUG does to a plug-in effect: a is the head, b which of its places, c this. PG_ON: v switches it. PG_LATE: it is late by v frames now, p is a room for them. What it was in the middle of is lost, so it begins like one that has just come: until it has heard enough the track is heard without it. PG_ORDER: they change places, v has two bits for each of the four: which of them comes there. PG_OUT: it goes, and those after it move up. C_INSERT puts one there: c is 1 if those that are there make room for it, 2 if nobody hears any of it
 struct Room : Thing { Wait w; };                                              // where the sound waits that goes past a plug-in
@@ -95,7 +96,8 @@ struct Engine {
   void apply(const Cmd &c) {
     Head *h = c.a >= 0 && c.a < MAXHEADS ? head[c.a] : nullptr; if (h && h->asleep && (c.type == C_DEV || c.type == C_INSERT || c.type == C_PLUG)) nudge(*h);
     switch (c.type) {
-      case C_PARAM: if (h) { if (c.c) h->adopt(c.b, c.v); else h->set(c.b, c.v); } break;
+      case C_PARAM: if (h) { if (c.c) h->adopt(c.b, c.v); else h->set(c.b, c.v); h->turned(c.b); } break;
+      case C_DEEP: if (Thing *x = h && h->slot == c.a && (!c.b || h->type == c.b) ? h->wear((Thing *)c.p) : (Thing *)c.p) out.push({Trash::THING, x}); break;       // the deep part of a sound, or a kit
       case C_GROW: if (h) h->grow(c.b); break;
       case C_STEP: if (h && c.b >= LETTERS && (c.c >> 8) < LANES && (c.c & 255) < STEPS) { if (Letter *l = h->letter(c.b)) l->lane[c.c >> 8].s[c.c & 255] = c.s; break; } if (h && c.b >= 0 && c.b < LETTERS && (c.c >> 8) < LANES && (c.c & 255) < STEPS) h->letters[c.b].lane[c.c >> 8].s[c.c & 255] = c.s; break;
       case C_LANE: if (h && c.b >= LETTERS && c.c >= 0 && c.c < LANES) { if (Letter *q = h->letter(c.b)) { Lane &l = q->lane[c.c]; l.len = (uint8_t)(c.u & 255); l.turn = (uint8_t)(c.u >> 8 & 255); l.mute = (uint8_t)(c.u >> 16 & 1); } break; } if (h && c.b >= 0 && c.b < LETTERS && c.c >= 0 && c.c < LANES) { Lane &l = h->letters[c.b].lane[c.c]; l.len = (uint8_t)(c.u & 255); l.turn = (uint8_t)(c.u >> 8 & 255); l.mute = (uint8_t)(c.u >> 16 & 1); } break;

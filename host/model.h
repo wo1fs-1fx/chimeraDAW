@@ -59,6 +59,7 @@ struct HeadM {
   int ink = -1; std::string sign; bool hide = false;          // the color and the picture you gave it (HUES in web/js/look.js, I in kit.js; -1 and nothing: what goes with its kind), and whether it is out of sight in the tracks and in the mixer. Nothing of this is heard
   Worn worn;
   std::vector<DevM> rack; uint64_t curve = rowOf("0248bdfffec96421");            // the devices on it, in order; and the wobble you drew, for the instruments that have one
+  std::string deep;                          // everything of a LEVIATHAN that has no knob here, or the kit of calculated drums on a HAMMER: one line of text (deep.h). Nothing: it is as it comes
   static constexpr size_t PARTLEN = 48; std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
   std::string patch; uint64_t dress = 0, wear = 0;                               // and for an instrument of ours: which sound it was given, what its own knobs and devices looked like then, and its devices alone
   // What Auto Song gave it: its knobs, the knobs of its pads, and which pattern plays in which section (by name tag). Whatever is different now is yours, and stays
