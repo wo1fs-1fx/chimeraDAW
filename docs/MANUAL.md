@@ -1,6 +1,6 @@
 # The ChimeraDAW manual
 
-For version 0.15.0. [Back to the front page](../README.md).
+For version 0.16.0. [Back to the front page](../README.md).
 
 Open the app for the first time and it plays. The song is called "Three Heads" and is there to be taken apart. Over it lies a sheet that asks what you would like to do. Nothing can go wrong here: Space stops the music and starts it again, Command Z takes back what you did last, and when you rest the pointer on something, a note says what it does.
 
@@ -269,7 +269,7 @@ A song takes about 40 MB of the disk for every minute it is long once it has com
 
 ## Auto Song
 
-On the Tracks page, press **G**, then **Make a Song**. It writes a whole song on the app's own instruments and sounds: a sub, two basses that answer each other, drums with a break under them, stabs, bells, pads, rooms, voices, sometimes a lead, and effects that lead into every drop. All of it lies on the Tracks page as tracks like any other. Change a note, turn a knob, swap a device.
+On the Tracks page, press **G**, then **Make a Song**. It writes a whole song on the app's own instruments and sounds: a sub, two basses that answer each other, drums with a break under them, stabs, bells, pads, rooms, voices, sometimes a lead, and effects that lead into every drop. It plays all our synths, [LEVIATHAN](#leviathan) as well, and some songs have a [live kit](#drums-that-are-calculated) for their drums. All of it lies on the Tracks page as tracks like any other. Change a note, turn a knob, swap a device.
 
 ![Auto Song under the tracks of a song it made: eight dials, and a row each for the arrangement, drums, bass, synth, atmos, vocals, tops and FX, with a die and a lock](images/auto.webp)
 
@@ -320,7 +320,7 @@ The dice choose one for every song. What you choose yourself holds for this song
 - **It has chords.** In more than half of all songs the bass goes from chord to chord, and the pad, the stabs and the lead go along. Click the chords in the row **Atmos** for others, or for **One root**.
 - **It can end higher.** In some songs the last drop comes back three or five semitones up. The panel says so: *F minor, then G# minor*.
 
-A song from before 0.13 stays as it is until you press **New Song**.
+A song from before 0.13 stays as it is until you press **New Song**. In one from 0.13 to 0.15 you can also throw the dice for a single part: that part can come back with LEVIATHAN or a live kit, which those versions didn't deal yet, and all the others stay as they are.
 
 ### Shape it like a song
 
@@ -400,6 +400,7 @@ On the other pages a field comes up from below as soon as you drag a file over t
 
 - **What it goes by.** Our bass plays the notes the song's own bass played, and our chords go where its chords go: the app hears the chord under every half bar. Vocals are only cut where a word begins. A drop is made of the bars where most goes on, but not of those the last three remixes of the song were made of.
 - **When nobody sings,** the bass is the tune. So at about the song's own pace its bass stays, and only our drums go under it. Press the same key again and our bass takes over; once more, and it is back.
+- **LEVIATHAN** plays in about half of all bands, and a [live kit](#drums-that-are-calculated) in every fourth. Trap, Garage, Phonk and Hardcore stay with the basses and drums that make them what they are. A remix from before 0.16 keeps the band it has until you press a key.
 - **It is a song like any other.** Every part is a track you can change on the Tracks page. What you changed there is yours: whatever would replace it asks first, also if it is only one piece of the drums, or the second voice.
 - **A mix of two.** Hold a key and move the mouse up or down, and it is mixed into the remix that plays: tempo, drums, cuts and levels go over from one to the other. A slider for it stays in the row below. **Original**, **Slowed** and **Sped up** have no band and can't be mixed with.
 
@@ -1638,7 +1639,7 @@ A song file holds everything but the sounds themselves: it knows which of your s
 How a song looks is in its file. A picture or a film of your own isn't: the song only knows which one it was, and the copy stays on this Mac.
 
 - **From a newer version:** the song opens here, too. What this version doesn't know stays in it, and is there again when you go back to the newer one. A track of a new kind has its row and is silent. You can move, rename, copy and delete it.
-- **To an older version:** 0.14 opens a song of 0.15 and plays it, with **BEHEMOTH** in the place of **LEVIATHAN**, and the drums that are built in instead of the live ones. When the song comes back here, both are as they were. 0.13 opens it, too. But once it is saved there, its markers, takes, regions of notes, patches, colors and frozen tracks are gone, and all plug-ins behind the first. So save it there under another name.
+- **To an older version:** 0.15 opens a song of this version and plays it as it is. 0.14 plays it with **BEHEMOTH** in the place of **LEVIATHAN**, and the drums that are built in instead of the live ones. When the song comes back here, both are as they were. 0.13 opens it, too. But once it is saved there, its markers, takes, regions of notes, patches, colors and frozen tracks are gone, and all plug-ins behind the first. So save it there under another name.
 
 ### Earlier versions
 

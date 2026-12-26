@@ -6,7 +6,7 @@
 //   two basses never talk at once: one leads, the other answers where the line leaves room;
 //   every sound has been measured, so every part starts at the loudness it should stand at;
 //   something changes every eight bars, and the fourth bar of a line turns round.
-import { roll, arrange, follow, drumLetters, titleOf, about, ORDER, UID, keyOf, tidy, SWING, newer } from './maker.js'; import * as O from './ours.js'; import * as N from './stock.js'; import { SOUNDS, LEVELS } from './sounds.js'; import { write } from './writer.js'; import * as NB from './newblood.js';
+import { roll, arrange, follow, drumLetters, titleOf, about, ORDER, UID, keyOf, tidy, SWING, newer } from './maker.js'; import * as O from './ours.js'; import * as N from './stock.js'; import { SOUNDS, LEVELS } from './sounds.js'; import { write } from './writer.js'; import * as NB from './newblood.js'; import { kitLine, kitPads as livePads } from './levikits.js';
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, CALM = 0, BUILD = 1, DROP = 2, BREAK = 3, HALF = 16;
 const luck = u => -Math.log(-Math.log(clamp(u, 1e-9, 1 - 1e-9))), best = (l, f) => { let b = null, t = -1e9; for (const x of l) { const v = f(x); if (v > t) { t = v; b = x; } } return b; };
 
@@ -51,7 +51,10 @@ export const isOurs = s => (s.dir === 'Chimera' || !!s.dir?.startsWith('Chimera/
 
 // One of our kits as the eight lanes of HAMMER, every lane as loud as it should stand. root: the kick is moved to the nearest note of the key that is
 // no more than two and a half semitones away, the root, its fifth or its octave. lib: our sounds, by name
-export const kitPads = (lib, name, root = null) => { const K = N.KITS[name], by = lib instanceof Map ? lib : new Map(lib.filter(isOurs).map(s => [plain(s.n), s])), to = root === null ? 9 : best([-24, -17, -12, -5, 0, 7].map(q => 12 * Math.log2(440 * 2 ** ((root + 36 + q - 69) / 12) / K.hz)), v => -Math.abs(v)); return [...O.LANES, K.extra].map((l, i) => { const n = K.from?.[i] ?? `${name} ${l}`, s = by.get(n); return s ? { f: s.id, n: s.n, a: 0, b: s.sec, bpm: 174, fr: 1, ...(i === 0 && Math.abs(to) <= 2.5 ? { p: Math.round(to * 10) / 10 } : {}), g: Math.round((O.STAND[i] - (O.LU[n] ?? -14) + K.g[i]) * 2) / 2, ch: i === 3 || i === 4 ? 1 : 0, de: 20 } : { f: '', n: '', fr: 0 }; }); };
+const near = (K, root) => root === null ? 9 : best([-24, -17, -12, -5, 0, 7].map(q => 12 * Math.log2(440 * 2 ** ((root + 36 + q - 69) / 12) / K.hz)), v => -Math.abs(v));
+export const kitPads = (lib, name, root = null) => { const K = N.KITS[name]; if (K.live) return livePads(K.live); const by = lib instanceof Map ? lib : new Map(lib.filter(isOurs).map(s => [plain(s.n), s])), to = near(K, root); return [...O.LANES, K.extra].map((l, i) => { const n = K.from?.[i] ?? `${name} ${l}`, s = by.get(n); return s ? { f: s.id, n: s.n, a: 0, b: s.sec, bpm: 174, fr: 1, ...(i === 0 && Math.abs(to) <= 2.5 ? { p: Math.round(to * 10) / 10 } : {}), g: Math.round((O.STAND[i] - (O.LU[n] ?? -14) + K.g[i]) * 2) / 2, ch: i === 3 || i === 4 ? 1 : 0, de: 20 } : { f: '', n: '', fr: 0 }; }); };
+// And the line of a live one: its kick goes to that note as well
+export const kitWords = (name, root = null) => { const K = N.KITS[name]; if (!K?.live) return ''; const to = near(K, root), l = kitLine(K.live); return Math.abs(to) <= 2.5 ? l.replace(/(^| )0\.tune=[\d.]+/, `$10.tune=${Math.round(K.hz * 2 ** (to / 12) * 10) / 10}`) : l; };
 export const kitOf = pads => Object.keys(NB.KITS).find(k => NB.KITS[k].from.every((n, i) => pads?.[i]?.fr && pads[i].n === n)) ?? Object.keys(N.KITS).find(k => pads?.[0]?.n === `${k} Kick` && pads[0].fr) ?? '';
 
 // ---------------------------------------------------------------- the song
@@ -60,7 +63,7 @@ const FEELS = ['roll', 'neuro', 'jump', 'break', 'half'];
 const AS = { four: 'jump', step: 'half', garage: 'jump', phonk: 'half', core: 'jump', shred: 'break', march: 'half', ...NB.AFTER }, OWNS = Object.keys(AS).slice(1), BARE = new Set(['garage', 'phonk', 'core', 'march', ...NB.BARE]);
 // env: what the app has: lib (its own sounds), types and devs (its instruments and devices, by name)
 // all: and those that came with the newer rules, which only they know: after an update the app is still making them, and a kit that isn't there yet would be silent
-const SINCE = [...Object.keys(N.KITS).filter(k => !O.KITS[k]).flatMap(k => [...O.LANES, N.KITS[k].extra].map(l => `${k} ${l}`)), ...[...N.HITS, ...N.BELLS].map(x => x.n).filter(n => ![...O.HITS, ...O.BELLS].some(x => x.n === n))];
+const SINCE = [...Object.keys(N.KITS).filter(k => !O.KITS[k] && !N.KITS[k].live).flatMap(k => [...O.LANES, N.KITS[k].extra].map(l => `${k} ${l}`)), ...[...N.HITS, ...N.BELLS].map(x => x.n).filter(n => ![...O.HITS, ...O.BELLS].some(x => x.n === n))];
 export const ready = (lib, all) => { const have = new Set(lib.filter(s => s.ok && !s.bad).map(s => plain(s.n))); return ['Iron Kick', 'Iron Snare', 'Ashfall Break', 'Needle Tops', 'Floor Drop', 'Climb Eight', 'Minor Stab', 'Music Box', 'Old Dust', ...(all ? SINCE : [])].every(n => have.has(n)); };
 // What the newer rules (writer.js) have from here
 export { words, REST, quiet, lane, blank, madeUp, bar, noteAt, vary, apart, under, plain, best, NAMES, LOUD, STRIP, SUB, SUBS, FEELS, AS, BARE };

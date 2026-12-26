@@ -20,7 +20,7 @@ struct Note {
   double nb = 0;                             // the beat it began at. After a jump that lies before now             e.beat - e.late
   double late = 0;                           // how much of it is over already, in seconds. 0: it begins now        e.late / t.bps
   double beats = 1;                          // how much longer it goes on, in beats, but never less than 64 frames. A key by hand has 1e5 and waits for release()      e.gate
-  uint32_t seed = 0;                         // its dice: phases, noise, Rnd. They hang on its place in the section and never on b, so the same place sounds the same in every round, after a jump and in a bounce      mix32((uint32_t)llround((nb - org) * 960) + 131 * (uint32_t)lround(key) + 7919 * (uint32_t)slot)
+  uint32_t seed = 0;                         // its dice: phases, noise, Rnd. They hang on its place in the section and never on b, so the same place sounds the same in every round, after a jump and in a bounce      mix32((uint32_t)llround((nb - org) * 960) + 131 * (uint32_t)lround(key) + 7919 * (die or slot))
   int rate = -1;                             // the length it brings along for LFO 1, 0 to 14 as in LENGTHS; -1: the knob's      e.live ? -1 : (e.flags >> 2 & 15) - 1
   bool slide = false;                        // it touches the note before: with one voice that one glides there and sounds on      e.flags & SF_SLIDE
 };

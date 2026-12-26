@@ -4,13 +4,13 @@
 #include "heads.h"
 #include "brontes.h"
 namespace ch {
-struct LeviDrums : Thing, levi::Drums {};
+struct LeviDrums : Thing, levi::Drums { uint32_t die = 0; };          // die: as in a LeviDeep
 struct Brontes : Hammer {
-  levi::Hearth hearth; bool kit = false, rings = false; float ql[LANES], qr[LANES], crushL = 0, crushR = 0; int crushI = 0; levi::Drive tube;          // rings: something of a kit still sounds, though it may be off again. ql, qr: how loud each lane is on both sides
+  levi::Hearth hearth; uint32_t die = 0; bool kit = false, rings = false; float ql[LANES], qr[LANES], crushL = 0, crushR = 0; int crushI = 0; levi::Drive tube;          // rings: something of a kit still sounds, though it may be off again. ql, qr: how loud each lane is on both sides
   Brontes() { for (int i = 0; i < LANES; i++) ql[i] = qr[i] = 1; }
   ~Brontes() override { delete static_cast<LeviDrums *>(hearth.leave()); }
   void init() override { Hammer::init(); hearth.init(sr); }
-  Thing *wear(Thing *n) override { kit = n; return static_cast<LeviDrums *>(hearth.wear(static_cast<LeviDrums *>(n))); }
+  Thing *wear(Thing *n) override { kit = n; if (n) die = static_cast<LeviDrums *>(n)->die; return static_cast<LeviDrums *>(hearth.wear(static_cast<LeviDrums *>(n))); }
   bool ours(int l) const { return kit && hearth.has(l); }
   double lasts(const Ev &e) const override { const double b = Hammer::lasts(e); return ours(e.lane & 7) ? std::max(b, hearth.lasts(e.lane & 7) * bps) : b; }
   void halt() override { Hammer::halt(); for (int l = 0; l < LANES; l++) hearth.choke(l); }
@@ -20,7 +20,7 @@ struct Brontes : Hammer {
     if (!pads.muted(l) && e.late <= 0) { if (l == 3) hearth.choke(4); if (const int g = group(l)) for (int j = 0; j < LANES; j++) if (j != l && group(j) == g) hearth.choke(j); }          // the closed hat shuts the open one, and pads of a group cut each other off
     if (!hearth.has(l)) return Hammer::note(e, t);
     if (pads.muted(l)) return; pads.hit(l, e, (float)(degToSemis(t.scale, e.deg) + e.up), 0, 1, false, t.bps, e.late, e.live ? 0.f : std::max(0.f, .8f - e.vel) * .45f); if (!pads.own(l)) return;          // a sample on this pad plays instead of the drum, or with it, as on HAMMER
-    const int c = std::min(e.frame / CHUNK, t.chunks - 1); levi::Stroke s; s.lane = l; s.vel = e.vel; s.up = (float)(degToSemis(t.scale, e.deg) + e.up); s.late = e.late / t.bps; s.seed = levi::mix32((uint32_t)std::llround((e.beat - t.org[c]) * 960) + 131u * (uint32_t)l + 7919u * (uint32_t)slot); hearth.hit(s); rings = true;
+    const int c = std::min(e.frame / CHUNK, t.chunks - 1); levi::Stroke s; s.lane = l; s.vel = e.vel; s.up = (float)(degToSemis(t.scale, e.deg) + e.up); s.late = e.late / t.bps; s.seed = levi::mix32((uint32_t)std::llround((e.beat - t.org[c]) * 960) + 131u * (uint32_t)l + 7919u * (die ? die : (uint32_t)slot)); hearth.hit(s); rings = true;
   }
   float off(int i) const { return nrm[i] - normOf(spec[i], spec[i].def); }          // how far a knob stands from its usual place
   void render(float *l, float *r, float *a, int n, const Timeline &t, int c) override {

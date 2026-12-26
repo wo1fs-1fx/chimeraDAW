@@ -12,10 +12,12 @@ inline levi::Sound deepSound(const HeadM &m) { levi::Sound s; levi::read(s, m.de
 inline levi::Kit deepKit(const HeadM &m) { levi::Kit k; levi::readKit(k, m.deep); for (int i = 0; i < 3 && D_DRIVE + i < (int)m.par.size(); i++) k.all[i] = m.par[(size_t)(D_DRIVE + i)]; return k; }
 // A table by its name. One nobody has here is the usual one, so there is something to hear; its name stays in the line
 inline std::shared_ptr<const levi::Table> tableOf(const std::string &name, int which) { if (name.empty()) return nullptr; if (auto t = levi::ours(name)) return t; return which < 2 ? levi::ours(levi::USUAL_TABLE[which]) : nullptr; }
+// Whose dice its notes and strokes have. A part that was written for the song (Auto Song, a remix) has those of its name: its track gets another number whenever the song is laid out anew, and it is to be the same song. A track of your own has those of its number
+inline uint32_t dieOf(const HeadM &m) { if (m.part.empty()) return 0; uint32_t h = 2166136261u; for (const unsigned char c : m.part) h = (h ^ c) * 16777619u; return h | 1u << 31; }
 // What the engine is handed. whole: its knobs come along and everything stands at once, in one buffer. Nothing for a HAMMER without a kit, and for everybody else
 inline Thing *deepFor(const HeadM &m, bool whole) {
-  if (m.type == T_LEVIATHAN) { const levi::Sound s = deepSound(m); std::shared_ptr<const levi::Table> t[3]; uint64_t mark[3] = {0, 0, 0}; for (int i = 0; i < 3; i++) if ((t[i] = tableOf(s.tableOf(i), i))) mark[i] = t[i]->mark; auto *d = new LeviDeep; levi::make(*d, s, whole, t, mark); return d; }
-  if (m.type == T_HAMMER && !m.deep.empty()) { auto *d = new LeviDrums; levi::make(*d, deepKit(m), whole); return d; } return nullptr; }
+  if (m.type == T_LEVIATHAN) { const levi::Sound s = deepSound(m); std::shared_ptr<const levi::Table> t[3]; uint64_t mark[3] = {0, 0, 0}; for (int i = 0; i < 3; i++) if ((t[i] = tableOf(s.tableOf(i), i))) mark[i] = t[i]->mark; auto *d = new LeviDeep; levi::make(*d, s, whole, t, mark); d->die = dieOf(m); return d; }
+  if (m.type == T_HAMMER && !m.deep.empty()) { auto *d = new LeviDrums; levi::make(*d, deepKit(m), whole); d->die = dieOf(m); return d; } return nullptr; }
 // Does it play one note at a time, and listens to the first lane alone? LEVIATHAN as its knob One Voice says; a bass as low as a bass stands is a bass
 inline bool oneVoice(const HeadM &m) { return m.type == T_SERPENT || m.type == T_BREATH || m.type == T_BEHEMOTH || m.type == T_BASILISK || (m.type == T_LEVIATHAN && (int)m.par.size() > levi::ONE && m.par[(size_t)levi::ONE] > .5f); }
 inline bool lowDown(const HeadM &m) { return m.type == T_SERPENT || m.type == T_BEHEMOTH || m.type == T_BASILISK || (m.type == T_LEVIATHAN && (int)m.par.size() > levi::OCTAVE && m.par[(size_t)levi::OCTAVE] < 2.5f); }

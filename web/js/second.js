@@ -1,9 +1,9 @@
 // Two recipes in one song: its first drop a Roller and its second one Neuro, or the drops from one and what lies between them from the other. Both are composed as if each were alone, on the same sections, in one tempo and one key and from the
 // same places of the song, and then every section is taken from one of the two. So the seam is always on a bar line, and what the first one keeps is note for note what it would have been without the second. No window and no clock in here (tests/second.mjs).
 //
-// two, in the state of a remix (remix.js): key: the second recipe. how: where it plays (HOWS). n: dice of its own. as, bits: who says the words there, and which pieces of the drums it takes, written the way the state writes them, if its recipe asks for any. What you
+// two, in the state of a remix (remix.js): key: the second recipe. how: where it plays (HOWS). n: dice of its own. by: the rules its band goes by, if it was chosen since there are third ones (maker.js). as, bits: who says the words there, and which pieces of the drums it takes, written the way the state writes them, if its recipe asks for any. What you
 // change by hand is meant for the whole song, so it holds for both: a stem that is out, a dial of the band, a row of ours that you sent away.
-import * as X from './remix.js';
+import * as X from './remix.js'; import { PARTS, rulesOf } from './maker.js';
 const DROP = 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 // how: its name in a menu, and what it says about itself
 export const HOWS = [['late', 'From the Second Drop On', 'What comes before that stays as it is'], ['drops', 'Every Drop', 'What lies between the drops stays as it is']];
@@ -21,6 +21,8 @@ export const alone = (st, band, body, E, A) => {
   for (const s of body.stems) if (st.do[s.p] !== undefined && st.do[s.p] !== d.do[s.p]) o.do[s.p] = st.do[s.p]; for (const r of Object.keys({ ...band.off, ...q.off })) if (!band.off[r] !== !q.off[r]) if (band.off[r]) b.off[r] = 1; else delete b.off[r]; for (const k in b.dials) if (Number.isFinite(band.dials?.[k]) && Number.isFinite(q.dials[k])) b.dials[k] = clamp(b.dials[k] + band.dials[k] - q.dials[k]);
   // other dice for the whole song, for a row of our band or for one part of it are other dice for both
   for (const k in b.salt) b.salt[k] = other(band.salt?.[k]); b.song = other(band.song); b.sec = { ...band.sec };
+  // the newest rules, if it was chosen by them. Otherwise those of the first one's band, part by part: two that have shared a song since before are the two they were, until a part is thrown again
+  if (two.by) { delete b.was; delete b.wore; delete b.was2; b.by = two.by; } else if (b.by > 2) { delete b.was2; const l = PARTS.map(p => p[0]).filter(k => rulesOf(band, k) < 3); if (l.length) b.was2 = Object.fromEntries(l.map(k => [k, b.salt[k]])); }
   // never without a bass, if one of the two can have it: the first may do with its own bass what this one can't
   if (R.ours.includes('bass') && !band.off.bass && b.off.bass && body.stems.every(s => X.organOf(s) !== 'bass' || o.do[s.p] === 'out')) delete b.off.bass; for (const s of body.stems) { const v = two.as?.[s.p]; if (v && v[2] === s.id && !o.as[s.p]) o.as[s.p] = [...v]; }
   return [{ ...o, bpm: A.bpm, tape: A.tape, feel: A.tape ? 0 : A.k, side: st.side, mut: st.mut, cut: clamp(o.cut + st.cut - d.cut), by: st.by, mix: ['', 0] }, b]; };

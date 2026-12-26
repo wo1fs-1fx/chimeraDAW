@@ -11,7 +11,7 @@ struct Stroke {                              // one hit
   float vel = .8f;                           // how hard, 0 to 1. The voice makes .55 v v + .45 v of it, as HAMMER does, and Soft Hits what it says there      e.vel
   float up = 0;                              // half tones above the drum's own pitch                               degToSemis(t.scale, e.deg)
   double late = 0;                           // after a jump: how long ago it was struck, in seconds. 0: now        e.late / t.bps
-  uint32_t seed = 0;                         // its dice: the noise, and how this hit differs a little from the last one. A hit keeps its own beat after a jump, so nothing is taken off it here      mix32((uint32_t)llround((e.beat - t.org[c]) * 960) + 131 * lane + 7919 * slot)
+  uint32_t seed = 0;                         // its dice: the noise, and how this hit differs a little from the last one. A hit keeps its own beat after a jump, so nothing is taken off it here      mix32((uint32_t)llround((e.beat - t.org[c]) * 960) + 131 * lane + 7919 * (die or slot))
 };
 struct Lanes { float l[PADS][32], r[PADS][32]; };          // the eight pads apart from one another, over at most 32 frames: level, pan, mute and a way out of its own belong to the pad and come after it
 

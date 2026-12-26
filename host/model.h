@@ -63,7 +63,7 @@ struct HeadM {
   static constexpr size_t PARTLEN = 48; std::string part; uint64_t made = 0;       // if Auto Song made it: which part it is, and what it played when it was made
   std::string patch; uint64_t dress = 0, wear = 0;                               // and for an instrument of ours: which sound it was given, what its own knobs and devices looked like then, and its devices alone
   // What Auto Song gave it: its knobs, the knobs of its pads, and which pattern plays in which section (by name tag). Whatever is different now is yours, and stays
-  std::map<int, float> gavePar; std::vector<std::array<float, 8>> gavePads; std::map<int, int> gaveSec;
+  std::map<int, float> gavePar; std::vector<std::array<float, 8>> gavePads; std::map<int, int> gaveSec; uint64_t gaveDeep = 0;          // the last one is for the drums: the line of the live kit it was dealt, as a number. 0: it was none
   InM in;                                    // which input it records, if it is an audio track
   bool insertOff = false; std::vector<PlugM> plugs;                                // its plug-in effects (effects.mm): `insert` is the first of them, as it always was, and these come after it, three at most. insertOff: the first is switched off
   bool off = false; std::shared_ptr<const IceM> ice;                               // off: the whole track is switched off, and costs nothing. ice: it is frozen, and to what
@@ -72,7 +72,7 @@ struct HeadM {
   bool regs = false; MoreM more; const Letter *pattern(int l) const { return l < 0 ? nullptr : l < LETTERS ? &letters.begin()[l] : (size_t)(l - LETTERS) < more.size() ? &more[(size_t)(l - LETTERS)] : nullptr; } int patterns() const { return LETTERS + (regs ? (int)more.size() : 0); } Letter &pat(int l) { return l < LETTERS ? letters[(size_t)l] : more.own((size_t)(l - LETTERS)); }
   Newer newer; bool strange = false;                                              // what a newer version of the app wrote about it that this one doesn't know (newer.h). strange: all of it, for nobody here knows what kind of track it is. It stands there as a group with nothing in it
   bool operator==(const HeadM &) const = default;
-  void own() { part.clear(); patch.clear(); made = dress = wear = 0; gavePar.clear(); gavePads.clear(); gaveSec.clear(); }          // a track like any other from now on
+  void own() { part.clear(); patch.clear(); made = dress = wear = 0; gavePar.clear(); gavePads.clear(); gaveSec.clear(); gaveDeep = 0; }          // a track like any other from now on
 };
 // All the plug-in effects of a track in one list, and back again
 inline std::vector<PlugM> plugsOf(const HeadM &m) { std::vector<PlugM> v; if (m.insert.sub) { v.push_back({m.insert, m.insertOff}); v.insert(v.end(), m.plugs.begin(), m.plugs.end()); } return v; }
