@@ -1,4 +1,4 @@
-// The drums of BRONTES: forty-two single ones and four kits of eight, as the lines that levitext.js and engine/deep.h read. No canvas in here and nothing that has to be learned first, so node runs it as well; tests/levikits.mjs holds every line to both readers and to the voice.
+// The drums of BRONTES: fifty-four single ones and six kits of eight, as the lines that levitext.js and engine/deep.h read. No canvas in here and nothing that has to be learned first, so node runs it as well; tests/levikits.mjs holds every line to both readers and to the voice.
 // The first three kits and the first twenty-eight drums were kept by ear. They all say soft=0, for they were heard without Soft Hits: with them a ghost note goes duller and shorter, and would be another sound than the one that was chosen. The rest of a line is what that drum needs beside the usual places of its kind.
 // A line says how a drum sounds and not how loud it stands beside the others, for a kick that is turned down inside its line is another kick. So a level goes along, in dB. It belongs to the pad, as with the kits of samples (kitPads in score.js). In a kit it is what makes every lane stand to the others, and the kits to each other, as they did when they were kept, and all of it
 // is as loud as it can be without a single stroke that reaches 0 dBFS.
@@ -56,12 +56,27 @@ export const DRUMS = Object.freeze([          // the twenty-eight that were kept
   drum('Tin Cup', 'OpenHat', .8, 'drive=12 color=7500 tail=37 swell=-17 floor=800 metal=.19 when=63 cut=140'),
   drum('Nail Jar', 'Shaker', -1.4, 'noise=-12 floor=2100 metal=.32 width=.08'),
   drum('Brass Plate', 'Ride', .8, 'noise=-24 color=5400 tail=46 stay=6.9 swell=-15 floor=2800 metal=.31 narrow=.4 top=12000 width=.067 when=130'),
+  // twelve for slow and heavy songs: shorter, darker and rougher, the kick and the snare after half-time drums that were measured
+  drum('Coffin Lid', 'Kick', 0, 'tune=53 dive=1.6 fall=31 hold=84 decay=13 drive=3 knock=1.8 snap=4.6 noise=-7 color=5000 tail=18 stay=1.5 floor=1300 narrow=.4 top=11000 width=.2 rise=1.6'),
+  drum('Sinkhole', 'Kick', .3, 'tune=46 dive=1.7 fall=44 hold=120 decay=62 drive=3 knock=3.4 snap=2.6 noise=-9 color=3400 tail=14 stay=1 floor=900 narrow=.45 top=9000 width=.15 rise=1.2'),
+  drum('Slab', 'Snare', -.6, 'tune=199 dive=.09 fall=7 hold=29 decay=7 drive=2 knock=1.7 snap=.9 noise=-11 color=1400 tail=46 stay=22 swell=-19 floor=260 narrow=.33 top=11000 width=.45 rise=2 when=135 skin=-4 second=1.39'),
+  drum('Quarry', 'Snare', -1.8, 'tune=172 dive=.35 fall=18 hold=46 decay=30 drive=5 knock=2 snap=1.4 noise=-5 color=1150 tail=120 stay=46 swell=-13 floor=240 narrow=.26 top=9500 width=.75 rise=1.6 when=95 skin=-9 second=1.52'),
+  drum('Breeze Block', 'Snare', 1.8, 'tune=228 dive=.2 fall=9 hold=18 decay=9 drive=9 knock=1.2 snap=1.2 noise=-4 color=1900 tail=24 stay=34 swell=-9 floor=420 narrow=.3 top=10500 width=.6 rise=.8 when=48 cut=150 skin=-8 second=1.7'),
+  drum('Gravel Slap', 'Clap', .8, 'tune=620 drive=4 noise=4 color=1250 tail=44 stay=12 swell=-9 floor=320 narrow=.3 top=9000 width=.7 when=26'),
+  drum('Dry Bone', 'Hat', -3.6, 'drive=8 noise=-12 color=5800 tail=20 stay=6 swell=-24 floor=2400 metal=.2 narrow=.9 top=12500 width=.2'),
+  drum('Sandpaper', 'Hat', -4.2, 'drive=2 noise=-13 color=4600 tail=34 stay=3 swell=-20 floor=1800 metal=.03 narrow=.55 top=11000 width=.45 when=38'),
+  drum('Rusty Hinge', 'OpenHat', .6, 'drive=9 color=4800 tail=92 stay=8 swell=-26 floor=1500 metal=.34 narrow=.7 top=11500 width=.35 cut=260'),
+  drum('Drain Cover', 'Ride', -7, 'drive=6 color=3900 tail=85 stay=5 swell=-24 floor=1700 metal=.46 top=11000 width=.2'),
+  drum('Spade', 'Tom', -1.4, 'tune=84 dive=.8 fall=48 hold=46 decay=95 drive=4 knock=2 noise=-20 color=1200 tail=40 width=.4'),
+  drum('Padlock', 'Rim', -.4, 'tune=310 dive=.1 decay=26 drive=9 noise=-13 color=2600 tail=16 width=.2 skin=-6 second=2.76'),
 ]);
 export const KITS = Object.freeze([
   kit('First Thunder', 'Tight and dry, for two-step', ['Hammer Blow', 'Split Oak', 'Broken Slate', 'Loose Rivet', 'Kettle Lid', 'Copper Dish', 'Keg Roll', 'Gate Pin'], [-.9, 1.8, -3.4, -1, -2.1, -.2, -2.8, -1.6], [0, 0, 0, 1, 1, 0, 0, 0], -.3),
   kit('Far Thunder', 'A long kick and a wide, thin snare, for half-time', ['Far Gate', 'Thin Ice', 'Wet Stone', 'Sand Tray', 'Kettle Lid', 'Copper Dish', 'Empty Cask', 'Cold Nail'], [0, -1.3, -9.3, -1.9, -2.3, -.6, -3.1, -2.7], [0, 0, 0, 1, 1, 0, 0, 0], .4),
   kit('Dry Thunder', 'A hard tick, a dark snare and a shaker, for rollers', ['Struck Anvil', 'Bolt', 'Broken Slate', 'Spark', 'Pebble Box', 'Copper Dish', 'Fence Post', 'Thimble'], [-1.8, .6, -2.9, -1.1, -.3, .5, -2.8, -.3], [0, 0, 0, 0, 0, 0, 0, 0], 1.6),
   kit('Second Thunder', 'A low snare that strikes twice, for broken beats', ['Oak Beam', 'Trap Door', 'Axe Handle', 'Key Ring', 'Tin Cup', 'Brass Plate', 'Oil Drum', 'Tent Peg'], [-.7, .2, -5.6, -.6, -.3, -.3, -5.6, 7.1], [0, 0, 0, 1, 1, 0, 0, 0], .1),
+  kit('Grave Thunder', 'Short, dry and heavy, for half-time', ['Coffin Lid', 'Slab', 'Gravel Slap', 'Dry Bone', 'Rusty Hinge', 'Drain Cover', 'Spade', 'Padlock'], [-.1, -.7, .7, -3.7, .5, -7.1, -1.5, -.5], [0, 0, 0, 1, 1, 0, 0, 0], 1.4),
+  kit('Low Thunder', 'A deep kick and a big, wide snare, for dubstep and riddim', ['Sinkhole', 'Quarry', 'Breeze Block', 'Sandpaper', 'Rusty Hinge', 'Drain Cover', 'Spade', 'Padlock'], [.2, -1.9, -3.3, -4.3, .5, -7.1, -1.5, -.5], [0, 0, 0, 1, 1, 0, 0, 0], -1.8),
 ]);
 
 const BY = new Map(DRUMS.map(d => [d.n, d])), tenth = v => Math.round(v * 10) / 10; export const drumOf = n => BY.get(n) ?? null, ofKind = k => DRUMS.filter(d => d.k === k);

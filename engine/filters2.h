@@ -1,4 +1,4 @@
-// The filters of LEVIATHAN, and the small ones BRONTES needs: low, high and band with one or two slopes, Hump, Notches, two combs, what lies under Body, the gate of Body, and Tone.
+// The filters of LEVIATHAN, and the small ones BRONTES needs: low, high and band with one or two slopes, Hump, Notches, two combs, what lies under Body, the gate of Body, and Tone. Vowel, Phaser and Ladder are in filters3.h.
 //
 // At every control point each of them is told where its knobs stand by the end of the stretch, and goes there in a straight line, sample by sample. So no value makes a step, however it jumps: a cutoff may go
 // seven octaves up and down three thousand times a second. `set` is for a new voice: it stands where its knobs stand, and is empty.
@@ -77,19 +77,22 @@ struct Comb {
 constexpr int LINE = 4096;                                             // samples a side for one comb up to 98 kHz: its lowest tooth stands at 23.5 Hz then, that of the hollow one at 11.7. Twice as many from there on
 inline int lineFor(double R) { return R > 98001 ? 2 * LINE : LINE; }
 
+}
+#include "filters3.h"
+namespace ch::levi {
 // ---------------------------------------------------------------- filter 1 and filter 2 of a voice
 struct Knobs { float hz = 1000, reso = .1f, shape = 0, mix = 1; bool operator==(const Knobs &) const = default; };          // Cutoff in Hz with everything that moves it, Keys too: Cutoff · 2^(Keys · half tones above the root / 12); the three others 0 to 1
 inline bool isComb(int kind) { return kind == FT_COMB || kind == FT_HOLLOW; }
 struct Filter {
-  struct Nums { float g = 0, g2 = 0, k = 1, m = 0; Comb::Way comb; };
-  TwoPole p[2]; Comb c; Knobs at; Nums now;                            // at: where the knobs stood at the end of the last stretch; now: the same, reckoned
+  struct Nums { float g = 0, g2 = 0, k = 1, m = 0; Comb::Way comb; Eight eight; };
+  TwoPole p[2]; Comb c; Knobs at; Nums now; float z[THREE] = {};       // at: where the knobs stood at the end of the last stretch; now: the same, reckoned; z: what Vowel, Phaser or Ladder remembers
   static Nums reckon(int kind, const Knobs &q, double R, int size) {
-    Nums o; if (isComb(kind)) { o.comb = Comb::way(q.hz, q.reso, q.shape, kind == FT_HOLLOW, R, size); return o; } const float s = (float)within(q.shape, 0, 1); o.k = TwoPole::sing(q.reso); o.m = kind == FT_HUMP ? std::pow(10.f, (38 * s - 12) * .05f) : s;
+    Nums o; if (kind > FT_HOLLOW) { o.eight = kind == FT_VOWEL ? Vowel::reckon(q.hz, q.reso, q.shape, R) : kind == FT_PHASER ? Phaser::reckon(q.hz, q.reso, q.shape, R) : Ladder::reckon(q.hz, q.reso, q.shape, R); return o; } if (isComb(kind)) { o.comb = Comb::way(q.hz, q.reso, q.shape, kind == FT_HOLLOW, R, size); return o; } const float s = (float)within(q.shape, 0, 1); o.k = TwoPole::sing(q.reso); o.m = kind == FT_HUMP ? std::pow(10.f, (38 * s - 12) * .05f) : s;
     if (kind == FT_NOTCHES) { const double wide = std::exp2((double)s); o.g = TwoPole::place(q.hz * wide, R); o.g2 = TwoPole::place(q.hz / wide, R); } else o.g = o.g2 = TwoPole::place(q.hz, R); return o; }
   void set(int kind, const Knobs &q, double R, float *line = nullptr, int size = 0) {          // a new voice. line: only a comb reads it, 2 * lineFor(R) floats that are this filter's alone
-    at = q; now = reckon(kind, q, R, size); const bool two = kind == FT_LOW24 || kind == FT_HIGH24; p[0].set(now.g, now.k, now.m); p[1].set(now.g2, two ? 1.8478f : now.k, now.m); if (isComb(kind) && line) c.set(now.comb, line, size); }
+    at = q; now = reckon(kind, q, R, size); const bool two = kind == FT_LOW24 || kind == FT_HIGH24; p[0].set(now.g, now.k, now.m); p[1].set(now.g2, two ? 1.8478f : now.k, now.m); if (isComb(kind) && line) c.set(now.comb, line, size); if (kind > FT_HOLLOW) std::memset(z, 0, sizeof z); }
   void run(int kind, float *l, float *r, int n, const Knobs &to, double R, float *line = nullptr, int size = 0) {          // to: where the knobs stand by the end of this stretch
-    for (; n > 64; n -= 64, l += 64, r = r ? r + 64 : r) run(kind, l, r, 64, to, R, line, size); if (n < 1 || kind < 0 || kind > FT_HOLLOW || (isComb(kind) && !line)) return;          // the kinds of 0.15.1 are a wire until they are there
+    for (; n > 64; n -= 64, l += 64, r = r ? r + 64 : r) run(kind, l, r, 64, to, R, line, size); if (n < 1 || kind < 0 || kind > FT_LADDER || (isComb(kind) && !line)) return;
     const Nums t = to == at ? now : reckon(kind, to, R, size); const float x0 = (float)within(at.mix, 0, 1), x1 = (float)within(to.mix, 0, 1); float dry[2][64]; const bool mixed = x0 < 1 || x1 < 1; if (mixed) { std::memcpy(dry[0], l, sizeof(float) * (size_t)n); if (r) std::memcpy(dry[1], r, sizeof(float) * (size_t)n); }
     switch (kind) {
       case FT_LOW24: p[1].run<TP_LOW, false>(l, r, n, t.g2, 1.8478f, t.m); [[fallthrough]]; case FT_LOW12: p[0].run<TP_LOW, true>(l, r, n, t.g, t.k, t.m); break;          // 24 dB: a flat one before the one that sings, and Morph turns both into bands
@@ -97,6 +100,7 @@ struct Filter {
       case FT_BAND24: p[1].run<TP_BAND, true>(l, r, n, t.g2, t.k, t.m); [[fallthrough]]; case FT_BAND: p[0].run<TP_BAND, true>(l, r, n, t.g, t.k, t.m); break;
       case FT_HUMP: p[0].run<TP_HUMP, false>(l, r, n, t.g, t.k, t.m); break;
       case FT_NOTCHES: p[0].run<TP_NOTCH, true>(l, r, n, t.g, t.k); p[1].run<TP_NOTCH, true>(l, r, n, t.g2, t.k); break;
+      case FT_VOWEL: Vowel::run(z, l, r, n, now.eight, t.eight); break; case FT_PHASER: Phaser::run(z, l, r, n, now.eight, t.eight); break; case FT_LADDER: Ladder::run(z, l, r, n, now.eight, t.eight); break;
       default: c.run(l, r, n, t.comb, line, size); }
     if (mixed) mixIn(dry, l, r, n, x0, x1); at = to; now = t; }
   __attribute__((noinline)) static void mixIn(const float (&dry)[2][64], float *l, float *r, int n, float x0, float x1) {

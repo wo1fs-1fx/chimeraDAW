@@ -1,5 +1,6 @@
 // The song that was here before, on an engine of its own, for as long as it takes to get out of it. engine/desk.h says how the two meet; ghost.mm how they come together and part again.
 #pragma once
+#include <functional>
 #include <mutex>
 #include <thread>
 #include "bounce.h"
@@ -17,6 +18,7 @@ struct Place { int sec = -1; double off = 0; bool lands = false; };
 // old one: the one that is open when they ask, or the one a blend that is going on comes from. of: which of the two it became
 struct Next {
   Project n; std::string why, kept, was; bool join = false, over = false /* it takes the place of one that nobody has heard */, full = false, anew = false, blend = false, clash = false; int kind = BL_SLOW, of = 0; double bars = 8, grid = 1; std::vector<Place> go[2]; bool disc = false, hand = false, spin = false; int back = 0, parts = -1, line = -1; /* line: it was asked for by hand and lands on that line (engine/song.h: Quant) */          // disc: it is a record out of the crate (crate.mm), a song of its own. hand: nobody but the crossfader says how far it is in. back: it isn't new at all. 1: Undo, 2: Redo, and it is the one that is playing over there. 3: and it is open again already, it only has to be put in its place
+  std::function<bool(const Project &, Project &, bool &)> again; uint64_t at = 0;          // again: the same once more, out of the song as it is by then. at: how many changes there had been in that song when it was asked for
 };
 enum GhostStage { GS_NONE, GS_GETTING, GS_TAKING, GS_HOLDING, GS_LANDING, GS_BLEND, GS_LEAVING, GS_ENDING };          // getting ready; taking over; what was coming in makes room; the new song settles in, unheard; they play together; out, quickly; all over, as soon as the audio thread has let go of it
 // The numbers of a blend. at, place: on that frame the old song was there on its line. line: the tempo of the old one. rel: how many of its beats one of the new one lasts. uf, um, ue: where it begins, where the low end changes hands and where it is over, in beats of the old one, counted on past the end of the song. us: where the new one starts to play, if that is later than uf

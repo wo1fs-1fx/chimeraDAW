@@ -4,7 +4,7 @@
 import * as X from '../web/js/remix.js'; import * as Q from '../web/js/maker.js'; import { rms, db, wait } from './rig.mjs'; import { remade, far } from './remade.mjs';
 const { s, check, done, body, E, make, head, whole, tracks, step, save, reopen } = await remade('secondapp', process.argv[2]);
 try {
-  const [st0, band] = X.take('roller', body, X.fresh(1), Q.fresh(5), 5, E), st = { ...st0, two: { key: 'neuro', how: 'late', n: 8 } }, twos = () => s.model.heads.filter(h => /\/2$/.test(h.part ?? '')).map(h => h.part).sort(), names = () => s.model.heads.filter(h => /\/2$/.test(h.part ?? '')).map(h => h.name).sort().join(', '), plays = (h, z) => !!h && (h.type === 10 ? h.clips.some(c => c.s === z.id) : z.letter[h.slot] >= 0);
+  const [st0, band] = X.take('roller', body, X.fresh(1), Q.fresh(5), 5, E), st = { ...st0, two: { key: 'neuro', how: 'late', n: 4 } }, twos = () => s.model.heads.filter(h => /\/2$/.test(h.part ?? '')).map(h => h.part).sort(), names = () => s.model.heads.filter(h => /\/2$/.test(h.part ?? '')).map(h => h.name).sort().join(', '), plays = (h, z) => !!h && (h.type === 10 ? h.clips.some(c => c.s === z.id) : z.letter[h.slot] >= 0);
   await make(st0, band); const one = await whole(24, 52), was = JSON.stringify(s.model.heads.find(h => h.part === 'drums').par), Y = await make(st, band), both = await whole(24, 52), M = s.model, his = new Set(Y.two), bar = 240 / M.bpm * 48000, k = M.sec.findIndex(z => his.has(z.id)), begins = i => M.sec.slice(0, i).reduce((a, z) => a + z.bars, 0), seam = Math.round((begins(k) - 24) * bar);          // from the first drop to the end of the first half of the second one
 
   // ---- which parts have which

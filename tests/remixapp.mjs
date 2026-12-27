@@ -2,7 +2,7 @@
 //   node tests/remixapp.mjs [path to the app's binary]
 // It writes about 330 MB: the stems of three made-up songs, which the app copies, the voice of one of them said again by three others, and one remix from its first bar to its last, because somebody might fall silent anywhere in it. Everything else is asked of four bars.
 import fs from 'node:fs'; import path from 'node:path'; import { rig, read, rms, db, wait } from './rig.mjs'; import * as X from '../web/js/remix.js'; import * as Q from '../web/js/maker.js'; import * as Z from '../web/js/score.js'; import { stems } from './songs.mjs';
-process.env.CHIMERA_DAW_MODELS = ''; const G = await rig('remixing', process.argv[2] ?? 'dist/Chimera DAW.app/Contents/MacOS/Chimera DAW', { forge: 202 }), { home, says, check, done, bounce, s, p } = G;
+process.env.CHIMERA_DAW_MODELS = ''; const G = await rig('remixing', process.argv[2] ?? 'dist/Chimera DAW.app/Contents/MacOS/Chimera DAW', { forge: 242 }), { home, says, check, done, bounce, s, p } = G;
 try {
   const dir = path.join(home, 'in'); stems(dir, 'Glass House', 120, .2); let n = s.models; s.send({ c: 'stems', do: 'import', paths: [dir] }); await s.until(() => s.models > n && s.model.body, 60000); await s.until(() => s.msgs.some(m => m.t === 'stemsay' && m.done), 5000);
   const body = JSON.parse(s.model.body || 'null'), S0 = body?.songs?.[0]; check(S0 && S0.n === 'Glass House' && Math.abs(S0.bpm - 120) < .01 && Math.abs(S0.start - .2) < .004, 'a song that comes in is written down: its name, its tempo, where it begins', S0 ? `${S0.n}, ${S0.bpm} BPM from ${S0.start.toFixed(3)} s` : 'no body');

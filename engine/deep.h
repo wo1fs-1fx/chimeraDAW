@@ -242,8 +242,7 @@ inline constexpr int WITH_LFO1 = 15;                                   // the si
 
 // What this version can't play yet: words of the language like all others. A line may say them, they are kept and written back; the lists one picks from leave them out, and make() plays the sound without them. Whoever builds one takes its bit away here, and nowhere else
 inline constexpr uint32_t waits(int id) {
-  if (id == A_WARP || id == B_WARP) return 1 << WP_BEND | 1 << WP_MIRROR | 1 << WP_FORMANT | 1 << WP_STEPS | 1 << WP_RING | 1 << WP_ITSELF;
-  if (id == F_KIND || id == G_KIND) return 1 << FT_VOWEL | 1 << FT_PHASER | 1 << FT_LADDER;
+  if (id == A_WARP || id == B_WARP) return 1 << WP_STEPS;
   if (id == N_KIND) return 1 << 1;                                     // a sound of one's own as noise
   return 0; }
 struct Also { uint8_t id; const char *word; uint8_t is; };             // a word that is read as another one

@@ -1,0 +1,2 @@
+// orchard clean: Voice From Words: what is typed, the sound with every word under its place, sixteen creatures, seven dials, and where it goes
+await ready(); go('tracks'); await run(); await show({ loops: false, pane: null }); act('fit'); await drop(4); act('voice'); const f = await until(() => document.querySelector('.sheet textarea')); await say(f, 'Come closer, the night is ours. Nobody leaves'); await wait(600); await pick('Demon'); await wait(1600); document.activeElement?.blur?.(); bye(); await wait(300); return done(words().slice(0, 300));

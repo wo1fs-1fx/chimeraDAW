@@ -1,6 +1,6 @@
 // What was done, and how it was before. One panel at the right with two sides: the steps of Undo by name, where a click goes to any of them, and the earlier versions of the song, which the app keeps by itself (host/history.mm, host/versions.mm).
 // It has no shade and stays open while the music plays, so what a step changed is heard the moment it is clicked.
-import { M, send, on, NAMES } from './net.js'; import { SK } from './kit.js'; import { P, el } from './panels.js'; import { def, all } from './acts.js'; import { sketch, arrows } from './start.js'; import * as bar from './bar.js'; import { onLoss } from './skin.js'; import * as X from './remix.js'; import * as Q from './maker.js'; import { WAYS } from './duet.js';
+import { M, send, on, NAMES } from './net.js'; import { SK } from './kit.js'; import { P, el } from './panels.js'; import { def, all } from './acts.js'; import { sketch } from './sketch.js'; import { arrows } from './start.js'; import * as bar from './bar.js'; import { onLoss } from './skin.js'; import * as X from './remix.js'; import * as Q from './maker.js'; import { WAYS } from './duet.js';
 
 const S = { side: 'steps', list: [], at: 0, old: [], bytes: 0, most: 0, pick: 0, got: '' }; let panel = null; export const shown = () => !!panel?.isConnected;
 const low = s => s ? s[0] + s.slice(1).toLowerCase() : s, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], hm = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, day = d => Math.floor((d - d.getTimezoneOffset() * 60000) / 864e5);

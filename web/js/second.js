@@ -22,7 +22,7 @@ export const alone = (st, band, body, E, A) => {
   // other dice for the whole song, for a row of our band or for one part of it are other dice for both
   for (const k in b.salt) b.salt[k] = other(band.salt?.[k]); b.song = other(band.song); b.sec = { ...band.sec };
   // the newest rules, if it was chosen by them. Otherwise those of the first one's band, part by part: two that have shared a song since before are the two they were, until a part is thrown again
-  if (two.by) { delete b.was; delete b.wore; delete b.was2; b.by = two.by; } else if (b.by > 2) { delete b.was2; const l = PARTS.map(p => p[0]).filter(k => rulesOf(band, k) < 3); if (l.length) b.was2 = Object.fromEntries(l.map(k => [k, b.salt[k]])); }
+  if (two.by) { delete b.was; delete b.wore; delete b.was2; delete b.was3; b.by = two.by; } else for (const r of [2, 3]) if (b.by > r) { delete b['was' + r]; const l = ['song', 'form', ...PARTS.map(p => p[0])].filter(k => Math.max(2, rulesOf(band, k)) === r); if (l.length) b['was' + r] = Object.fromEntries(l.map(k => [k, k === 'song' ? b.song : b.salt[k]])); }
   // never without a bass, if one of the two can have it: the first may do with its own bass what this one can't
   if (R.ours.includes('bass') && !band.off.bass && b.off.bass && body.stems.every(s => X.organOf(s) !== 'bass' || o.do[s.p] === 'out')) delete b.off.bass; for (const s of body.stems) { const v = two.as?.[s.p]; if (v && v[2] === s.id && !o.as[s.p]) o.as[s.p] = [...v]; }
   return [{ ...o, bpm: A.bpm, tape: A.tape, feel: A.tape ? 0 : A.k, side: st.side, mut: st.mut, cut: clamp(o.cut + st.cut - d.cut), by: st.by, mix: ['', 0] }, b]; };

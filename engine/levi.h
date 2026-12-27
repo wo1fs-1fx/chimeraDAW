@@ -16,7 +16,7 @@
 #include "levi.seam.h"
 #include "smalls.h"
 #include "tables.h"
-#include "warps.h"
+#include "warps2.h"
 
 namespace ch::levi {
 
@@ -48,7 +48,7 @@ struct LeviStands {
   struct Voice : Played {
     bool on = false, waits = false, capped = false; uint8_t combs = 0; int set = 0, move = -1; float goal = 1, leap = 0;          // waits: a jump landed in its middle, and its turn to begin hasn't come yet. capped: it got fewer copies than the sound asks for. combs: which of its filters are some. set: the sound it reads. move: in so many frames it goes over to the other one. goal: 1, or 0 if it is on its way out. leap: in the next stretch things may stand elsewhere, and go there in so many seconds
     float still[IDS] = {}, glide = 0; Envelope env[3], low; Rest rest; Ease fade; At at = {};          // still: what a note takes along when it begins, as ways of knobs; out of it come the seconds of its slide, its envelopes, and the one of its sub
-    Wave wave[3]; Bent bent[2]; Warp warp[2]; Filter filter[2]; Drive drive[3]; Under under[2]; Gate gate; float dark[2] = {0, 0}, last[3] = {0, 0, 0}; int64_t tick = 0;          // dark: the low part of the hiss. last: the last sample it gave, left, right and sub. tick: how many samples of its hiss are over
+    Wave wave[3]; Bent bent[2]; Warp warp[2]; Later later[2]; Filter filter[2]; Drive drive[3]; Under under[2]; Gate gate; float dark[2] = {0, 0}, last[3] = {0, 0, 0}; int64_t tick = 0;          // dark: the low part of the hiss. last: the last sample it gave, left, right and sub. tick: how many samples of its hiss are over
   };
 
   Voice voice[PLACES]; int newest = 0; uint32_t born = 0;              // newest: the note that counts for everything there is only once
@@ -161,7 +161,7 @@ struct Levi : LeviStands {
 
   // How long its filters ring until a hundredth is left, in seconds. at: where they stand
   static double rings(const float *d, const At &at) {
-    double t = 0; for (int i = 0; i < 2; i++) if (d[i ? G_ON : F_ON] > .5f) { const Knobs &q = at.knobs[i]; t = std::max(t, isComb((int)d[i ? G_KIND : F_KIND]) ? 4.6 / (-std::log(Comb::RING * within(q.reso, .01, 1)) * q.hz) : 1.466 / (q.hz * TwoPole::sing(q.reso))); } return t; }
+    double t = 0; for (int i = 0; i < 2; i++) if (d[i ? G_ON : F_ON] > .5f) { const Knobs &q = at.knobs[i]; const int k = (int)d[i ? G_KIND : F_KIND]; if (k > FT_HOLLOW) { t = std::max(t, ringOf(k, q.hz, q.reso, q.shape)); continue; } t = std::max(t, isComb(k) ? 4.6 / (-std::log(Comb::RING * within(q.reso, .01, 1)) * q.hz) : 1.466 / (q.hz * TwoPole::sing(q.reso))); } return t; }
 
   // A voice begins. Or it takes up its note in the middle: then it plays its last 20 ms in silence first, or up to 50 if it is the only one and its filters ring for longer, and comes in within so many seconds
   __attribute__((noinline)) void start(int place, int at, const float *base, const Clock &t, double fades) {
@@ -230,29 +230,30 @@ struct Levi : LeviStands {
   // Does a wave begin anew in this stretch? Then the one that sounds goes on as `old`, and `phase` is where the new one stands
   void anew(Voice &v, int i, const At &z, const Since &then, const Span &q, int M) {
     Wave &o = v.wave[i]; if (!o.again.due(v.now, then, z.starts[i], q.bps, R)) return; const double hz = v.at.hz[i], by = o.again.t < 0 ? o.again.stands(v.now, hz / R, (z.hz[i] - hz) / (R * M), sr, [&](const Since &) { return hz; }) : [&] { double x[3]; turns(v, 1 << i, o.again.last, v.now, q.base[v.set], q.clock(), x); return x[i]; }();
-    std::memcpy(o.old, o.phase, sizeof o.old); if (i == 2) o.phase[0] = by; else for (int k = 0; k < o.n; k++) o.phase[k] = begins(v, i, k) + by * o.fan.tune[k]; }
+    std::memcpy(o.old, o.phase, sizeof o.old); if (i < 2) { Echo (&e)[2] = v.later[i].echo; e[1] = e[0]; e[0] = {}; } if (i == 2) o.phase[0] = by; else for (int k = 0; k < o.n; k++) o.phase[k] = begins(v, i, k) + by * o.fan.tune[k]; }
 
-  // How A or B is bent at the end of a stretch, i 0 or 1. Nothing if it has no warp, or if FM has nobody to move it
-  int warpOf(const Voice &v, const At &z, int i) const { const int k = (int)z.is[A_WARP + i * way::B]; return k == WARP_SYNC || (k == WARP_FM && v.wave[1 - i].n > 0) ? k : -1; }
+  // How A or B is bent at the end of a stretch, i 0 or 1. Nothing if it has no warp, or if FM or Ring has nobody to move it
+  int warpOf(const Voice &v, const At &z, int i) const { const int k = (int)z.is[A_WARP + i * way::B]; return k < 0 || k == WARP_STEPS || ((k == WARP_FM || k == WARP_RING) && v.wave[1 - i].n < 1) ? -1 : k; }
   // The copies of a wave as sum4 wants them, four from the kth on. l0, l1: how loud it is at both ends
   static Four fourOf(const Wave &o, const At &a, const At &z, const Fan &g, int i, const double *phase, int k, float l0, float l1, double R, int M) {
     Four c{}; const Fan &f = o.fan; const int b = i * way::B, kb = i * way::KB; const double s0 = a.hz[i] / R, s1 = z.hz[i] / R; const float p0 = a.is[POSA + kb], p1 = z.is[POSA + kb], w0 = .5f * a.is[A_SPREAD + b], w1 = .5f * z.is[A_SPREAD + b];
     for (int j = 0; j < 4 && k + j < o.n; j++) { const int h = k + j; const float s = (float)beside(h, o.n); const double from = s0 * f.tune[h], to = s1 * g.tune[h]; c.phase[j] = phase[h]; c.step[j] = from; c.bow[j] = (to - from) / M; c.from[j] = p0 + w0 * s; c.to[j] = p1 + w1 * s; c.left[j] = l0 * f.left[h]; c.right[j] = l0 * f.right[h]; c.left2[j] = l1 * g.left[h]; c.right2[j] = l1 * g.right[h]; } return c; }
   // How A or B is bent at the end of this stretch. Asked for once a stretch, before either of them moves on
   Warp warpAt(Voice &v, int i, const At &z, const Fan &g) const {
-    const int kind = warpOf(v, z, i); if (kind < 0) return {}; const Wave &o = v.wave[i], &m = v.wave[1 - i]; const Table &t = *worn[v.set].d->tab[i]; const float way = real(WARPA, z.is[WARPA + i * way::KB]), hz = (float)(z.hz[i] * g.tune[o.n - 1]), place = z.is[POSA + i * way::KB]; if (kind == WARP_SYNC) return v.bent[i].sync(t, place, way, hz, (float)R);
-    Four c[FAN / 4]; for (int k = 0; k < m.n; k += 4) c[k / 4] = fourOf(m, v.at, z, m.fan, 1 - i, m.phase, k, 1, 1, R, 1); const double lag = o.n == 1 && m.n == 1 ? m.phase[0] - std::round(z.hz[1 - i] / z.hz[i]) * o.phase[0] : NAN;
+    const int kind = warpOf(v, z, i); if (kind < 0) return {}; const Wave &o = v.wave[i], &m = v.wave[1 - i]; const Table &t = *worn[v.set].d->tab[i]; const float way = real(WARPA, z.is[WARPA + i * way::KB]), hz = (float)(z.hz[i] * g.tune[o.n - 1]), place = z.is[POSA + i * way::KB]; if (kind == WARP_SYNC) return v.bent[i].sync(t, place, way, hz, (float)R); if (kind == WARP_ITSELF) return selfWarp(v.bent[i], v.later[i].parts, t, place, way, hz, (float)R); if (kind != WARP_FM && kind != WARP_RING) return lineWarp(v.bent[i], v.later[i].parts, kind, t, place, way, hz, (float)R);
+    Four c[FAN / 4]; for (int k = 0; k < m.n; k += 4) c[k / 4] = fourOf(m, v.at, z, m.fan, 1 - i, m.phase, k, 1, 1, R, 1); if (kind == WARP_RING) return ringWarp(v.bent[i], t, place, way, hz, v.later[i].other, *worn[v.set].d->tab[1 - i], z.is[POSA + (1 - i) * way::KB], (float)(z.hz[1 - i] * m.fan.tune[m.n - 1]), together(c, m.n), o.n == 1 && m.n == 1, o.phase[0], m.phase[0], (float)R); const double lag = o.n == 1 && m.n == 1 ? m.phase[0] - std::round(z.hz[1 - i] / z.hz[i]) * o.phase[0] : NAN;
     return v.bent[i].fm(t, place, way, hz, *worn[v.set].d->tab[1 - i], z.is[POSA + (1 - i) * way::KB], (float)(z.hz[1 - i] * m.fan.tune[m.n - 1]), together(c, m.n), lag, (float)R); }
-  // How far the other one moves it, sample by sample. If that one begins anew in this stretch, its two waves cross; one that begins anew itself is moved by the old wave as long as it is the old one
+  // How far the other one moves it, sample by sample, or how much it lets through of it if that is Ring. If that one begins anew in this stretch, its two waves cross; one that begins anew itself is moved by the old wave as long as it is the old one
   void shove(Voice &v, int i, const At &z, const Warp &to, bool old, float *push, int M) {
-    Wave &m = v.wave[1 - i]; const Table &t = *worn[v.set].d->tab[1 - i]; const auto by = [&](const double *phase, float *p) { Four c[FAN / 4]; for (int k = 0; k < m.n; k += 4) c[k / 4] = fourOf(m, v.at, z, m.fan, 1 - i, phase, k, 1, 1, R, M); pushes(t, v.warp[i], to, c, m.n, p, M); };
-    if (!m.again.on()) return by(m.phase, push); if (v.wave[i].again.on()) return by(old ? m.old : m.phase, push); float was[PUSHES], w[MOST]; by(m.old, was); by(m.phase, push); m.again.weights(w, M); for (int j = 0; j < M + 2 * LOOK + 1; j++) push[j] = was[j] + w[std::clamp(j - LOOK, 0, M - 1)] * (push[j] - was[j]); }
+    Wave &m = v.wave[1 - i]; const Table &t = *worn[v.set].d->tab[1 - i]; const bool ring = to.kind == WARP_RING; Restart too = v.later[1 - i].cross, &his = ring ? too : m.again; const Restart &mine = ring ? v.later[i].cross : v.wave[i].again; const auto by = [&](const double *phase, float *p) { Four c[FAN / 4]; for (int k = 0; k < m.n; k += 4) c[k / 4] = fourOf(m, v.at, z, m.fan, 1 - i, phase, k, 1, 1, R, M); if (ring) gains(t, v.warp[i], to, c, m.n, p, M); else pushes(t, v.warp[i], to, c, m.n, p, M); };
+    if (!his.on()) return by(m.phase, push); if (mine.on()) return by(old ? m.old : m.phase, push); float was[PUSHES], w[MOST]; by(m.old, was); by(m.phase, push); his.weights(w, M); const int before = ring ? 0 : LOOK; for (int j = 0; j < (ring ? M : M + 2 * LOOK + 1); j++) push[j] = was[j] + w[std::clamp(j - before, 0, M - 1)] * (push[j] - was[j]); }
 
   // A or B with all its copies, M samples, added onto x and y
   __attribute__((noinline)) void waves(Voice &v, int i, const At &z, const Fan &g, const Warp &to, float *x, float *y, int M) {          // to: how it is bent at the end of the stretch
-    Wave &o = v.wave[i]; const At &a = v.at; const int kb = i * way::KB, was = o.copy; const float l0 = a.is[LEVELA + kb], l1 = z.is[LEVELA + kb]; o.copy = copyFor((float)(z.hz[i] * g.tune[o.n - 1]), 1, (float)R); const bool loud = l0 > 0 || l1 > 0, bends = v.warp[i].awake() || to.awake();
+    Wave &o = v.wave[i]; const At &a = v.at; const int kb = i * way::KB, was = o.copy; const float l0 = a.is[LEVELA + kb], l1 = z.is[LEVELA + kb]; o.copy = copyFor((float)(z.hz[i] * g.tune[o.n - 1]), 1, (float)R); const bool loud = l0 > 0 || l1 > 0, bends = (v.warp[i].awake() || to.awake()) && !worn[v.set].d->tab[i]->lean();          // a lean table is only for a wave nobody bends. If a hand does it now, the host brings the whole one, and until then it stays as it is
+    Later &h = v.later[i]; if (loud && bends && to.kind == WARP_ITSELF) { if (!h.hears) for (int old = 0; old < 2; old++) { h.echo[old] = {}; if (!v.warp[i].awake() || (old && !o.again.on())) continue; Four c[FAN / 4]; for (int k = 0; k < o.n; k += 4) c[k / 4] = fourOf(o, a, z, g, i, old ? o.old : o.phase, k, 0, 0, R, M); settle(*worn[v.set].d->tab[i], v.warp[i], c, o.n, old ? 2 : (v.now.s - o.again.last.s) * a.hz[i], h.echo[old]); } h.hears = true; } else h.hears = false;          // nobody has asked it until now: it hears what it would have heard
     const auto say = [&](const double *phase, float *x, float *y) { const Table &t = *worn[v.set].d->tab[i]; Four c[FAN / 4]; for (int k = 0; k < o.n; k += 4) c[k / 4] = fourOf(o, a, z, g, i, phase, k, l0, l1, R, M); if (!bends) { for (int k = 0; k < o.n; k += 4) sum4(t, was, o.copy, c[k / 4], x, y, M); return; }
-      float push[PUSHES]; if (v.warp[i].kind == WARP_FM || to.kind == WARP_FM) shove(v, i, z, to, phase == o.old, push, M); sumWarp(t, v.warp[i], to, c, o.n, push, x, y, M); };
+      float push[PUSHES]; if (v.warp[i].kind == WARP_FM || to.kind == WARP_FM || to.kind == WARP_RING) shove(v, i, z, to, phase == o.old, push, M); if (isLater(to.kind)) sumLater(t, v.warp[i], to, c, o.n, push, h.echo + (phase == o.old), x, y, M); else sumWarp(t, v.warp[i], to, c, o.n, push, x, y, M); };
     if (!o.again.on()) { if (loud) say(o.phase, x, y); return; }
     float w[MOST], s[2][MOST] = {}, u[2][MOST] = {}; o.again.weights(w, M); if (!loud) return; say(o.old, s[0], s[1]); say(o.phase, u[0], u[1]); for (int j = 0; j < M; j++) { x[j] += s[0][j] + w[j] * (u[0][j] - s[0][j]); y[j] += s[1][j] + w[j] * (u[1][j] - s[1][j]); } }
 
@@ -279,7 +280,7 @@ struct Levi : LeviStands {
     // Both ends of a leap are taken at one and the same moment, or an attack would be in it too. Only a length that turns somewhere within this stretch isn't there yet at its beginning
     if (v.leap > 0) { At o; where(o, v, q.base[v.set], v.now, q.clock(), SOUNDS); v.rest.leap(a.is, std::equal(o.len, o.len + 4, z.len) ? o.is : z.is, v.leap); if (place == newest) leap = std::max(leap, v.leap); v.leap = 0; } v.rest.onto(z.is, dt); reckon(z, &a, v, then, q.root);
     const float g = v.fade.go(v.goal, dt) * (z.is[O_GAIN] == q.gain ? 1 : std::exp2((z.is[O_GAIN] - q.gain) * 7.9726274f)); z.level *= g; z.low *= g;          // while a sound with another Evened By is on, this one stays as loud as its own says: 48 dB from one end to the other
-    Fan more[2]; const Fan *to[2]; for (int i = 0; i < 3; i++) anew(v, i, z, then, q, M); for (int i = 0; i < 2; i++) { const Fan &f = v.wave[i].fan; const float *is = z.is + i * way::B; to[i] = &f; if (v.wave[i].n && !(is[A_DETUNE] == f.of[0] && is[A_BLEND] == f.of[1] && is[A_WIDE] == f.of[2] && is[A_PAN] == f.of[3])) { spread(more[i], v.wave[i].n, is); to[i] = &more[i]; } }
+    Fan more[2]; const Fan *to[2]; for (int i = 0; i < 3; i++) anew(v, i, z, then, q, M); for (int i = 0; i < 2; i++) { v.later[i].cross = v.wave[i].again; const Fan &f = v.wave[i].fan; const float *is = z.is + i * way::B; to[i] = &f; if (v.wave[i].n && !(is[A_DETUNE] == f.of[0] && is[A_BLEND] == f.of[1] && is[A_WIDE] == f.of[2] && is[A_PAN] == f.of[3])) { spread(more[i], v.wave[i].n, is); to[i] = &more[i]; } }
     float bus[3][2][MOST], x[MOST], y[MOST], u[MOST]; bool full[3] = {false, false, false}; const auto clear = [&] { std::memset(x, 0, sizeof x); std::memset(y, 0, sizeof y); };          // what goes into filter 1; what goes into filter 2; what goes past both, or has come out of them
     const auto pour = [&](int b, const float *x, const float *y) { if (full[b]) for (int j = 0; j < M; j++) { bus[b][0][j] += x[j]; bus[b][1][j] += y[j]; } else { std::memcpy(bus[b][0], x, sizeof(float) * (size_t)M); std::memcpy(bus[b][1], y, sizeof(float) * (size_t)M); full[b] = true; } }; const auto into = [&](int ways) { for (int b = 0; b < 3; b++) if (ways >> b & 1) pour(b, x, y); };
     const bool apart = w.goes[0] != w.goes[1]; bool hissed = !(a.hiss > 0 || z.hiss > 0); clear();

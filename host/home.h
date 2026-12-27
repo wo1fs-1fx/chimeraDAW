@@ -12,6 +12,7 @@ struct Home {
   struct Seen { std::string path, title; double at = 0, bpm = 0; NSDictionary *pic = nil; }; std::vector<Seen> seen; static constexpr size_t MOST = 16;
   std::string now;          // the file of the open song, as the pages were told it last: when another song comes in, they hear of the list again, or the one you have just left would be missing in it
   std::string plays; int frames = 512;          // the output that was chosen, if the sound really comes out there, and how many frames it asks for at a time. Both hold from the start of the app to its end (speakers.h)
+  std::string left, leftName;          // the song that was open when the app was closed, if the starting song took its place at this start: where it was kept, and what it is called. The first window that comes in is told
   bool first = false, asks = false;          // first: the app has never been opened here before. asks: it is to ask at every start what you want to do. Both hold until a window has shown the sheet
 };
 }  // namespace ch

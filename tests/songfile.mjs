@@ -1,0 +1,16 @@
+// The song somebody hears who opens the app for the first time (web/first.json): it is the first of the written songs (web/js/songs.js) as that stands there now, it opens by itself, and the app has something to play without it, too.
+//   node tests/songfile.mjs "dist/Chimera DAW.app/Contents/MacOS/Chimera DAW"          If it says that the file is due again: node tools/firstsong.mjs APP --write
+import fs from 'node:fs'; import path from 'node:path'; import { rig, wait } from './rig.mjs'; import { fileOf, same } from '../tools/firstsong.mjs'; import { WRITTEN, song } from '../web/js/songs.js'; import * as X from '../web/js/levitext.js';
+const bin = process.argv[2] ?? 'dist/Chimera DAW.app/Contents/MacOS/Chimera DAW', R = await rig('songfile', bin), { s, check } = R, more = [], F = JSON.parse(fs.readFileSync('web/first.json')), of = m => m.heads.filter(h => h.type < 20);          // the tracks and the groups, without the four that every song has at its end
+// a home nobody has opened yet, and what the app begins with there
+const first = async (name, args = []) => { const r = await rig(name, bin, { env: { CHIMERA_DAW_FIRST: '1' }, args }); more.push(r); return r; };
+try {
+  X.learn(s.model.deep.lists); const d = same(await fileOf(R, WRITTEN[0], song), F); check(!d, 'the file is the song as it is written now', d ? `${d}: node tools/firstsong.mjs APP --write` : `${F.title}, ${of(F).length} tracks`);
+  check(!/\/Users\/|\/Volumes\/|\.wav|\.aif/.test(JSON.stringify(F)), 'it needs no sound file, and tells nothing about the Mac it was made on');
+  { const a = (await first('songfile-first')).s, m = a.model; check(m.title === WRITTEN[0].n && of(m).length === of(F).length && m.sec.length === WRITTEN[0].sec.length, 'who opens the app for the first time hears it', `${m.title}, ${m.sec.length} sections`); check(Math.abs(m.bpm - WRITTEN[0].bpm) < .01 && m.sec.every(q => q.root === WRITTEN[0].root), 'at its tempo and in its key');
+    const deep = of(m).filter(h => h.type === 16); check(deep.length > 8 && deep.every(h => h.deep?.startsWith('levi1 ')) && of(m).filter(h => h.type === 15).length === 3, 'played by LEVIATHAN, in three groups', `${deep.length} of its sounds`); const f0 = a.f.beat; await wait(700); check(a.f.beat > f0 && a.f.late === 0, 'and it plays at once'); }
+  // a page that has no such file, and one whose file is broken: the song every new one begins with
+  const bare = path.join(R.home, 'bare'); fs.mkdirSync(bare); { const m = (await first('songfile-none', ['--web', bare])).s.model; check(m.title !== WRITTEN[0].n && of(m).length > 3 && m.sec.length > 3, 'without the file there is another song', m.title); }
+  for (const [what, t] of [['cut off in the middle', JSON.stringify(F).slice(0, 50000)], ['with no section in it', JSON.stringify({ ...F, sec: [] })]]) { fs.writeFileSync(path.join(bare, 'first.json'), t); const m = (await first('songfile-bad', ['--web', bare])).s.model; check(of(m).length > 3 && m.sec.length > 3, `and with one that is ${what}`, m.title); }
+  for (const r of more) fs.rmSync(r.home, { recursive: true, force: true }); await R.done();
+} catch (e) { for (const r of more) fs.rmSync(r.home, { recursive: true, force: true }); await R.done(e); }

@@ -19,7 +19,7 @@ static std::string hintOf(const std::string &c, NSDictionary *j, const Project &
   auto name = [&](NSString *k) { auto i = p.heads.find(I(j[k], -1)); return i == p.heads.end() ? std::string("a track") : i->second.name; }; const std::string w = U(j[@"do"]);
   if (c == "do") { const std::string n = U(j[@"name"]); return n == "built" ? "Sections as they were built" : "Board: " + cap(cut(n, 24)); } if (c == "say") return "Said “" + cut(U(j[@"text"]), 48) + "”"; if (c == "dup") return "Duplicated " + name(@"h"); if (c == "kit") return "Another kit for " + name(@"h"); if (c == "patch" && w == "put") return "Patch “" + cut(U(j[@"name"]), 40) + "” on " + name(@"h");
   if (c == "letterEdit") { const std::string l(1, letterName(clampv(I(j[@"l"]), 0, LETTERS - 1))), at = "pattern " + l + " of " + name(@"h"); if (w == "clear") return "Cleared " + at; if (w == "clearAll") return "Cleared all patterns of " + name(@"h"); if (w == "copy") return "Copied " + at + " to " + letterName(clampv(I(j[@"to"]), 0, LETTERS - 1)); if (w == "shuffle") return "Shuffled " + at; if (w == "up" || w == "down") return "Moved " + at + (w == "up" ? " up" : " down"); if (w == "spread") return "Spread the hits of " + at; }
-  if (c == "wander") return "Let the song wander";
+  if (c == "wander") return "Let the song wander"; if (c == "clips" && w == "words") { auto i = p.heads.find(I(O(A(j[@"sets"]).firstObject)[@"h"], -1)); return "Changed the words on " + (i == p.heads.end() ? std::string("a track") : i->second.name); }          /* voice.js */
   return "";
 }
 

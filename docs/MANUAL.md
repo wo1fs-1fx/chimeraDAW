@@ -1,38 +1,41 @@
 # The ChimeraDAW manual
 
-For version 0.16.0. [Back to the front page](../README.md).
+For version 0.18.0. [Back to the front page](../README.md).
 
-Open the app for the first time and it plays. The song is called "Three Heads" and is there to be taken apart. Over it lies a sheet that asks what you would like to do. Nothing can go wrong here: Space stops the music and starts it again, Command Z takes back what you did last, and when you rest the pointer on something, a note says what it does.
+Open the app for the first time and it plays. The song is called "Low Ceiling" and is there to be taken apart. Over it lies a sheet that asks what you would like to do. Nothing can go wrong here: Space stops the music and starts it again, Command Z takes back what you did last, and when you rest the pointer on something, a note says what it does.
 
-![The sheet a song begins with: four ways to go, under Make a Track four small songs and an empty one, and below them the songs that were open last](images/start.webp)
+![The sheet a song begins with: four ways to go, under Make a Track three whole songs, four small ones and an empty one, and below them the songs that were open last](images/start.webp)
 
 **You want music that goes on all evening.** Click **Just Play**. The app writes songs while you listen and mixes each into the next as a DJ would. Songs of yours are welcome, too. [Endless](#endless) says how to steer it, and [DJ](#dj) how to do the mixing yourself.
 
 **You want to remix a song.** Click **Remix a Song** and choose a file, or drop one on the window. It comes apart into its drums, its bass, its vocals and its music, on this Mac, in a few seconds. The first time it may have to fetch [the net](#one-file-into-stems) for that, and it asks before it does. Then press **2**, **3**, **4** and so on: every key is another song made out of yours. [Remix](#remix) has all twenty-one of them.
 
-**You want to make a track of your own.** Under **Make a Track** are four small songs to begin with, and an empty one. [Beginning](#beginning) leads you from nothing to your first note.
+**You want to make a track of your own.** Under **Make a Track** are three whole songs to take apart, four small ones to begin with, and an empty one. [Beginning](#beginning) leads you from nothing to your first note.
 
 **You come from Logic.** You want tracks, a mixer and a piano roll. They are where you expect them and have the keys you know. [Coming from Logic](#coming-from-logic) says what is different and shows you round in ten minutes.
 
 ![The Tracks page: at the top the transport and the display, on the left the inspector, in the middle the tracks in colored regions, below them the piano roll, on the right the samples](images/tracks.webp)
 
-**What is where.** [Beginning](#beginning) · [Coming from Logic](#coming-from-logic) · [The window](#the-window) · [The two looks](#the-two-looks) · [Endless](#endless) · [Auto Song](#auto-song) · [Remix](#remix) · [DJ](#dj) · [Stage View](#stage-view) · [Stems](#stems) · [Sounds and samples](#sounds-and-samples) · [MIDI files](#midi-files) · [Tracks](#tracks) · [What happens next](#what-happens-next) · [Piano roll](#piano-roll) · [Sampler and drums](#sampler-and-drums) · [Recording](#recording) · [Controllers](#controllers) · [Automation](#automation) · [The mixer](#the-mixer) · [Groups and sends](#groups-and-sends) · [Note play](#note-play) · [Devices](#devices) · [Synths and plug-ins](#synths-and-plug-ins) · [The Board](#the-board) · [Visuals](#visuals) · [Bounce](#bounce) · [Film](#film) · [Saving](#saving) · [Sleep](#sleep) · [ChimeraMX and Blender](#chimeramx-and-blender) · [If something is wrong](#if-something-is-wrong) · [All keys](#all-keys)
+**What is where.** [Beginning](#beginning) · [Coming from Logic](#coming-from-logic) · [The window](#the-window) · [The two looks](#the-two-looks) · [Endless](#endless) · [Auto Song](#auto-song) · [Remix](#remix) · [DJ](#dj) · [Stage View](#stage-view) · [Stems](#stems) · [Sounds and samples](#sounds-and-samples) · [A voice from words](#a-voice-from-words) · [MIDI files](#midi-files) · [Tracks](#tracks) · [What happens next](#what-happens-next) · [Piano roll](#piano-roll) · [Sampler and drums](#sampler-and-drums) · [Recording](#recording) · [Controllers](#controllers) · [Automation](#automation) · [The mixer](#the-mixer) · [Groups and sends](#groups-and-sends) · [Note play](#note-play) · [Devices](#devices) · [Synths and plug-ins](#synths-and-plug-ins) · [The Board](#the-board) · [Visuals](#visuals) · [Bounce](#bounce) · [Film](#film) · [Saving](#saving) · [Sleep](#sleep) · [ChimeraMX and Blender](#chimeramx-and-blender) · [If something is wrong](#if-something-is-wrong) · [All keys](#all-keys)
 
 ## Beginning
 
-**New Song…** in the menu **File** (Command N) asks what you would like to do. The song that is open goes on playing underneath, and **Not Now**, Escape or a click beside the sheet changes nothing. The very first time you open the app the sheet comes by itself. After that the app opens with your last song, as you left it.
+**New Song…** in the menu **File** (Command N) asks what you would like to do. The song that is open goes on playing underneath, and **Not Now**, Escape or a click beside the sheet changes nothing. The very first time you open the app the sheet comes by itself. After that the app opens with your last song, as you left it, or with [a starting song](#settings) you have chosen.
 
 | | |
 |---|---|
 | **Just Play** | Switches [Endless](#endless) on: music without an end, made as it plays |
 | **Remix a Song** | Takes you to the [Remix](#remix) page and asks for a song |
 | **DJ** | Takes you to the [two decks](#dj) |
-| **Make a Track** | A small song to begin with, or nothing at all |
+| **Make a Track** | A whole song to take apart, a small one to begin with, or nothing at all |
 
-**Make a Track** has four small songs, each with a beat, a bass, a soft part and an arrangement: **Drum and Bass** at 174 BPM, **Dubstep** at 140, **Hip-Hop** at 90 and **Techno** at 134. They are the same every time, and every note in them is yours from the start: Auto Song doesn't write over them. **Empty** has one section of sixteen bars and no tracks, and asks for the first one at once.
+The first row of **Make a Track** has three whole songs, written by hand: **Low Ceiling**, heavy half-time at 175 BPM, **Concrete Frog**, riddim at 145, and **Iron Weather**, dubstep at 140. Look into them to see how something is done. Or keep the drums, throw out the rest and write a song of your own over them.
 
-- **The very first time,** the app is still making its own sounds. A song you choose there begins by itself as soon as they are ready, which takes about a quarter of a minute.
+The row below has four small ones, each with a beat, a bass, a soft part and an arrangement: **Drum and Bass** at 174 BPM, **Dubstep** at 140, **Hip-Hop** at 90 and **Techno** at 134. All of them are the same every time, and every note in them is yours from the start: Auto Song doesn't write over them. **Empty** has one section of sixteen bars and no tracks, and asks for the first one at once.
+
+- **The very first time,** the app is still making its own sounds. A small song you choose there begins by itself as soon as they are ready, which takes about a quarter of a minute. The whole ones need none of them.
 - **Your own templates.** **Save as Template…** in the menu **File** keeps the open song under a name, and it joins the row under **Make a Track**. What you begin with it is a new song, and the template stays as it was. The small cross on a template removes it.
+- **A starting song of your own.** Save a song as a template and choose it in the [settings](#settings) under **Starting song**. It stands first in this sheet and on the [shelf of the DJ page](#ready-made-songs), and if you like, the app opens with it every time.
 - **Recent songs** are what you had open last, each with a small picture of its arrangement: every line is a track, and the lighter stretches are the drops. "Kept" means that you never saved it, and that the app kept a copy when another song took its place. **Open Recent** in the menu **File** has the same list.
 - **Every new song has a name of its own,** so two bounces are never called the same. Double-click it at the top to change it. Once you save the song, it is called what its file is called.
 
@@ -61,6 +64,7 @@ The parts are in Logic's places and have Logic's default keys.
 | Editors: piano roll, step sequencer, sampler or audio editor, whichever the track needs | Below | **E** |
 | Smart Controls, every knob of the track | Below | **B** |
 | Mixer | Below | **X** |
+| The instrument itself, where a click in Logic takes you into Serum | Click **Type** in the inspector, or the slot at the top of a channel strip | **Option E** |
 | Patches, where Logic has its Library | Beside the track | **Y** |
 | Samples, where Logic has its Loop Browser | Right | **O** |
 | Musical Typing | Floats | Command K |
@@ -79,16 +83,17 @@ This is different:
 
 ### The first ten minutes
 
-A walk round "Three Heads", the song that is there the first time you open the app. Choose **Not Now** on the sheet and it is yours. Later, **Drum and Bass** under **Make a Track** does as well: its bass is called something else.
+A walk round "Low Ceiling", the song that is there the first time you open the app. Choose **Not Now** on the sheet and it is yours. Later it is the first one under **Make a Track**.
 
 1. The song is playing. Click in the ruler to go somewhere else in it.
-2. Click a region of SERPENT, the bass. Its notes are below. Click where nothing is to write one, double-click one to be rid of it.
+2. Click a region of YAWN, one of its basses. Its notes are below. Click where nothing is to write one, double-click one to be rid of it.
 3. Click another letter over the notes. From the next bar the bass has another line there. Command Z brings the old one back.
-4. Press **D**, then **Roll the Dice**: SERPENT gets a chain of effects that suits a bass. Roll again until you like it.
-5. Press Option Command S and choose **Wobble Bass**. It comes in on the next bar, in key, with patterns of its own for most of the sections.
-6. Press **D** again to put the devices away, and drag a sample from the list on the right to the free place below the last track. It gets a track of its own, lands on the beat and goes along with the tempo. If the list is still empty, the app is making its own sounds. It does that once, and it takes a few seconds, or longer on a slower Mac.
-7. Press **X** for the mixer, and **A** for a line over every track. Click on a line to draw what its volume does.
-8. Command S keeps the song in a file, Command B makes a sound file of it.
+4. Press **E**, and its whole synth is on one page. Click through the sounds on the left while the song plays: each of them plays the same notes. Escape leads back.
+5. Press **D**, then **Roll the Dice**: YAWN gets a chain of effects that suits a bass. Roll again until you like it.
+6. Press Option Command S and choose **Wobble Bass**. It comes in on the next bar, in key, with patterns of its own for most of the sections.
+7. Press **D** again to put the devices away, and drag a sample from the list on the right to the free place below the last track. It gets a track of its own, lands on the beat and goes along with the tempo. If the list is still empty, the app is making its own sounds. It does that once, and it takes a few seconds, or longer on a slower Mac.
+8. Press **X** for the mixer, and **A** for a line over every track. Click on a line to draw what its volume does.
+9. Command S keeps the song in a file, Command B makes a sound file of it.
 
 And if you are looking for something and don't know where it is, press Shift Command P and type its name. That is [Find anything](#find-anything).
 
@@ -156,7 +161,8 @@ Some things stay as you have them now, whichever step you go to: which tracks ar
 | | |
 |---|---|
 | **Look** | **Clean**, **Red on the Drop** or **Red Chrome**: [The two looks](#the-two-looks) |
-| **When the app opens** | **Last Song**: it is there as you left it. **Ask Me**: the sheet of [New Song](#beginning) comes first |
+| **When the app opens** | **Last Song**: it is there as you left it. **Starting Song**: always the same one, and what was open last is kept first, if you never saved it. **Ask Me**: the sheet of [New Song](#beginning) comes first |
+| **Starting song** | **Low Ceiling**, which comes with the app, or any song you have saved [as a template](#beginning) |
 | **Play as soon as it opens** | Off: the song waits for the space bar |
 | **No Flashing** | The same switch as [on the Visuals page](#effects) |
 | **Names of the notes** | C D E, C D E with the German H, or Do Re Mi: on the keys, on the notes and in the key of the song |
@@ -228,7 +234,7 @@ The switch has a third position. Right-click it and choose **Red on the Drop**, 
 
 One switch, and the music doesn't run out. It plays the songs in your crate, the songs in a folder, or nothing but what it writes while you listen, and you can steer it as it goes.
 
-**To begin with.** Switch it on at the top right, or press Shift E on any page. If a song of yours is open, that one plays on, and the next comes in after a drop or two. The untouched "Three Heads" doesn't count: a song of its own, or a record from your crate, takes over right away. Only the very first time the app has to make its own sounds before it can write anything. That takes a few seconds, or longer on a slower Mac, and "Three Heads" plays on until the first of its own songs can come in.
+**To begin with.** Switch it on at the top right, or press Shift E on any page. If a song of yours is open, that one plays on, and the next comes in after a drop or two. Only the very first time the app has to make its own sounds before it can write anything. That takes a few seconds, or longer on a slower Mac, and "Low Ceiling" plays on until the first of its own songs can come in.
 
 **The evening.** Its panel opens with a click on the small arrow beside the switch. Red Chrome has no arrow: right-click the switch there.
 
@@ -294,13 +300,13 @@ What keeps it sounding right: one sound owns the low end at any moment, and two 
 
 ### Styles
 
-Twenty-one, each with a tempo, drum kits, beats, basses and lines of its own.
+Twenty-two, each with a tempo, drum kits, beats, basses and lines of its own.
 
 | | |
 |---|---|
 | **Drum and bass** | Rollers, Neuro, Jump up, Breaks, Liquid, Deep and Half-time at 174, a rolling half-time at 170 |
 | **Harder** | Hardcore at 180, Breakcore at 200, Hard techno at 145, Industrial at 120 |
-| **Slower** | Garage at 132, Four to the floor and Breakbeat at 134, Phonk at 130, Dubstep and Trap at 140, Drill at 142, Ambient at 80, and a Funeral march at 132, with two steps in a bar |
+| **Slower** | Garage at 132, Four to the floor and Breakbeat at 134, Phonk at 130, Dubstep and Trap at 140, Drill at 142, Riddim at 145, Ambient at 80, and a Funeral march at 132, with two steps in a bar |
 
 It begins with **Drum and bass, any mood**, which is one of five moods for every song. **Another with every song** throws the dice for the style as well, and never takes the same one twice in a row. A new song brings the tempo of its style along, unless you have set one yourself or it goes into a song of yours. The breaks, climbs and crashes were made at 174. At another tempo they run faster or slower, like a tape.
 
@@ -320,7 +326,7 @@ The dice choose one for every song. What you choose yourself holds for this song
 - **It has chords.** In more than half of all songs the bass goes from chord to chord, and the pad, the stabs and the lead go along. Click the chords in the row **Atmos** for others, or for **One root**.
 - **It can end higher.** In some songs the last drop comes back three or five semitones up. The panel says so: *F minor, then G# minor*.
 
-A song from before 0.13 stays as it is until you press **New Song**. In one from 0.13 to 0.15 you can also throw the dice for a single part: that part can come back with LEVIATHAN or a live kit, which those versions didn't deal yet, and all the others stay as they are.
+What it writes is darker since 0.17: the basses are dirtier, there is less hiss over everything, and what sounded like an old video game isn't dealt any more. The songs you have don't change. One from before 0.13 stays as it is until you press **New Song**. In one from 0.13 to 0.16 you can also throw the dice for a single part: only that part comes back with today's sounds, and all the others stay as they are.
 
 ### Shape it like a song
 
@@ -533,14 +539,15 @@ Press Command 5. Here whole songs are mixed with each other: two decks, a crossf
 
 ![The DJ page in the middle of a mix: at the top the waves of both records, below them two decks with eight pads each, between them the ways of mixing, and at the bottom the crate](images/dj.webp)
 
-**To begin with.** Take a song apart on the [Remix page](#remix), come here and press **Five remixes of it**. A few seconds later there are six records in the crate. Switch on **Auto-mix** and listen. Or click a record, wait for a good moment, and press **Mix**.
+**To begin with.** Press **Ready-made songs** and click a few of them: they are in the crate at once. Switch on **Auto-mix** and listen. Or click a record, wait for a good moment, and press **Mix**. Songs of your own come in through the [Remix page](#remix): take one apart there, come here and press **Five remixes of it**.
 
 ### The crate
 
 | Do this | And this happens |
 |---|---|
 | **Put this song in** (Shift Command K, from any page) | The song that is open becomes a record |
-| **Five remixes of it**, **Five of its own** | Five other remixes of the song that is open, or five whole songs the app writes itself |
+| **Ready-made songs** | [Thirty-three songs](#ready-made-songs) that are always the same. You take the ones you want |
+| **Five remixes of it** | Five other remixes of the song that is open |
 | Drop finished songs on the page, or click **Add songs** | Each comes apart on this Mac and goes into the crate as a remix. **New ones** says as which one. Songs you saved here go in as they are |
 | Click a record | It lies ready on the other deck, in time with the one that plays |
 | Double-click it | It is mixed in now |
@@ -548,6 +555,26 @@ Press Command 5. Here whole songs are mixed with each other: two decks, a crossf
 | **+** and **×** on a record | Another remix of the same song, and out of the crate. Its file goes to the Trash |
 
 A record with [two recipes](#two-recipes-in-one-song) in it has both names, *Roller + Neuro*, and a small flag in its wave stands where the second one takes over. From there on the wave has the color of the second one.
+
+### Ready-made songs
+
+Whole songs that come with the app. Each has a name, and its style, tempo and key stand under it. Nothing about them is left to chance: *Pothole* is the same song today, tomorrow and on another Mac.
+
+![The shelf of ready-made songs over the DJ page: three that were written by hand, and three rows of ten each, every card with a name, a style, a tempo and a key. The ones in the crate have a tick](images/ready.webp)
+
+| | |
+|---|---|
+| **Yours** | Your own [templates](#beginning), as soon as there is one, and your starting song before the others |
+| **Written by hand** | **Low Ceiling**, **Concrete Frog** and **Iron Weather**. They are under **New Song…**, too |
+| **Drum and bass** | Ten: rollers, neurofunk, half-time, jump up, breaks, and a deep one |
+| **Dubstep and riddim** | Five of each |
+| **Slower and stranger** | Industrial, trap, drill, phonk, techno, a funeral march, hardcore, garage, and one that has no hurry at all |
+
+Click a card, and the song is in the crate. The shelf stays open for the next one. A tick says that it is there already: another click puts it on the other deck, and the small cross takes it out again. **All ten** puts in a whole row. When the pointer rests on a card, a line says what the song is like.
+
+A song from here is a record like any other. It lies on tracks, so you can open it, take out what you like and change everything. The next time you put it in from the shelf it is as it was.
+
+If you want to be surprised instead, press **Five at random**: five songs the app writes on the spot, each in another style. Nobody has heard them before.
 
 ### Mixing
 
@@ -700,15 +727,15 @@ It follows one note at a time: a bass, a voice, a melody. Not a whole song, and 
 
 The list on the right (**O**) has the sounds you can place on a track. Click one to hear it in time with the song. Drag it to where it should go, or double-click it to use it on the chosen track. The menu beside **Samples** shows everything, only yours, or only Chimera's.
 
-**Its own sounds.** The first time it starts, the app makes 202 sounds, in the background and within seconds, or a little longer on a slower Mac. They are calculated, not recorded: there is no sample in the app or in its source, so you can use them in anything.
+**Its own sounds.** The first time it starts, the app makes 242 sounds, in the background and within seconds, or a little longer on a slower Mac. They are calculated, not recorded: there is no sample in the app or in its source, so you can use them in anything.
 
 | Folder | What is in it |
 |---|---|
 | **Kits** | Fifteen drum kits: Iron, Grave, Rust, Ice, Tomb, Wire, Velvet, Bone, Riot, Silk, Chalk, Stamp, Foundry, Gold and Crate |
 | **Breaks**, **Tops** | Four-bar breaks, played a little differently every bar, and hats and shakers to put over them |
 | **Notes** | Bells, choirs, bowed metal, horns and chord stabs for the sampler. All of them are an F |
-| **Rooms** | Rain, an engine, whispers, a wet tunnel: something to happen in |
-| **Effects**, **Cymbals**, **Voices** | Climbs, falls, impacts, sirens, crashes, and voices that aren't anybody's |
+| **Rooms** | Rain, an engine, whispers, a wet tunnel, an amplifier somebody has left on: something to happen in |
+| **Effects**, **Cymbals**, **Voices** | Climbs, falls, impacts, sirens, crashes, and voices that aren't anybody's. Sixteen of them say something |
 
 Thrown some away and want them back? The same menu has **Make Chimera's Sounds Again**.
 
@@ -725,6 +752,57 @@ When a sound can't be found, a message says so, its track shows a warning sign i
 3. You can also choose the sound itself. Then it is taken whatever it is called now.
 
 What it finds is copied into your samples, to the place where the song expects it. The one in the other folder stays where it is, and nothing is ever written over. It goes by the name of the file, so it can't know a sound that was renamed: choose that one itself. If there are different sounds of the same name, it takes none of them and asks you for the right one. The app's own sounds don't have to be found: they are made again.
+
+## A voice from words
+
+Type something, choose who says it, and it is in the song. **Shift V** opens it, or **Voice From Words…** in the menu **Track**, in **New Track**, or above the sounds when the browser shows **Vox**.
+
+![The sheet Voice From Words: at the top the words that are typed, below them the sound with every word under its place, two rows of eight creatures from Ghost to Talking Bass, seven dials, and the buttons Listen, Another Take, Keep as a Sound and Put It in the Song](images/voice.webp)
+
+The app calculates the voice. There is no recording in it and nobody's voice is copied, so you can use what it says in anything, and nothing you type leaves your Mac. It reads English.
+
+1. Type up to 200 characters. A few words are there to begin with, and the dice brings others.
+2. Choose one of the sixteen creatures. What it sounds like is drawn at once, with every word under the place where it is said.
+3. **Listen**, or the Return key: it goes round and round, in time with the song. Change the words, the creature or a dial while it does, and it goes on with that.
+4. **Put It in the Song**. Holding Command while you press the Return key does the same.
+
+It lies at the playhead from then on, as a region like any other. It goes on the audio track you have chosen if there is room, or else on one called VOICE, which is made if there is none. The line at the bottom says where, and you can choose another track there. It never covers anything: where something lies already on VOICE, it comes behind that.
+
+| | |
+|---|---|
+| **Ghost**, **Ghosts** | One that whispers from the next room, and many of them in a hall |
+| **Whisper** | Right at your ear, with no room around it. The easiest of the ghosts to understand |
+| **Giant**, **Demon** | Very big and very slow, and low and torn with an octave under it |
+| **Witch**, **Possessed** | Thin and old, and two in one body |
+| **Swarm**, **Drowned** | A cloud of small ones, and one under water |
+| **Backwards** | Every word swells in from behind. The words themselves stay the right way round |
+| **Robot**, **Radio**, **Old Record** | One note without feelings, a broken set, and a record with dust in it |
+| **Announcer** | The clearest of them all |
+| **Choir**, **Talking Bass** | They sing it, on the key note of the section it goes into |
+
+**The dials.** They begin where each creature has them, and each keeps its own. **Pitch** is in semitones, **Speed** is how fast it speaks, **Size** how big its throat is. **Dirt** tears it, **Breath** has more air and less voice, **Room** takes it further away, and **Crowd** is how many of them say it at once. Drag one up or down, with Shift for small steps, and double-click it to put it back.
+
+**Timing.** **Free** is how it would be spoken. With **½ Beat**, **Beat**, **2 Beats** or **Bar** every word begins on the grid, like a vocal that somebody has chopped, and the region goes with the tempo of the song. A long word takes as many steps as it needs, and a comma or a full stop waits for one more.
+
+**Sings.** With **No** it speaks. **The Key Note** and **A Note** hold it on one note, as robots and choirs do.
+
+**Another Take** says the same words a little differently. With Option it goes back to the one before.
+
+**Keep as a Sound** puts it among your samples, in **Voices**, without laying it on a track.
+
+### When a word comes out wrong
+
+Spell it the way it sounds. Or click the word under its picture: the sounds it is made of appear in the text, in square brackets, and you can change them there. `[N AY1 T]` is night. The 1 stands behind the vowel that is stressed.
+
+Numbers, times and a few common abbreviations are read out. What nobody here can say, like Japanese characters, is left out, and the line under the picture says so. The clearest are the Announcer and the Robot. If something has to be understood in a full drop, take one of those, or give the words a beat each.
+
+### Other words, later
+
+The file carries its words and its dials. Right-click its region and choose **Change the Words…**, or click it in the audio editor: everything is as it was when you made it. **Change It** puts the new sound in the same place. How loud it is, its fades and its name, if you gave it one, stay. If the same words lie somewhere else in the song as well, a tick changes those along with it. One Undo brings the old ones back.
+
+It works in any song and on any Mac that has the app. An older version of it, or another program, plays the file like any other WAV.
+
+A right-click on such a sound in the browser has **Say Something Else in This Voice…**. It opens with everything as that one has it.
 
 ## MIDI files
 
@@ -758,7 +836,7 @@ What is in the file is exactly what plays: chords and arpeggios of [Note play](#
 | Click in the ruler | The song goes there, on the next beat |
 | Drag along the top of the ruler | The **Cycle**: the song goes round those bars until you press **C** |
 | Click a region | Its settings are on the left, and it opens underneath: start, length, loop, gain, pitch, fades, speed and tempo |
-| Command-click or Shift-click the names of tracks | Chooses several, to mute, group or delete them together |
+| Command-click or Shift-click the names of tracks | Chooses several, to mute, [group](#groups-and-sends) or delete them together |
 | Take the pencil (**T**) and drag where nothing is | An empty region on a track that plays notes, as long as you drag. A click makes one of a bar. Over a region the pencil works like the pointer |
 | Double-click a region of notes | It opens in the piano roll. Drums and the sampler open in the step sequencer |
 | Right-click anything | What can be done with it |
@@ -870,7 +948,9 @@ Click **BPM** and type it, to the thousandth if you like. The arrows move it by 
 
 ### Colors, icons and tracks out of sight
 
-**Color and Icon…** in the menu **Track** (Option C, or the round one beside the name of the track in the inspector) has twelve colors and twenty-one icons. In the clean look the color is on everything of the track: its head, its regions, its notes and its strip. Red Chrome stays red and shows a small bar of it. **By Its Kind** goes back to the ones the track has by itself: drums are copper, basses blue, voices orchid, and so on. With several tracks chosen it is for all of them, and a group can hand its color to its tracks.
+**Color and Icon…** in the menu **Track** (Option C, or the round one beside the name of the track in the inspector) has thirteen colors and twenty-one icons. The color is on everything of the track: its head, its regions, its notes and its strip. Red Chrome has them, too, only darker, like lamps behind dirty glass.
+
+You don't have to choose any. Every track has a color by itself, by what it is: drums are copper, basses blue, voices orchid, and so on. If there are several of a kind, each gets one of its own, so you can tell them apart. That goes for the stems of a song and for the band of a remix as well. **By Its Kind** goes back to it. With several tracks chosen a color is for all of them, and a group can hand its own to its tracks.
 
 **Hide Track** (Control H) takes a track out of sight, in the tracks and in the mixer. It plays on, and it is in every bounce. Above the tracks it then says how many are hidden: a click has their names, and a name brings that one back. **Show All Hidden Tracks** is Control Shift H. A hidden group takes its tracks along.
 
@@ -989,8 +1069,8 @@ There is no recording in these. Every stroke is worked out while it plays, so yo
 
 | Do this | And this happens |
 |---|---|
-| **Kit**, under **Calculated Live** | **First Thunder** is tight and dry, for two-step. **Far Thunder** has a long kick and a wide, thin snare, for half-time. **Dry Thunder** is for rollers, **Second Thunder** for broken beats. Your pattern stays |
-| The name of the drum, or **‹** and **›** beside it | Another drum in this place, out of forty-two |
+| **Kit**, under **Calculated Live** | **First Thunder** is tight and dry, for two-step. **Far Thunder** has a long kick and a wide, thin snare, for half-time. **Dry Thunder** is for rollers, **Second Thunder** for broken beats, **Grave Thunder** short and heavy, for half-time. **Low Thunder** has a deep kick and a big snare, for dubstep and riddim. Your pattern stays |
+| The name of the drum, or **‹** and **›** beside it | Another drum in this place, out of fifty-four |
 | **Tune**, **Dive** and **Fall** | How low the stroke ends, how far it falls on the way there, and how fast |
 | **Knock** and **Snap** | How hard it begins |
 | **Noise**, **Color** and **Tail** | The hiss in it: how much, how bright, how long |
@@ -1269,7 +1349,13 @@ OMEN goes by where the song is going, as long as its **Follow song** is on. So i
 
 ## Groups and sends
 
-Command-click the names of a few tracks, then press Shift Command D: they play into one track, a group, with a fader, a pan, sends and devices of its own. It stands over its tracks, which move in a little.
+A group is one track that others play into, with a fader, a pan, sends and devices of its own. It stands over its tracks, which move in a little.
+
+**To make one,** click **Group** over the tracks, **+ Group** under the last of them or in the mixer, or press Option Command G. A sheet lists all of your tracks: tick the ones that belong together. **Drums**, **Basses** and the other kinds at its top tick all of that kind at once. Give the group a name if you like, and click **Make the Group**.
+
+**A Group for Every Kind** does the whole song in one go: your drums, your basses, your music, your voices and your effects each get a group. Tracks that are in one already stay there, and one Undo takes all of it back.
+
+Or Command-click the names of a few tracks and press Shift Command D, as in Logic.
 
 ![A group in the mixer: BASSES stands before its three tracks, with devices of its own, and every strip has its sends, a fader and a meter](images/groups.webp)
 
@@ -1349,7 +1435,17 @@ They are our own, in the spirit of what is on the right. None of its code, sound
 
 ## Synths and plug-ins
 
-**New Track…** in the menu **Track** has them all, and so has **New Track** on the Board. Four synths are ours, three of them in the spirit of those years:
+**New Track…** in the menu **Track** has them all, and so has **New Track** on the Board.
+
+### Into the instrument
+
+Click **Type** in the inspector, and what the track plays with opens: the whole synth, the sampler with its samples, the drums, or the window of a plug-in. The slot at the top of a channel strip does the same, as in Logic, and so do two clicks on the picture in front of a track’s name, and **Option E**. When the pointer rests on one of them, a line says where it leads.
+
+A right-click there has the ways around it, too: the notes, another sound, Smart Controls, the devices, or a window of its own.
+
+### The synths
+
+Four are ours, three of them in the spirit of those years:
 
 - **LEVIATHAN**, the largest: waves that change their shape while a note sounds, and nearly every knob can be moved by something else. [More about it below](#leviathan).
 
@@ -1361,34 +1457,52 @@ They are our own, in the spirit of what is on the right. None of its code, sound
 
 ### LEVIATHAN
 
-![The page of LEVIATHAN: on the left four knobs, twelve small fields to drag from and a sea dragon, in the middle two waves as rows of lines, on the right the sub, the noise, two filters and the drive between them](images/leviathan.webp)
+![The page of LEVIATHAN: on the left all of its sounds with a field to search them, on the right two waves, the sub, two filters, four macros, the envelopes and LFOs with their curves, a list of what moves what, and at the bottom the effects](images/leviathan.webp)
 
-A new one begins with the sound **Gulper** and plays at once. **‹** and **›** go to the next of its thirty-two sounds, and a click on the name lists them all. Most are basses. They are about equally loud, so you can choose with your ears.
+Its whole sound is on one page. A new LEVIATHAN opens it at once. Later a click on its type [in the inspector](#into-the-instrument) does, a double-click on its track, on one of its regions or on its module on the Board, and **E**. Escape leads back to where you were.
 
-Its two waves, **A** and **B**, are read from tables: sixteen waves, one behind the other. The bright line is the one you hear, and **Position** moves through them. There are thirty-six tables. After that come a sub that stays clean, a noise, two filters with a drive between them, and five effects.
+**The sounds.** They are on the left, sorted by what they are. A click puts one on while the song plays, and the arrow keys go from one to the next. The line at the bottom says what it is.
 
 | Do this | And this happens |
 |---|---|
-| Turn the four knobs at the top left | The sound changes in the ways that matter most: **Open**, **Dirt**, **Wide**, and one that is different for each |
-| Drag **LFO 1**, or another of the small fields below them, onto a knob | From now on it moves that knob. The dot at the edge says how far: drag it for more or less, double-click it to end it |
+| Click **Growl**, **Stab** or another kind | Only those are left. The row below is for the music: **DnB**, **Dubstep**, **Riddim**, **Halftime**. **All** brings back the others |
+| Press **Command F** and type | It looks through the names, the kinds and what is said about each sound. Return puts on the first. This works on the tracks, too, when a LEVIATHAN is chosen |
+| Click the heart beside a name | It is under **Hearts** from now on, in every song |
+| **Save** | Your sound is under **Yours**, and among [your patches](#patches) |
+
+**The instrument.** It reads from top to bottom:
+
+- **What sounds:** the waves **A** and **B**, the sub, the noise, two filters and the drive between them. A wave is read from a table: sixteen waves, one behind the other. The bright line is the one you hear, and **Position** moves through them.
+- **The four macros:** they change the sound in the ways that matter most: **Open**, **Dirt**, **Wide**, and one that is different for each sound.
+- **What moves it:** three envelopes and four LFOs with their curves, and beside them a list of what moves what.
+- **The effects:** Tone, Bite, Squeeze, Chorus and Room, and what goes out. The [devices](#devices) of the track come after them.
+
+**Choosing from pictures.** Click the name of a wave, the kind of a filter, the drive or the length of an LFO, and everything there is opens as pictures. A click tries one, the arrow keys go through them, and the song plays on. A click outside puts them away. However many you have tried, one Undo brings back the first.
+
+![Choosing a wave: all tables as small pictures, in groups like Teeth, Throats and Metal, over the page of LEVIATHAN](images/leviathan-waves.webp)
+
+**Waves of your own.** At the end of these pictures stands **Load a Wave Table…**. It takes WAV files as Serum writes and reads them, with 2048 samples for each wave, and copies them into the folder **Waves** beside your samples. **Show the Folder of Your Waves** opens it: put in as many as you like, and a folder in it is a group of its own. A song knows them by their names. On a Mac that doesn’t have such a file the page says so, and one of ours plays instead.
+
+**Moving a knob.** Whatever has six small dots can be dragged onto a knob: the LFOs, the envelopes, the macros, and **Vel**, **Key**, **Rnd**, **Turn** and **Rate**, which belong to the note. From then on it moves that knob, and the dot at the edge of the knob says how far. The list on the right has every connection. Drag its number for more or less, click its light to switch it off for a while, and the cross takes it away.
+
+**Drawing a curve.** Click to set a point, drag it, double-click to take it away. The small dot between two points bends the way. Double-click the name over a curve, and the curve is as wide as the page. The strip under **LFO 1** is the bar that plays, note by note: drag a note up, and it moves faster, drag on sideways, and the next ones do the same.
+
+| Do this | And this happens |
+|---|---|
 | Drag the point in a filter | Sideways the cutoff, up and down the resonance |
-| Click the letter of a wave, or the name over a block | That part in full. Escape goes back |
+| Click the name of a block, **Sub** or **Tone** for example | All of it goes back to its usual places, or it stays as it is while you go through the sounds |
 | **A** and **B** beside **Save** | Two versions of the sound, to compare |
 | The dice | A little different, by chance |
-| **Save** | It joins [your patches](#patches) |
+| **Notes** | The [piano roll](#piano-roll) of the track. **P** goes there and back. On the tracks **P** opens the same notes in the lower part |
+| The two arrows at the top right | The synth goes into the lower part of the window, under the tracks, and stays there from now on. **Whole Synth** brings back the page |
+| The button beside them | A window of its own |
 
-**Motion** has the envelopes and the LFOs as curves:
-
-![The page Motion: on the left the envelope of a note, on the right a curve that moves the sound in quarters, and under it a strip with the notes of the bar and how fast each of them moves](images/motion.webp)
-
-Click to set a point, drag it, double-click to take it away. Drag the small dot between two points to bend the way. The strip under the curve is the bar that plays, note by note: drag a note up, and it moves faster, drag on sideways, and the next ones do the same.
-
-**Effects** belong to the sound: Tone, Bite, Squeeze, Chorus and Room. The [devices](#devices) of the track come after them. **Matrix** lists what moves what, and **Notes** is the [piano roll](#piano-roll).
+In a small window the sounds are behind the button **Sounds**, and one envelope and one LFO show at a time. Click the small name of another to see it. The strip of notes is there when **LFO 1** is large.
 
 **Serum, Serum 2, and any other Audio Unit.** What is on this Mac works in here as well:
 
 - **Presets** load straight from disk, with search. A new one loads in a second copy of the plug-in and takes over on the bar line, so the music never breaks.
-- The plug-in's own window opens from its head on the Board or from the inspector. Its knobs and the ones in the app follow each other. **Add a knob** puts any other control there: click it, then move that control in the plug-in.
+- The plug-in's own window opens with a click on its name in the inspector, on the slot at the top of its channel strip, or from its head on the Board. Its knobs and the ones in the app follow each other. **Add a knob** puts any other control there: click it, then move that control in the plug-in.
 - They hear the song's beat and tempo, so their LFOs, arps and delays are in time, too.
 
 ### Plug-in effects
@@ -1414,7 +1528,7 @@ A patch is an instrument with everything that makes its sound: its knobs, its de
 - **From another Mac.** **Show in the Finder** leads to the files, and a file from another Mac goes there. A patch of a kit or a sampler has the names of its samples in it, not the samples, and one of a plug-in needs the plug-in.
 - **A new track with one:** **New Track With a Patch…** in the menu **Track**, or the card **A Patch…** in the sheet of a new track.
 
-On a track with a plug-in for an instrument, **Y** opens the presets of that plug-in.
+On a track with a plug-in for an instrument, **Y** opens the presets of that plug-in. On a LEVIATHAN track the sounds are on its own page, with a search and hearts. The patches you have saved are there, too, under **Yours**.
 
 ## The Board
 
@@ -1426,7 +1540,7 @@ Command 2 shows the same song as a patch. Every track is a module, the sound run
 |---|---|
 | Click a letter, A to H | That track changes pattern on the next bar. Click the lit one to let it rest |
 | Drag a knob | It glides there, and with Shift it moves finely. A double-click sets it back |
-| Double-click a module, or press **E** | It opens: all of its knobs, its presets, and a small piano roll. A click writes a note there, another click takes it out |
+| Double-click a module, or press **E** | It opens: all of its knobs, its presets, and a small piano roll. A click writes a note there, another click takes it out. A LEVIATHAN opens [its own page](#leviathan), and Escape leads back here |
 | Click a section in the strip | The song jumps there on the next bar. The button **Next bar** changes when |
 | **New Track** | Serum, **Chimera** (one of our modules), **More plug-ins**, or **Your audio** |
 | Click a place in **Who plays when** | Another pattern there. An audio track shows where its regions are, and a click takes you to them |
@@ -1712,6 +1826,7 @@ Ten minutes after the music has stopped and you last touched the app, it lets go
 | Option G | Shape it like a song |
 | Shift A | Write automation |
 | Shift E | Endless |
+| Shift V | [A voice from words](#a-voice-from-words) |
 | V | To the reference, and back to your mix |
 | Y | Patches, or the presets of a plug-in |
 | Option ' | A new marker at the playhead |
@@ -1740,6 +1855,7 @@ Ten minutes after the music has stopped and you last touched the app, it lets go
 | Control F | Freeze the chosen tracks, or wake them |
 | Option C | A color and an icon for the track |
 | Control H, Control Shift H | Hide the track, show all hidden ones |
+| Option Command G | [A new group](#groups-and-sends): choose its tracks from a list |
 | Shift Command D, Shift Command U | Group the chosen tracks, take the group apart |
 
 A few of them do something else where a page needs the key itself. On the Board the row that begins with **A** plays notes, with Shift too, so **K**, **Shift A**, **Shift D** and **Shift L** do nothing else there; the same is so on every page while [Musical Typing](#musical-typing) is on. On the Visuals page **C** and **V** are effects. On the DJ page the Return key mixes in the next record, and while the stem pads are open, **R** records what they play. The menu bar has all of them on every page.
@@ -1751,6 +1867,7 @@ A few of them do something else where a page needs the key itself. On the Board 
 | I, B, X, D, G, Shift S | Inspector, Smart Controls, mixer, devices, Auto Song, Stems |
 | E, P, W | The editors |
 | O, F | The samples |
+| Option E | [The instrument](#into-the-instrument) of the chosen track |
 | A | Automation |
 | Shift G | Another song from Auto Song |
 | ←, →, ↑, ↓ | The region or the track beside it |
@@ -1788,6 +1905,7 @@ A few of them do something else where a page needs the key itself. On the Board 
 | Command G | The grid, on or off |
 | T | The tools |
 | Escape | Lets go |
+| Command F | A sound for the chosen LEVIATHAN |
 
 ### In the editors
 
@@ -1823,6 +1941,17 @@ Once you have clicked in the piano roll, the step sequencer or the sampler, the 
 | / | Into the box for words |
 | Delete | Takes the chosen node away |
 | Escape | Lets go |
+
+### On the page of LEVIATHAN
+
+| Key | What it does |
+|---|---|
+| Command F | Into the field over the sounds |
+| ↓, ↑, ], [ | The next sound, the one before |
+| M, S | Mute the track, solo it |
+| P | Its notes, and back to its sound |
+| E, W | Back to the tracks, or to the Board if you came from there |
+| Escape | Closes what lies on top, then back |
 
 ### Musical Typing
 

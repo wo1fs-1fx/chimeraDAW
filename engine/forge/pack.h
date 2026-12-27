@@ -3,6 +3,9 @@
 #pragma once
 #include "tones.h"
 #include "shots.h"
+#include "speeches.h"
+#include "breaths.h"
+#include "grit.h"
 namespace ch::smith {
 struct Sound { std::string dir, name, kind; std::function<Wave()> make; int since = 1; };          // kind: what the library should call it. since: the version of the recipes it came with, so that somebody who has the others only gets what is new
 inline std::vector<Sound> pack(double bpm = 174) {
@@ -71,6 +74,21 @@ inline std::vector<Sound> pack(double bpm = 174) {
   { Stab q; q.notes = {0, 7, 10, 15}; q.f = F3; q.un = 4; q.det = .08; q.cut = 500; q.open = 2.2; q.tau = .07; q.hold = .02; q.rel = .16; q.res = 1.5; q.heat = 1.8; q.rm = .7; q.t60 = 2.2; q.wide = .9; q.worn = 26000; q.seed = 96; note("Dub Chord", "synth", [=] { return stab(q); }); } note("Soft Keys", "synth", [=] { return keys(F3, {0, 7, 10, 15}, 97); });
   // ---- since 0.13, for the pads of the DJ page: two signals
   since = 3; add("Effects", "Dub Siren", "fx", [] { return dubSiren(96); }); add("Effects", "Air Horn", "fx", [] { return airHorn(97); });
+  // ---- since 0.17: a phrase for each of the creatures that say what is typed (says.h), and ten that say nothing: breathing, too many of them, far too big, and turned round
+  since = 4; for (const Speech &q : SPEECHES) add("Voices", q.name, "vox", [q] { return ch::say::say(orderOf(q)).w; });          // the ones that say words (speeches.h)
+  auto as = [](Wave w, double lufs, double top) { if (top > 0) tone(w, Curve().low(140, 3).lp(top, 1.5)); trim(w, -60, .05); gain(w, dB(lufs - ch::say::heard(w))); if (const double p = peak(w); p > .9) { bend(w, [](double v) { return soft(v, .6); }); } return w; };          // as loud as their neighbours. top: where the light ends, 0 leaves it
+  auto moan = [&](const char *n, Ghost g, double lufs, double top = 0) { add("Voices", n, "vox", [=] { return as(ghost(g), lufs, top); }); };
+  { Ghost g; g.sec = 4.6; g.syll = 13; g.seed = 23; g.voices = 11; g.lag = .42; g.spread = 1; g.wet = 1.1; g.t60 = 3.6; moan("Ghosts, Too Many", g, -12.5); g = {}; g.sec = 3.4; g.syll = 7; g.seed = 31; g.voices = 4; g.lag = .06; g.wet = 2.4; g.t60 = 5; g.fall = 4; g.size = .92; moan("Ghost, Far Away", g, -13.5); g = {}; g.sec = 4.2; g.syll = 7; g.seed = 37; g.pitch = 41; g.rough = .6; g.fall = 4; g.voices = 3; g.size = .66; g.wet = .8; g.t60 = 3.2; moan("Giant, Far Below", g, -13.8, 3400); }
+  add("Voices", "Giants, All at Once", "vox", [=] { Wave w; for (int i = 0; i < 3; i++) { Ghost g; g.sec = 3 + .3 * i; g.syll = 5; g.seed = 41 + (uint64_t)i * 3; g.pitch = i == 0 ? 52 : i == 1 ? 61 : 46; g.rough = .55 + .1 * i; g.fall = 3; g.voices = 2; g.size = i == 2 ? .7 : .78; g.wet = .7; g.t60 = 2.8; mix(w, ghost(g), i ? .75 : 1, .12 * i, i == 0 ? 0 : i == 1 ? -.75 : .75); } fade(w, .002, .05); return as(w, -13, 3800); });
+  add("Voices", "Ghost, Backwards", "vox", [=] { Ghost g; g.sec = 1.7; g.syll = 4; g.seed = 53; g.voices = 3; g.wet = 1.5; g.t60 = 2.4; return turned(as(ghost(g), -12.8, 0)); }); add("Voices", "Giant, Backwards", "vox", [=] { Ghost g; g.sec = 1.9; g.syll = 3; g.seed = 59; g.pitch = 55; g.rough = .6; g.fall = -3; g.voices = 3; g.size = .76; g.wet = 1.1; g.t60 = 2.2; return turned(as(ghost(g), -13, 3600)); });
+  { Breath b; b.sec = 1.5; b.in = true; b.seed = 61; b.wet = .28; b.t60 = .9; add("Voices", "Ghost, Breathing In", "vox", [=] { return as(breathing(b), -13.5, 0); }); b = {}; b.sec = 1.9; b.seed = 67; b.wet = .7; b.t60 = 2.6; add("Voices", "Ghost, Breathing Out", "vox", [=] { return as(breathing(b), -14, 0); }); b = {}; b.sec = 1.05; b.seed = 71; b.voices = 7; b.lag = .16; b.spread = 1; add("Voices", "Ghosts, Breathing", "vox", [=] { return as(asleep(b, 2, .9, 2.8), -13.5, 0); }); b = {}; b.sec = 1.5; b.seed = 73; b.pitch = 36; b.rough = .75; b.size = .66; b.voices = 3; add("Voices", "Giant, Asleep", "vox", [=] { return as(asleep(b, 2, .6, 2.6), -13.5, 2600); }); }
+  // ---- since 0.17, for the darker songs: three chords through an amplifier that was turned up too far, three things that ring and have been out in the rain, a howl, what there is instead of a laser, two ways up and two rooms
+  since = 4;
+  { Riff q; q.f = F2; q.seed = 201; note("Slack Chord", "synth", [=] { return riff(q); }); q.sec = .5; q.hold = .28; q.dull = .75; q.out = .12; q.rm = .3; q.t60 = .6; q.strum = .003; q.seed = 202; q.a.tight = 95; note("Choked Chord", "synth", [=] { return riff(q); }); q = {}; q.f = F2; q.notes = {0, 1, 6, 12}; q.sec = 1.7; q.hold = 1.8; q.dull = .4; q.seed = 203; q.a.heat = 18; note("Wrong Chord", "synth", [=] { return riff(q); }); }
+  note("Rust Bell", "synth", [=] { return rustBell(F4, 211); }); note("Drowned Piano", "synth", [=] { return drowned(F3, 212); }); note("Dirt Bell", "synth", [=] { return dirtBell(F4, 213); }); note("Feedback", "synth", [=] { return feedback(F3, 5.2, 214); });
+  add("Effects", "Pick Scrape", "fx", [] { return scrape(221, .85, 2600, 420); }); add("Effects", "Long Scrape", "fx", [] { return scrape(222, 1.7, 3400, 260, 1.8); }); add("Effects", "Kicked Amp", "fx", [] { return kicked(223); });
+  { Rise r; r.sec = bar * 8; r.seed = 7; r.tone = .62; r.oct = 1.5; r.root = 43.65; r.dark = 5; r.trem = .7; add("Effects", "Burnt Climb Eight" + at, "fx", [=] { return burntRise(r, bpm); }); r.sec = bar * 4; r.seed = 8; r.tone = .5; add("Effects", "Burnt Climb Four" + at, "fx", [=] { return burntRise(r, bpm); }); }
+  add("Rooms", "Amp Left On" + at, "fx", [=] { return place2(AMPHUM, bar * 8, 41); }); add("Rooms", "Under the Floor" + at, "fx", [=] { return place2(FLOORED, bar * 8, 42); });
   return v;
 }
 }  // namespace ch::smith

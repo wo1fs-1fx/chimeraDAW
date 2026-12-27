@@ -1,2 +1,2 @@
-// own clean: the demo in its drop: the transport and the display, the inspector, the tracks in colors, the piano roll of SERPENT, the samples
-await ready(); go('tracks'); await run(); await show({ loops: true, pane: 'editor' }); sel('SERPENT'); await drop(); sel('SERPENT'); await wait(4200); bye(); await wait(600); return done();
+// own clean CHIMERA_DAW_FIRST=1: Low Ceiling, the song of a first start, in its drop: the transport and the display, the inspector, the tracks in colors with a group among them, the piano roll, the samples
+await ready(); await until(() => document.querySelector('.begin')); await key('Escape'); await until(() => !document.querySelector('.begin')); go('tracks'); await run(); await show({ loops: true, pane: 'editor' }); sel('GRAVEL'); await drop(); sel('GRAVEL'); await wait(4200); bye(); await wait(600); return done(M.title);

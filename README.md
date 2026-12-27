@@ -43,7 +43,7 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
 - **Endless**: one switch, and the music doesn't run out. It plays the records in your crate, the songs in a folder, however
   many there are, or only what it writes while you listen, and mixes each into the next. **Harder**, **Darker**, **Keep** and
   **Never This** say where the night goes.
-- **Auto Song**: a whole song on the app's own synths, drums and sounds, in twenty-one styles from Liquid to a funeral march,
+- **Auto Song**: a whole song on the app's own synths, drums and sounds, in twenty-two styles from Liquid to a funeral march,
   or one laid out from your samples. Turn its dials while it plays. Every track, note and knob of it is yours to change. Or show
   it a song that goes just right: **Shape It Like a Song** takes over its parts and its energy, bar for bar, and nothing of its
   sound.
@@ -56,7 +56,9 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
   sections are an evening then, and never the same one twice.
 - **DJ**: two decks, a crossfader and a crate of records. A record in here is still a song with all its tracks, so the drums
   of one can run under the bass of the other. There are cues, loops and effects, sounds to throw over the mix, and a build that
-  lasts for as long as you hold it. Or **Auto-mix** goes through the crate by itself.
+  lasts for as long as you hold it. Or **Auto-mix** goes through the crate by itself. Thirty-three **ready-made songs** come
+  with the app, by name and always the same: a click, and the one you want is in the crate. The templates you have saved stand
+  above them.
 - **Stage View**: a page to read from the other side of the room. What plays, what comes, and how many bars it is until the
   drop.
 
@@ -65,17 +67,23 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
 - **Tracks**, laid out like Logic Pro, with its keys: regions of sound and of notes that you drag, cut, loop, lock and slip.
   Bend their fades, let one cross over into the next, or pin the hits of a recording to the beat. There are markers, a piano
   roll, a step sequencer, a sampler, and automation for any knob. It writes down what you play on a MIDI keyboard or on the
-  letters of your Mac, even if you forgot to press record.
+  letters of your Mac, even if you forgot to press record. A click on the type of a track opens its synth, its sampler or its
+  plug-in, as the instrument slot in Logic does.
 - **Recording**: a voice or an instrument, on as many tracks at once as you have inputs, laid where you heard it. Let the cycle
   go round, and every time round is a take: swipe across what you like in each. And if nothing was recording when it was good,
   **Keep That** has the last bars you heard, and **Sample That** cuts a sound out of them.
-- **The mixer**: groups, sends, and Audio Unit effects on every strip. At its end is a desk to finish a song on: its loudness
+- **Groups**: tick the tracks that belong together, or let one button make a group for every kind there is. Every track has a
+  color of its own, in both looks, and so do the stems of a song.
+- **The mixer**: sends, and Audio Unit effects on every strip. At its end is a desk to finish a song on: its loudness
   the way broadcasters measure it, a fader each for drums, bass, music, vocals and FX, a finished song that plays beside
   yours to compare with, and six ways to round it off. **Check the Mix…** says what could be better and has a button for it. A
   frozen track costs next to nothing.
-- **LEVIATHAN**, a wavetable synth: two waves that change their shape while a note sounds, two filters, five effects, and curves
-  you draw that can move almost any knob. It comes with thirty-two sounds, most of them basses for fast and heavy music.
-- **Live Drums**: four kits without a recording in them. Every stroke is worked out as it plays, so anything about a drum can be
+- **LEVIATHAN**, a wavetable synth, all of it on one page: its sounds on the left, by kind, by music or by name, and beside them
+  everything there is to turn. Two waves that change their shape while a note sounds, two filters, five effects, and curves you
+  draw that can move almost any knob. Waves, filters and warps are chosen from pictures while the song plays, and it reads wave
+  tables of your own, as Serum writes them. It comes with sixty-nine sounds, most of them basses for drum and bass, dubstep and
+  riddim.
+- **Live Drums**: six kits without a recording in them. Every stroke is worked out as it plays, so anything about a drum can be
   turned in the middle of a beat.
 - **Devices**: eighteen effects and three more synths in the spirit of the dubstep years. A filter that talks, a glitch box, a
   reverb that climbs. Each comes with sounds to choose from, and a dice puts whole chains together. **Patches** are whole
@@ -86,7 +94,9 @@ Or choose **Red on the Drop**. Then the app is calm while the song builds, and t
 - **Stems**: bring in the stems of a song from Logic or Ableton, or the finished file, and it lies on tracks at its own tempo,
   cut where it changes. Three dials keep it from coming round the same way twice. The app can write down what a bass, a voice or
   the drums play in it, so that one of our synths plays it instead.
-- **Sounds**: 202 of its own, from drum kits and breaks to choirs and rooms. The app calculates them the first time it starts.
+- **A voice from words**: type something, and one of sixteen creatures says it, from a ghost in the next room to a talking bass.
+  It is calculated, too, and nobody's voice. It speaks freely or a word on every beat, and you can change the words later.
+- **Sounds**: 242 of its own, from drum kits and breaks to choirs and rooms. The app calculates them the first time it starts.
   There isn't a single recording in it. Drop yours on the window, files or whole folders, and it listens to each one once: its
   tempo, its kind, its key.
 - **MIDI**: files go in, and out again exactly as you hear them. Any knob can be learned from a controller, and nothing jumps
@@ -259,7 +269,7 @@ to do, and Command N brings it back at any time. There are three ways to go on.
 
 **Begin a track of your own.**
 
-1. Under **Make a Track** are four small songs to begin with. For a song with nothing in it, choose **Empty**. A list of
+1. Under **Make a Track** are three whole songs to take apart, and four small ones to begin with. For a song with nothing in it, choose **Empty**. A list of
    instruments comes by itself. Click **Drums**, and each box you click is a hit.
 2. Press **+** over the tracks and choose **Wobble Bass**. Click into the piano roll for a note. Or press Command K, then **R**,
    and play it on the letters of your keyboard. **R** ends the recording, and Command K gives the letters back.
@@ -335,8 +345,8 @@ None of it makes a sound, and none of it opens a microphone.
 
 | Folder | What is in it |
 |---|---|
-| `engine/` | The clock and everything that sounds. C++, no dependencies: the instruments (`heads.h`, `beasts.h`), the wavetable synth (`leviathan.h` and what it is made of: `levi.h`, `tables.h`, `warps.h`, `filters2.h`, `drive2.h`, `curves.h`, `smalls.h`), the calculated drums (`brontes.h`), the line of text both are kept in (`deep.h`), the devices (`gear.h`, `gear2.h`), clips, pads and nodes, the song (`seq.h`, `song.h`), regions of notes (`lays.h`), knobs that move by themselves (`ride.h`), keys you play (`played.h`, `fingers.h`), the desk where two songs meet (`desk.h`) and the build you hold (`rise.h`). `bow.h` has the shapes of fades. `late.h` is the mixer for plug-ins that need time, `rest.h` has the tracks that sleep, `ice.h` and `chill.h` the frozen ones, `loud.h` and `balance.h` measure a mix. `sift.h` takes drums apart, `scribe.h` hears the notes in a sound, `smf.h` reads and writes MIDI files. `forge/` has the recipes of the app's own sounds, `shots.h` in it the siren and the horn |
-| `host/` | The Mac app: speakers, Audio Units, samples, saving and the live link. `split.mm` takes a song apart on the graphics chip and `stems.mm` lays it out, `ride.mm` keeps automation, groups and sends, `takes.mm` what you play, `layers.mm` what a song looks like. `ears.mm` records sound, `comp.mm` puts takes together, `memory.mm` remembers the last two minutes. `cross.h` has regions that cross over and hits that are pinned to the beat. `ghost.mm` goes from one song to the next while both play, `crate.mm`, `decks.mm`, `cues.mm` and `booth.mm` are the crate and what two hands do with it, `endless.mm` and `evening.h` decide who comes next, and `way.mm` what follows a section. `bounce.mm`, `formats.mm` and `film.mm` write files, `midi.mm`, `controllers.mm` and `pulse.mm` are for MIDI files, controllers and the clock. `home.mm` keeps the settings, `history.mm` and `versions.mm` the way back, and `newer.mm` what a later version wrote into a song. `icon.icns` and `red.icns` are the two icons |
+| `engine/` | The clock and everything that sounds. C++, no dependencies: the instruments (`heads.h`, `beasts.h`), the wavetable synth (`leviathan.h` and what it is made of: `levi.h`, `tables.h`, `warps.h`, `warps2.h`, `filters2.h`, `filters3.h`, `drive2.h`, `curves.h`, `smalls.h`), the calculated drums (`brontes.h`), the line of text both are kept in (`deep.h`), the devices (`gear.h`, `gear2.h`), clips, pads and nodes, the song (`seq.h`, `song.h`), regions of notes (`lays.h`), knobs that move by themselves (`ride.h`), keys you play (`played.h`, `fingers.h`), the desk where two songs meet (`desk.h`) and the build you hold (`rise.h`). `bow.h` has the shapes of fades. `late.h` is the mixer for plug-ins that need time, `rest.h` has the tracks that sleep, `ice.h` and `chill.h` the frozen ones, `loud.h` and `balance.h` measure a mix. `sift.h` takes drums apart, `scribe.h` hears the notes in a sound, `smf.h` reads and writes MIDI files. `forge/` has the recipes of the app's own sounds, `shots.h` in it the siren and the horn |
+| `host/` | The Mac app: speakers, Audio Units, samples, saving and the live link. `split.mm` takes a song apart on the graphics chip and `stems.mm` lays it out, `waves.mm` reads wave tables of your own, `ride.mm` keeps automation, groups and sends, `takes.mm` what you play, `layers.mm` what a song looks like. `ears.mm` records sound, `comp.mm` puts takes together, `memory.mm` remembers the last two minutes. `cross.h` has regions that cross over and hits that are pinned to the beat. `ghost.mm` goes from one song to the next while both play, `crate.mm`, `decks.mm`, `cues.mm` and `booth.mm` are the crate and what two hands do with it, `endless.mm` and `evening.h` decide who comes next, and `way.mm` what follows a section. `bounce.mm`, `formats.mm` and `film.mm` write files, `midi.mm`, `controllers.mm` and `pulse.mm` are for MIDI files, controllers and the clock. `home.mm` keeps the settings, `history.mm` and `versions.mm` the way back, and `newer.mm` what a later version wrote into a song. `icon.icns` and `red.icns` are the two icons |
 | `web/` | The interface, one page: `index.html`. `film.html` is a second one that nobody sees. It draws the films. The table below is about `web/js/` |
 | `art/` | The Blender scripts that make the parts of Red Chrome (`iron.py`, `works.py` and `irons.py`, out of `rust.py` and `gothic.py`), the mouth, the jars and what is in them (`flesh.py`), the record player (`deck.py`), the keys (`bank.py`), the sculptures of the devices and the instruments (`beasts.py`, `beasts2.py`, `beasts3.py`) and the typefaces. `heads/` has the twenty-one heads and the chrome of the DJ page. `icon.py` makes the clean icon. `./art/make.sh` makes the parts again, `./art/stills.sh` the small pictures of the visuals |
 | `blender/` | The add-on for ChimeraMX and Blender |
@@ -347,10 +357,11 @@ None of it makes a sound, and none of it opens a microphone.
 | `web/js/` | What is in it |
 |---|---|
 | Every page | `main.js` draws a frame, `acts.js` is the table of commands and keys, `net.js` the line to the engine. `menubar.js` names the lines of the Mac's menu bar, and `whys.js` says why something can't be done just now. `look.js` holds the two looks, `turn.js` and `wear.js` go from one to the other on the drop |
-| Finding your way | `start.js` is the sheet a song begins with, `palette.js` and `finds.js` find anything, `leaves.js` has the sheet of keys, `history.js` the steps and the earlier versions, `manual.js` and `book.js` show the manual. `settings.js` and `tips.js` are what they are called |
+| Finding your way | `start.js` is the sheet a song begins with, `songs.js` has the three that were written by hand, `palette.js` and `finds.js` find anything, `leaves.js` has the sheet of keys, `history.js` the steps and the earlier versions, `manual.js` and `book.js` show the manual. `opens.js` leads from a track into its instrument. `settings.js` and `tips.js` are what they are called |
 | The clean look | `console.js` is its header, `plain.js` has what stands in for flesh and iron, `emblem.js` the figures of the devices, `small.js` the Board's modules, `words.js` texts that have to fit |
 | Red Chrome | `chassis.js` puts up the metal, `light.js` lights it, `irons.js` has the hardware of the newer pages. `dials.js` has the skull, the gauge and the speaker, `works.js` the valves, the reel, the lever, the scope, the key wheel and the thermometer |
-| Tracks | `tracks.js`, with `lanes.js` for automation, `groups.js` and `buses.js` for groups and sends, `roll.js` and `rolls.js` for the piano roll, `hits.js` for the step grid, `play.js` for arpeggios and chords, `heed.js` for who listens to whom, `takes.js` for what you play, `laypage.js` for regions of notes, `markpage.js` for markers, `cross.js` and `seams.js` for fades and regions that cross over, `warp.js`, `pins.js` and `pinning.js` for hits on the beat, and `locks.js` and `daily.js` for what is done to regions every day |
+| Tracks | `tracks.js`, with `lanes.js` for automation, `groups.js`, `bunches.js` and `buses.js` for groups and sends, `swatch.js` for colors and icons, `roll.js` and `rolls.js` for the piano roll, `hits.js` for the step grid, `play.js` for arpeggios and chords, `heed.js` for who listens to whom, `takes.js` for what you play, `laypage.js` for regions of notes, `markpage.js` for markers, `cross.js` and `seams.js` for fades and regions that cross over, `warp.js`, `pins.js` and `pinning.js` for hits on the beat, and `locks.js` and `daily.js` for what is done to regions every day |
+| Voices | `voice.js` is the sheet for what is typed. The voice itself is in `engine/forge/`: `words.h` turns text into sounds, `mouth.h` says them, and `says.h` has the creatures |
 | Recording | `mics.js` has the inputs, `takepane.js`, `comping.js` and `comp.js` the takes, `keep.js` and `sampling.js` what was heard a moment ago |
 | The mixer | `strip.js` is a strip, `desk.js` the hand on it, `plugs.js` its plug-ins. At the end stand `master.js`, `loud.js`, `parts.js`, `hark.js` and `finish.js`. `rest.js` puts tracks to sleep, `patches.js` and `patchbook.js` have the patches |
 | MIDI | `midi.js` for files, `learn.js` and `pickup.js` for controllers, `clock.js` for the clock, `scribe.js` for the notes in a sound |
@@ -358,10 +369,10 @@ None of it makes a sound, and none of it opens a microphone.
 | Auto Song | `writer.js` writes a song on our own instruments, out of `forms.js`, `harmony.js`, `beats.js`, `tunes.js`, `stock.js` and `names.js`. `score.js` still has the songs from before 0.13, and `maker.js` lays one out from your samples. `alike.js` and `shape.js` make a song go like another one |
 | Endless | `endless.js` is the switch and the panel, `wish.js` writes down what comes next |
 | Remix | `remix.js` composes the remixes, `newblood.js` has the band of the five newest, `remixer.js` knows all that the page can do and `lab.js` draws it, `jars.js` and `stempads.js` what else a stem can do, `sift.js`, `second.js` and `duet.js` the drums in pieces, two recipes in one song and two throats, `places.js` remembers which bars were used, `blend.js` shows how far one song has turned into the next |
-| DJ | `dj.js`, with `djpads.js`, `djmid.js`, `djmarks.js` and `djshots.js`. `faces.js` has the heads as pictures, `busts.js` alive |
+| DJ | `dj.js`, with `djpads.js`, `djmid.js`, `djmarks.js` and `djshots.js`. `djshelf.js` is the shelf of ready-made songs, and `readymade.js` says which there are. `faces.js` has the heads as pictures, `busts.js` alive |
 | Visuals and Film | `visuals.js`, `weird.js`, `five.js`, `lines.js`, `legion.js` and `deck.js` draw them. `vpage.js` is the page round them, `show.js`, `vfx.js`, `vhold.js` and `layer.js` have what goes over them, `vset.js` keeps it with the song, `tint.js` has the colors, `stills.js` the small pictures, and `even.js` holds back what flashes too often. `filming.js`, `film.js` and `cold.js` make a film |
 | Devices | `rack.js` and `gear3d.js`, with `figures.js` for the six newest devices. `poses3.js` moves the creatures of the instruments, `figs.js` draws them in lines, and `beasts.js` tells both what is played |
-| LEVIATHAN and the live drums | `levi.js` is the page, `levimod.js` its knobs and what moves them, `levicurve.js` the curves, `levitext.js` reads and writes the line of text a sound is kept in, `levidoor.js` joins it to the rest, `levibook.js` has the sounds. `brontes.js` is the page of a drum, `levikits.js` the drums and the kits |
+| LEVIATHAN and the live drums | `levione.js` is the page and says where everything stands, `leviroom.js` the ways into it and out of it, `levilist.js` the sounds at its left with `levitags.js` for the kinds and styles, `levipick.js` the choosers with pictures. `levi.js` has the blocks and the low pane, `levimod.js` the knobs and what moves them, `levicurve.js` the curves, `levitext.js` reads and writes the line of text a sound is kept in, `levidoor.js` joins it to the rest, `levibook.js` has the sounds. `brontes.js` is the page of a drum, `levikits.js` the drums and the kits |
 
 ## License
 

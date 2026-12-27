@@ -9,7 +9,7 @@ for (const f of all) await import(new URL(f, dir)).catch(e => { if (e instanceof
 check(!wrong.length, `all ${all.length} pieces of the page can be read`, wrong.join(', '));
 
 // What a window has, and every page may use
-const WINDOW = new Set(`window document location navigator performance console fetch WebSocket Worker URL Blob File Image ImageData OffscreenCanvas Path2D DOMMatrix FontFace PointerEvent KeyboardEvent Event ResizeObserver FinalizationRegistry WeakRef TextDecoder
+const WINDOW = new Set(`window document location navigator performance console fetch WebSocket Worker URL Blob File Image ImageData OffscreenCanvas Path2D DOMMatrix FontFace PointerEvent KeyboardEvent Event ResizeObserver FinalizationRegistry WeakRef TextDecoder TextEncoder
   setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame queueMicrotask createImageBitmap getComputedStyle matchMedia innerWidth innerHeight devicePixelRatio addEventListener close opener self globalThis localStorage crypto btoa atob WebGL2RenderingContext
   CanvasRenderingContext2D CanvasGradient URLSearchParams BroadcastChannel
   Object Array Map Set WeakMap WeakSet Math Number String Boolean Symbol JSON Date RegExp Promise Error SyntaxError TypeError RangeError Proxy Reflect BigInt DataView ArrayBuffer Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array Float32Array Float64Array

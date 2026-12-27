@@ -31,11 +31,13 @@ void Control::homeTell() { home.now = P.file; tell(homeJson()); }
 std::string Control::homeDir(const char *what) const { return support + "/" + what; }
 
 // ---------------------------------------------------------------- a song as a small picture
-// Its sections, and for every track where along the song it plays: [type, place, color, name, from, to, from, to, …] in beats. start.js draws it
+// Its sections, and for every track where along the song it plays: [type, place, color, name, from, to, from, to, …] in beats. start.js draws it. The tracks of a group are one row, under the name of the group, so that a song with many tracks is seen whole
 NSDictionary *Control::sketchOf(const Project &p) {
   NSMutableArray *sec = [NSMutableArray new], *rows = [NSMutableArray new]; for (auto &s : p.sec) [sec addObject:@[@(std::max<int>(1, s.bars)), @(s.kind)]]; std::vector<std::pair<float, int>> by; for (auto &[s, m] : p.heads) if (s < USERHEADS && m.type != T_NERVE && m.type != T_GROUP) by.push_back({m.ord >= 0 ? m.ord : (float)s, s}); std::sort(by.begin(), by.end());
-  for (auto &[o, s] : by) { const HeadM &m = p.heads.at(s); std::vector<std::pair<double, double>> v; if (m.type == T_TRACK) { for (auto &c : m.clips) if (const double a = p.startOf(c.sec); a >= 0 && !c.mute) v.push_back({a + c.at, a + c.at + c.len}); } else { double a = 0; for (auto &z : p.sec) { const double n = std::max<int>(1, z.bars) * 4.; const int l = z.letter[s]; bool any = false; if (l >= 0 && l < LETTERS) for (auto &w : m.letters[(size_t)l].lane) for (auto &q : w.s) any |= q.on; if (any) v.push_back({a, a + n}); a += n; } }
-    std::sort(v.begin(), v.end()); NSMutableArray *r = [@[@(m.type), @(s), @(m.ink), N(cut(m.name, 24))] mutableCopy]; double a = -1, b = -1; auto put = [&] { if (b > a) { [r addObject:@((int)std::lround(a))]; [r addObject:@((int)std::max(std::lround(a) + 1, std::lround(b)))]; } }; for (auto &[x, y] : v) { if (b >= 0 && x <= b + std::max(.3, p.total() / 150)) b = std::max(b, y); else { put(); a = x; b = y; } } put(); [rows addObject:r]; if (rows.count >= 14) break; }
+  struct Row { int slot; const HeadM *m; std::vector<std::pair<double, double>> v; }; std::vector<Row> all;
+  for (auto &[o, s] : by) { const HeadM &m = p.heads.at(s); const auto g = m.out >= 0 ? p.heads.find(m.out) : p.heads.end(); const bool in = g != p.heads.end(); const int at = in ? m.out : s; auto r = std::find_if(all.begin(), all.end(), [&](const Row &x) { return x.slot == at; }); if (r == all.end()) { if (all.size() >= 14) continue; r = all.insert(all.end(), {at, in ? &g->second : &m, {}}); }
+    if (m.type == T_TRACK) { for (auto &c : m.clips) if (const double a = p.startOf(c.sec); a >= 0 && !c.mute) r->v.push_back({a + c.at, a + c.at + c.len}); } else { std::vector<int> some((size_t)m.patterns(), -1); for (auto &y : playedOn(p, s, m)) { const Letter *l = m.pattern(y.letter); if (!l) continue; int &any = some[(size_t)y.letter]; if (any < 0) { any = 0; for (auto &w : l->lane) for (auto &q : w.s) any |= q.on; } if (any) r->v.push_back({y.at, y.end}); } } }
+  for (auto &[at, m, v] : all) { std::sort(v.begin(), v.end()); NSMutableArray *r = [@[@(m->type), @(at), @(m->ink), N(cut(m->name, 24))] mutableCopy]; double a = -1, b = -1; auto put = [&] { if (b > a) { [r addObject:@((int)std::lround(a))]; [r addObject:@((int)std::max(std::lround(a) + 1, std::lround(b)))]; } }; for (auto &[x, y] : v) { if (b >= 0 && x <= b + std::max(.3, p.total() / 150)) b = std::max(b, y); else { put(); a = x; b = y; } } put(); [rows addObject:r]; }
   return @{@"sec": sec, @"rows": rows};
 }
 
@@ -52,15 +54,24 @@ Project Control::emptySong() {
   Project p; p.bpm = 120; p.bare = true; waysOut(p); Section s; std::snprintf(s.name, sizeof s.name, "PART 1"); s.bars = 16; s.kind = K_CALM; p.sec.push_back(s); p.tag(); return p;
 }
 // A new song takes the place of the one that is open, which is kept if it lies in no file yet
-void Control::homeBegin(Project p) {
-  writeOff(); const std::string was = P.title, kept = keepCopy(); capture(); snap(""); p.doc = ++docs; p.file.clear(); p.record.clear(); apply(p); built[P.doc] = P; dirty = false; tellKept(kept, was); if (changedTitle) changedTitle();
+std::string Control::homeBegin(Project p) {
+  writeOff(); const std::string was = P.title, kept = keepCopy(); capture(); snap(""); p.doc = ++docs; p.file.clear(); p.record.clear(); apply(p); built[P.doc] = P; dirty = false; tellKept(kept, was); if (changedTitle) changedTitle(); return kept;
+}
+// One of your templates, by its name
+bool Control::homeRead(const std::string &name, Project &p) {
+  const std::string n = safeName(name); NSDictionary *q = n.empty() ? nil : readJson(homeDir("Templates") + "/" + n + ".chimeradaw"); if (!fromFile(q, p) || p.sec.empty()) return false; if (p.vis.empty()) p.vis = visOf(q, true); p.takes = nullptr; p.life = {}; p.file.clear(); p.record.clear(); return true;
+}
+// The starting song (hello, control.mm) in place of the one you had open last: at every start, if Settings say so, or only this once, which is what startOnce is for. The other one is kept first, as it always is, and Undo brings it back
+void Control::homeStart() {
+  const bool once = opt(@"startOnce", 0) > 0; if (once) { [home.set removeObjectForKey:@"startOnce"]; writeJson(support + "/settings.json", home.set); } if (!once && optSay(@"opens", "last") != "start") return;
+  const std::string was = P.title; home.left = homeBegin(hello()); home.leftName = was;
 }
 // Who begins a track wants to stay with it: whatever puts the next song on by itself is switched off, and that is said
 void Control::homeStays() { const bool n = night.on, a = crate.automatic; if (n) nightGo(false); if (a) { crate.automatic = false; crateTell(); } if (n || a) toast(std::string(n ? "Endless" : "Auto-mix") + " is off now, so nothing takes the place of your new song"); }
 // as: empty, or a template of yours by its name. Without it: the song the app comes with
 void Control::homeNew(NSDictionary *j) {
   const std::string as = U(j[@"as"]), title = safe(cut(U(j[@"title"]), 80)); Project p; if (as.empty()) return fresh();
-  if (as == "empty") p = emptySong(); else { const std::string f = homeDir("Templates") + "/" + safeName(U(j[@"name"])) + ".chimeradaw"; NSDictionary *q = readJson(f); if (!fromFile(q, p)) { toast("That template can't be read", true); return; } if (p.vis.empty()) p.vis = visOf(q, true); p.takes = nullptr; p.life = {}; } if (!title.empty()) p.title = title; p.named = false; homeStays(); homeBegin(p);
+  if (as == "empty") p = emptySong(); else if (!homeRead(U(j[@"name"]), p)) { toast("That template can't be read", true); return; } if (!title.empty()) p.title = title; p.named = false; homeStays(); homeBegin(p);
 }
 // The song as it is now, as a template: it is opened as a new song without a file, so the template itself stays what it is
 void Control::homeTemplate(const std::string &name) {
@@ -72,7 +83,7 @@ bool Control::homeDo(std::shared_ptr<Client> who, NSDictionary *j, const std::st
   if (c != "home") return false; const std::string w = U(j[@"do"]);
   if (w == "shown") home.first = home.asks = false;
   else if (w == "folder") {          // one of the app's own folders, shown in the Finder: from a short list, never a path that a page names
-    const std::string k = U(j[@"what"]), f = k == "samples" ? lib.root : k == "crate" ? crateDir() : k == "music" ? music : k == "app" ? support : k == "patches" ? homeDir("Patches") : ""; if (f.empty()) return true; [NSFileManager.defaultManager createDirectoryAtPath:N(f) withIntermediateDirectories:YES attributes:nil error:nil]; if (!getenv("CHIMERA_DAW_HOME")) [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:N(f)]]; else tell(@{@"t": @"folder", @"what": N(k), @"path": N(f)});
+    const std::string k = U(j[@"what"]), f = k == "samples" ? lib.root : k == "crate" ? crateDir() : k == "music" ? music : k == "app" ? support : k == "patches" ? homeDir("Patches") : k == "waves" ? homeDir("Waves") : ""; if (f.empty()) return true; [NSFileManager.defaultManager createDirectoryAtPath:N(f) withIntermediateDirectories:YES attributes:nil error:nil]; if (!getenv("CHIMERA_DAW_HOME")) [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:N(f)]]; else tell(@{@"t": @"folder", @"what": N(k), @"path": N(f)});
   } else if (w == "caps") { if (who) srv.text(*who, J(@{@"t": @"caps", @"of": keycaps()}));          // what is printed on the keys (keycaps.mm)
   } else if (w == "outs") {          // which outputs there are at this moment, which one is used, and how far behind the sound comes out of it
     NSMutableArray *l = [NSMutableArray new]; for (auto &s : speakerList()) [l addObject:@{@"uid": N(s.uid), @"name": N(s.name)}]; NSDictionary *o = @{@"t": @"outs", @"list": l, @"mac": N(speakerMac().name), @"now": N(home.plays), @"frames": @(home.frames), @"late": @(outLatency)}; if (who) srv.text(*who, J(o)); else tell(o);

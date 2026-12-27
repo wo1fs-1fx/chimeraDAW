@@ -6,7 +6,7 @@
 // Between the samples of a copy a curve through four of them is read (a cubic B-spline). It is soft and takes a little off the top, always the
 // same little, so the copies are woven that much brighter and what comes out is flat.
 //
-// Off the audio thread: `ours` has the 36 tables that come with the app, all of them formulas; `build` makes a table out of any partials. Whoever
+// Off the audio thread: `ours` has the 36 tables that come with the app, all of them formulas; `build` makes a table out of any partials, `ofWaves` out of waves somebody brings along. Whoever
 // holds the pointer holds the table, and two who ask for the same one get the same one. On the audio thread: `copyFor`, `reading`, `value`,
 // `valueSlope`, `sum4`. They wait for nobody, take no memory, and no pitch, place or phase makes them read outside of a table.
 #pragma once
@@ -29,10 +29,15 @@ constexpr int copySize(int l) { return std::clamp(2 * LONG >> l, 256, LONG); }  
 constexpr int copyParts(int l) { return PARTIALS >> l; }                          // and how many partials
 inline constexpr std::array<int, COPIES + 1> COPY_AT = [] { std::array<int, COPIES + 1> at{}; at[0] = 1; for (int l = 0; l < COPIES; l++) at[l + 1] = at[l] + copySize(l) + 4; return at; }();          // where the sample 0 of a copy lies among the FRAME floats of its place
 static_assert(COPY_AT[COPIES] == FRAME + 1);
+// A lean table: the richest copy of every place, and the small ones from the fifth on. It is for a wave that stays so low, whatever is played, that it never reads another one (a growl that was taken from a sound, 256 places long): with it such a table takes 6 MB instead of 13. Who asks it for one of the three it hasn't gets the fifth, which is duller but never wrong
+constexpr int LEAN = FRAME - copySize(1) - copySize(2) - copySize(3) - 12;
 
-struct Table { uint64_t mark = 0; std::string name; int places = 1; std::vector<float> data;          // mark: out of the partials, never 0. Two tables with the same mark are the same to the last bit
+struct Table { uint64_t mark = 0; std::string name; int places = 1, hop = FRAME; std::vector<float> data;          // hop: from one place to the next
+           // mark: out of the partials, never 0. Two tables with the same mark are the same to the last bit
   std::vector<float> speed;                                                     // of every place: the steepest slope of its copy 6, the one with 15 partials (`fastest`)
-  const float *copy(int place, int l) const { return data.data() + (size_t)place * FRAME + COPY_AT[(size_t)l]; } };          // [-1 .. samples + 2] may be read
+  bool lean() const { return hop != FRAME; } int fit(int l) const { return lean() && l > 0 && l < 4 ? 4 : l; }          // fit: the copy that is there for the one that is asked for
+  static int at(int l, bool lean) { return COPY_AT[(size_t)l] - (lean && l > 0 ? l < 4 ? COPY_AT[(size_t)l] - COPY_AT[0] : FRAME - LEAN : 0); }          // where it begins in its place. A lean one gives the first for one it hasn't: nobody ever reads outside of a table
+  const float *copy(int place, int l) const { return data.data() + (size_t)place * (size_t)hop + at(l, lean()); } };          // [-1 .. samples + 2] may be read
 
 // What one place is made of: partial h is a[h] * cos(2 pi h * phase + ph[h]). A quarter turn back, ph = -pi/2, is a sine that starts upward. [0] unused
 struct Partials { float a[PARTIALS + 1], ph[PARTIALS + 1]; };
@@ -45,11 +50,12 @@ inline uint32_t packed(double a, double ph) {
   ph /= 2 * M_PI; return (uint32_t)std::min(s, 65535l) << 16 | ((uint32_t)std::lround((ph - std::floor(ph)) * 65536) & 65535u); }
 inline void unpacked(uint32_t w, float &a, float &ph) { a = w >> 16 ? (float)std::exp2((w >> 16) / 2048. - 28) : 0.f; ph = (float)((w & 65535u) * (2 * M_PI / 65536)); }
 
-// All places of a table, each as loud as a sine of 1. What lies more than 80 dB under the loudest is silence: the last breath of a sound is no roar. A place that is that loud already is left as it is, or a table would change a little each time it is saved. A line of a song names a table by the mark of these words, so neither may ever change
-inline std::vector<uint32_t> packed(const std::vector<Partials> &places) {
+// All places of a table, each as loud as a sine of 1. What lies more than 80 dB under the loudest is silence: the last breath of a sound is no roar. A place that is that loud already is left as it is, or a table would change a little each time it is saved. A line of a song names a table by the mark of these words, so neither may ever change.
+// even = false: a table that was taken from a sound. Its loudest place is as loud as a sine of 1, and all others stay as much quieter as they were: how a growl swells and dies is part of it
+inline std::vector<uint32_t> packed(const std::vector<Partials> &places, bool even = true) {
   std::vector<uint32_t> w; w.reserve(places.size() * PARTIALS); const auto strength = [](const Partials &q) { double e = 0; for (int h = 1; h <= PARTIALS; h++) if (std::isfinite(q.a[h]) && std::isfinite(q.ph[h])) e += (double)q.a[h] * q.a[h]; return e; }; double most = 0; for (const Partials &q : places) most = std::max(most, strength(q));
   for (const Partials &q : places) {
-    const double e = strength(q), g = std::fabs(e - 1) < 4e-4 ? 1 : e > 1e-8 * most ? 1 / std::sqrt(e) : 0; for (int h = 1; h <= PARTIALS; h++) w.push_back(packed(std::fabs((double)q.a[h]) * g, q.a[h] < 0 ? q.ph[h] + M_PI : q.ph[h])); }
+    const double e = even ? strength(q) : most, g = std::fabs(e - 1) < 4e-4 ? 1 : e > 1e-8 * most ? 1 / std::sqrt(e) : 0; for (int h = 1; h <= PARTIALS; h++) w.push_back(packed(std::fabs((double)q.a[h]) * g, q.a[h] < 0 ? q.ph[h] + M_PI : q.ph[h])); }
   return w; }
 inline std::vector<Partials> unpacked(const std::vector<uint32_t> &w) { std::vector<Partials> all(w.size() / PARTIALS); for (size_t p = 0; p < all.size(); p++) for (int h = 1; h <= PARTIALS; h++) unpacked(w[p * PARTIALS + (size_t)h - 1], all[p].a[h], all[p].ph[h]); return all; }
 inline uint64_t markOf(const std::vector<uint32_t> &w) { uint64_t m = 0x9E3779B97F4A7C15ull ^ w.size(); for (uint32_t x : w) { m = (m ^ x) * 0xD6E8FEB86659FD93ull; m ^= m >> 32; } return m ? m : 1; }
@@ -76,7 +82,7 @@ inline float mostSpeed(float hz, float R) { return std::max(1.f, .3f * R / std::
 
 // travel: 0 is the first place of the table, 1 the last; beyond them it stays there
 inline Reading reading(const Table &t, float travel, int l) {
-  const float x = (travel > 0 ? std::min(travel, 1.f) : 0.f) * (float)(t.places - 1); const int k = std::max(std::min((int)x, t.places - 2), 0); l = std::clamp(l, 0, COPIES - 1); return {t.copy(k, l), t.copy(std::min(k + 1, t.places - 1), l), x - (float)k, l}; }
+  const float x = (travel > 0 ? std::min(travel, 1.f) : 0.f) * (float)(t.places - 1); const int k = std::max(std::min((int)x, t.places - 2), 0); l = t.fit(std::clamp(l, 0, COPIES - 1)); return {t.copy(k, l), t.copy(std::min(k + 1, t.places - 1), l), x - (float)k, l}; }
 
 // FM reads one table and moves the reading point of another by it: how steep the one that moves can get here, per cycle, in its copy 6. With k = fastest * (its pitch / the pitch) it goes no deeper than (mostSpeed - 1) / k; the one that is moved is read from copyFor(hz, 1 + depth * k, R), the one that moves from
 // the poorer of copy 6 and copyFor(its pitch, 3, R). All of that is known before anything sounds, and up to C7 what folds back stays 60 dB under a saw, and 50 under a table that is all top
@@ -96,16 +102,24 @@ inline void valueSlope(const Reading &s, double phase, float &v, float &slope) {
 
 // ---------------------------------------------------------------- building
 // Off the audio thread. Null for no places, or for more than 256
-inline std::shared_ptr<const Table> build(const std::string &name, const std::vector<Partials> &places) {
-  if (places.empty() || places.size() > (size_t)MOST_PLACES) return nullptr; const std::vector<uint32_t> words = packed(places); auto t = std::make_shared<Table>(); auto w = std::make_unique<tab::Loom>(); const size_t n = places.size();
-  t->name = name; t->places = (int)n; t->mark = markOf(words); t->data.assign(n * FRAME, 0.f); t->speed.assign(n, 0.f); double re[PARTIALS + 1], im[PARTIALS + 1];
+inline std::shared_ptr<const Table> build(const std::string &name, const std::vector<Partials> &places, bool even = true, bool lean = false) {
+  if (places.empty() || places.size() > (size_t)MOST_PLACES) return nullptr; const std::vector<uint32_t> words = packed(places, even); auto t = std::make_shared<Table>(); auto w = std::make_unique<tab::Loom>(); const size_t n = places.size();
+  t->name = name; t->places = (int)n; t->mark = markOf(words); t->hop = lean ? LEAN : FRAME; t->data.assign(n * (size_t)t->hop, 0.f); t->speed.assign(n, 0.f); double re[PARTIALS + 1], im[PARTIALS + 1];
   for (size_t p = 0; p < n; p++) {
     for (int h = 1; h <= PARTIALS; h++) { float a, ph; unpacked(words[p * PARTIALS + (size_t)h - 1], a, ph); re[h] = .5 * a * std::cos((double)ph); im[h] = .5 * a * std::sin((double)ph); }
-    for (int l = 0; l < COPIES; l++) {
+    for (int l = 0; l < COPIES; l++) { if (t->fit(l) != l) continue;
       const int N = copySize(l), top = copyParts(l); std::fill(w->re, w->re + N / 2, 0.); std::fill(w->im, w->im + N / 2, 0.); for (int h = 1; h <= top; h++) { w->re[h] = re[h] * w->lift[l][h]; w->im[h] = im[h] * w->lift[l][h]; }
-      w->weave(31 - __builtin_clz((unsigned)N)); float *o = t->data.data() + p * FRAME + COPY_AT[(size_t)l]; for (int i = 0; i < N; i++) o[i] = (float)w->x[i]; o[-1] = o[N - 1]; for (int i = 0; i < 3; i++) o[N + i] = o[i]; }
+      w->weave(31 - __builtin_clz((unsigned)N)); float *o = t->data.data() + p * (size_t)t->hop + Table::at(l, lean); for (int i = 0; i < N; i++) o[i] = (float)w->x[i]; o[-1] = o[N - 1]; for (int i = 0; i < 3; i++) o[N + i] = o[i]; }
     const Reading here{t->copy((int)p, 6), t->copy((int)p, 6), 0, 6}; float v, s; for (int i = 0; i < 512; i++) { valueSlope(here, i / 512., v, s); t->speed[p] = std::max(t->speed[p], std::fabs(s) * 1.005f); } }
   return t; }
+
+// Out of waves somebody brings along: `size` samples for each place, one place behind the other. Serum and nearly everybody else writes 2048 of them; a single wave may have any number. They keep how loud they are against each other
+constexpr int WAVE = 2048, LONGEST_WAVE = 1 << 14; static_assert(PARTIALS == WAVE / 2 - 1);
+inline std::shared_ptr<const Table> ofWaves(const std::string &name, const float *x, int places, bool lean = false, int size = WAVE) {
+  if (places < 1 || places > MOST_PLACES || size < 8 || size > LONGEST_WAVE) return nullptr; auto w = std::make_unique<tab::Loom>(); std::vector<Partials> all((size_t)places); const int top = std::min(PARTIALS, (size - 1) / 2); const bool two = !(size & (size - 1));
+  for (int p = 0; p < places; p++) { Partials &q = all[(size_t)p]; for (int i = 0; i < size; i++) { const float v = x[(size_t)p * (size_t)size + (size_t)i]; w->x[i] = std::isfinite(v) ? v : 0; } if (two) w->unpick(31 - __builtin_clz((unsigned)size), q);
+    else for (int h = 1; h <= top; h++) { double re = 0, im = 0, c = 1, z = 0; const double cs = std::cos(2 * M_PI * h / size), sn = std::sin(2 * M_PI * h / size); for (int i = 0; i < size; i++) { re += w->x[i] * c; im -= w->x[i] * z; const double k = c * cs - z * sn; z = c * sn + z * cs; c = k; } q.a[h] = (float)(2 * std::hypot(re, im) / size); q.ph[h] = (float)std::atan2(im, re); }
+    for (int h = top + 1; h <= PARTIALS; h++) q.a[h] = q.ph[h] = 0; } return build(name, all, false, lean); }
 
 // ---------------------------------------------------------------- ours
 namespace tab {
@@ -180,6 +194,7 @@ using tab::OURS; constexpr int NOURS = (int)std::size(OURS); static_assert(NOURS
 inline std::vector<Partials> ourPartials(int which) {
   const tab::OurTable &o = OURS[which]; auto w = std::make_unique<tab::Loom>(); std::vector<Partials> all((size_t)o.places); for (int i = 0; i < o.places; i++) { Partials &q = all[(size_t)i]; o.at(i / (double)(o.places - 1), *w, q); if (o.turned) for (int h = 2; h <= PARTIALS; h++) q.ph[h] = (float)std::remainder(q.ph[h] - .5 * h * std::log((double)h), 2 * M_PI); } return all; }
 
+inline bool isOurs(const std::string &name) { for (const auto &o : OURS) if (name == o.name) return true; return false; }
 // One of ours by its name; null if there is none of that name. It is made when it is first asked for, stays as long as somebody holds it, and who asks while it is being made waits for it instead of making a second one
 inline std::shared_ptr<const Table> ours(const std::string &name) {
   struct Shelf { std::mutex busy; std::weak_ptr<const Table> table; }; static Shelf *const shelf = new Shelf[NOURS];          // it is never taken down: somebody may still ask while the app ends
@@ -236,26 +251,26 @@ struct Four { double phase[4], step[4], bow[4]; float from[4], to[4], left[4], r
 inline void plain4(const Table &t, int l, const Four &c, float *L, float *R, int n) {
   for (int k = 0; k < 4; k++) for (int i = 0; i < n; i++) { const float u = (float)i / (float)n, v = value(reading(t, c.from[k] + (c.to[k] - c.from[k]) * u, l), c.phase[k] + c.step[k] * i + .5 * c.bow[k] * i * i) * hush(c.step[k]); L[i] += v * (c.left[k] + (c.left2[k] - c.left[k]) * u); R[i] += v * (c.right[k] + (c.right2[k] - c.right[k]) * u); } }
 __attribute__((noinline)) inline void sum4(const Table &t, int l, const Four &c, float *L, float *R, int n) {
-  if (n < 1) return; l = std::clamp(l, 0, COPIES - 1); const float64x2_t size = vdupq_n_f64(tab::sizeOf(l)); const tab::Strands go(c.phase, c.step, c.bow, size, size); const float32x4_t K = vld1q_f32(tab::CURVE), g = vmulq_n_f32(tab::hush4(c.step), 1.f / 6), ONE{0, 1, 2, 3}; const float part = 1.f / (float)n;
+  if (n < 1) return; l = t.fit(std::clamp(l, 0, COPIES - 1)); const uint64_t hop = (uint64_t)t.hop * 4; const float64x2_t size = vdupq_n_f64(tab::sizeOf(l)); const tab::Strands go(c.phase, c.step, c.bow, size, size); const float32x4_t K = vld1q_f32(tab::CURVE), g = vmulq_n_f32(tab::hush4(c.step), 1.f / 6), ONE{0, 1, 2, 3}; const float part = 1.f / (float)n;
   const float32x4_t top = vdupq_n_f32((float)(t.places - 1) * 0x1p23f), l1 = vmulq_f32(vld1q_f32(c.left), g), r1 = vmulq_f32(vld1q_f32(c.right), g), l2 = vmulq_n_f32(vsubq_f32(vmulq_f32(vld1q_f32(c.left2), g), l1), part), r2 = vmulq_n_f32(vsubq_f32(vmulq_f32(vld1q_f32(c.right2), g), r1), part);
   const uint32x4_t last = vdupq_n_u32(t.places > 1 ? ((uint32_t)(t.places - 1) << 23) - 1 : 0), below = vdupq_n_u32(0x7FFFFF), from = vminq_u32(vcvtq_u32_f32(vmulq_f32(vld1q_f32(c.from), top)), last), to = vminq_u32(vcvtq_u32_f32(vmulq_f32(vld1q_f32(c.to), top)), last);          // where in the table, in 2^-23 of a place, and never the last place itself: there is none behind it
   const int32x4_t by = vcvtq_s32_f32(vmulq_n_f32(vcvtq_f32_s32(vreinterpretq_s32_u32(vsubq_u32(to, from))), part * .9999995f)); uint32_t q0[4]; int32_t dq[4]; float gl[4], gr[4], dl[4], dr[4]; vst1q_u32(q0, from); vst1q_s32(dq, by); vst1q_f32(gl, l1); vst1q_f32(gr, r1); vst1q_f32(dl, l2); vst1q_f32(dr, r2);          // a hair less than the whole way, so that rounding never carries it past the end
-  const char *a = (const char *)(t.copy(0, l) - 1), *b = a + (t.places > 1 ? FRAME * 4 : 0); const uint64_t round = (uint64_t)(copySize(l) - 1) << 2;
+  const char *a = (const char *)(t.copy(0, l) - 1), *b = a + (t.places > 1 ? hop : 0); const uint64_t round = (uint64_t)(copySize(l) - 1) << 2;
   for (int k = 0; k < 4; k++) {
-    if (k < 3) { const char *z = a + ((go.at[k + 1] >> 30) & round) + (uint64_t)(q0[k + 1] >> 23) * (FRAME * 4); tab::soon(z, z + (b - a)); }
+    if (k < 3) { const char *z = a + ((go.at[k + 1] >> 30) & round) + (q0[k + 1] >> 23) * hop; tab::soon(z, z + (b - a)); }
     uint64_t p = go.at[k], d = go.step[k]; const uint64_t grow = go.bow[k]; uint32_t q = q0[k]; const uint32_t dq1 = (uint32_t)dq[k]; uint32x4_t f = go.f[k], df = go.df[k], Q = vmlaq_n_u32(vdupq_n_u32(q), uint32x4_t{0, 1, 2, 3}, dq1); const uint32x4_t ddf = go.ddf[k], DQ = vdupq_n_u32(4 * dq1);
     float32x4_t G = vfmaq_n_f32(vdupq_n_f32(gl[k]), ONE, dl[k]), H = vfmaq_n_f32(vdupq_n_f32(gr[k]), ONE, dr[k]); const float32x4_t dG = vdupq_n_f32(4 * dl[k]), dH = vdupq_n_f32(4 * dr[k]);
     int i = 0; const auto fours = [&](const char *a, const char *b, auto &&next) __attribute__((always_inline)) { for (; i + 4 <= n; i += 4) {
       const uint64_t j0 = next(), j1 = next(), j2 = next(), j3 = next(); const float32x4_t t4 = vcvtq_n_f32_u32(f, 32), mix = vcvtq_n_f32_u32(vandq_u32(Q, below), 23); f = vaddq_u32(f, df); df = vaddq_u32(df, ddf); Q = vaddq_u32(Q, DQ); float32x4_t x0 = tab::samples4(a, j0), x1 = tab::samples4(a, j1), x2 = tab::samples4(a, j2), x3 = tab::samples4(a, j3);
       x0 = vfmaq_laneq_f32(x0, vsubq_f32(tab::samples4(b, j0), x0), mix, 0); x1 = vfmaq_laneq_f32(x1, vsubq_f32(tab::samples4(b, j1), x1), mix, 1); x2 = vfmaq_laneq_f32(x2, vsubq_f32(tab::samples4(b, j2), x2), mix, 2); x3 = vfmaq_laneq_f32(x3, vsubq_f32(tab::samples4(b, j3), x3), mix, 3); const float32x4_t y = tab::curve4(x0, x1, x2, x3, t4, K);
       vst1q_f32(L + i, vfmaq_f32(vld1q_f32(L + i), y, G)); vst1q_f32(R + i, vfmaq_f32(vld1q_f32(R + i), y, H)); G = vaddq_f32(G, dG); H = vaddq_f32(H, dH); } };
-    const auto across = [&]() __attribute__((always_inline)) { const uint64_t j = ((p >> 30) & round) + (uint64_t)(q >> 23) * (FRAME * 4); p += d; d += grow; q += dq1; return j; }; const size_t here = (size_t)(q >> 23) * (FRAME * 4);
+    const auto across = [&]() __attribute__((always_inline)) { const uint64_t j = ((p >> 30) & round) + (q >> 23) * hop; p += d; d += grow; q += dq1; return j; }; const size_t here = (q >> 23) * hop;
     if (q >> 23 == (q + dq1 * (uint32_t)(n - 1)) >> 23) { fours(a + here, b + here, [&]() __attribute__((always_inline)) { const uint64_t j = (p >> 30) & round; p += d; d += grow; return j; }); q += dq1 * (uint32_t)i; } else fours(a, b, across);          // nearly always a copy stays between the same two places for a whole run
     for (; i < n; i++) { const float t1 = (float)(uint32_t)p * 0x1p-32f, m = (float)(q & 0x7FFFFF) * 0x1p-23f; const uint64_t j = across(); const float32x4_t x = tab::samples4(a, j); const float y = 6 * tab::curve1(vfmaq_n_f32(x, vsubq_f32(tab::samples4(b, j), x), m), t1); L[i] += y * (gl[k] + dl[k] * (float)i); R[i] += y * (gr[k] + dr[k] * (float)i); } } }
 
 // And for a note that glides: was, now: the copy that fitted at the control point before, and the one that fits at this one. Where they differ both are read for this one run, the old one going, the new one coming. What the richer of the two has above
 // a quarter of the rate would otherwise end from one sample to the next, and that is heard as a click
 inline void sum4(const Table &t, int was, int now, const Four &c, float *L, float *R, int n) {
-  if (was == now) return sum4(t, now, c, L, R, n); Four old = c, young = c; for (int k = 0; k < 4; k++) old.left2[k] = old.right2[k] = young.left[k] = young.right[k] = 0; sum4(t, was, old, L, R, n); sum4(t, now, young, L, R, n); }
+  if (t.fit(was) == t.fit(now)) return sum4(t, now, c, L, R, n); Four old = c, young = c; for (int k = 0; k < 4; k++) old.left2[k] = old.right2[k] = young.left[k] = young.right[k] = 0; sum4(t, was, old, L, R, n); sum4(t, now, young, L, R, n); }
 
 }  // namespace ch::levi

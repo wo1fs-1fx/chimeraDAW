@@ -1,7 +1,7 @@
 // What you have changed stays as you left it, whatever Auto Song writes next: knobs, pads, devices, regions, whole tracks. Each of these went wrong once.
 //   node tests/yours.mjs [path to the app's binary]
 import fs from 'node:fs'; import path from 'node:path'; import { rig, wait, read } from './rig.mjs'; import * as Q from '../web/js/maker.js'; import * as Z from '../web/js/score.js';
-const bin = process.argv[2] ?? 'dist/Chimera DAW.app/Contents/MacOS/Chimera DAW', R = await rig('yours', bin, { forge: 202 }), { s, check } = R;
+const bin = process.argv[2] ?? 'dist/Chimera DAW.app/Contents/MacOS/Chimera DAW', R = await rig('yours', bin, { forge: 242 }), { s, check } = R;
 try {
   const M = () => s.model, ours = () => [...s.lib.values()].filter(Z.isOurs), byName = l => new Map(l.map(t => [t.name, t])), env = () => ({ lib: ours(), types: byName(M().types), devs: byName(M().devices) }), know = () => [...s.lib.values()].filter(x => !Z.isOurs(x)).map(x => Q.know(x, 174)).filter(Boolean);
   s.w.addEventListener('message', e => { if (typeof e.data !== 'string') return; const m = JSON.parse(e.data), h = M()?.heads.find(h => h.slot === m.h); if (m.t === 'rack' && h) h.rack = m.list; if (m.t === 'pads' && h) h.pads = m.list; if (m.t === 'maker') M().mine = m.mine; });
